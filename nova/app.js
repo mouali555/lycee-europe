@@ -1,7 +1,7 @@
-import {studio} from './audio.js?v=2';import {adventure} from './astral.js?v=2';let leave;
+import {studio} from './audio.js?v=2';import {adventure} from './astral.js?v=phenix1';let leave;
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],fmt=n=>n.toLocaleString('fr-FR'),icon=n=>'<svg class="icon" aria-hidden="true"><use href="/nova/icons.svg#'+n+'"/></svg>';
 all('[data-i]').forEach(e=>e.outerHTML=icon(e.dataset.i));
-const names={roulette:'Roulette européenne',blackjack:'Blackjack',slots:'Super Fruits',aventure:'Ascension astrale'},values=[1,5,10,25,100],colors=['#32c89f','#4a99ff','#ae70ff','#ff506a','#ffbb49'];
+const names={roulette:'Roulette européenne',blackjack:'Blackjack',slots:'Super Fruits',aventure:'Ascension astrale',phenix:'Le serment du phénix'},values=[1,5,10,25,100],colors=['#32c89f','#4a99ff','#ae70ff','#ff506a','#ffbb49'];
 const escapeHTML=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 let data={balance:100,log:[]};
 try{Object.assign(data,JSON.parse(localStorage.getItem('nova-v1')))}catch{}
@@ -21,7 +21,8 @@ $('#wallet').onclick=$('#reset').onclick=()=>{
 };
 
 const rules={
- aventure:'<p>Appuie sur Commencer puis sur Canaliser ou Espace quand le trait blanc traverse la zone dorée. Il faut trois réussites en cinq essais.</p><p>Chaque épreuve réussie rapporte le niveau + 5 en jetons. Dépense des jetons pour passer au niveau suivant. Ton apparence change aux niveaux 2, 4, 6, 8 et 10.</p><p>Les essais sont gratuits. La progression reste sur cet appareil.</p>',
+ phenix:'<p>Kaël est le deuxième personnage de l’aventure. Il prend le relais au niveau 11 après ta victoire au niveau 10 du chapitre I. Son évolution et ses braises sont conservées séparément. Le solde de jetons est commun.</p><p>Appuie sur Embraser ou sur Espace au passage dans la zone dorée. Réussis 3 essais sur 5 pour gagner le numéro du niveau + 5 en jetons. Utilise tes jetons pour évoluer jusqu’au niveau 20.</p><p>Les six apparences de Kaël se débloquent aux niveaux 11, 12, 14, 16, 18 et 20. La galerie permet de les voir à tout moment.</p>',
+ aventure:'<p>Appuie sur Commencer puis sur Canaliser ou Espace quand le trait blanc traverse la zone dorée. Il faut trois réussites en cinq essais.</p><p>Chaque épreuve réussie rapporte le niveau + 5 en jetons. Dépense des jetons pour passer au niveau suivant. Ton apparence change aux niveaux 2, 4, 6, 8 et 10.</p><p>Réussis le niveau 10 pour débloquer gratuitement Kaël, le deuxième personnage, au chapitre II. Les essais sont gratuits. La progression reste sur cet appareil.</p>',
  roulette:'<p>Choisis un jeton, puis touche une ou plusieurs cases du tapis. Chaque pression ajoute un jeton. La roue va de 0 à 36.</p><dl><dt>Numéro seul, y compris le zéro</dt><dd>×36</dd><dt>Douzaine ou colonne</dt><dd>×3</dd><dt>Rouge, noir, pair, impair, 1–18 ou 19–36</dt><dd>×2</dd></dl><p>Le zéro est vert. Quand le 0 sort, seuls les paris qui le couvrent gagnent. Les mises combinées couvrent 2, 3, 4 ou 6 numéros et rendent respectivement 18, 12, 9 ou 6 fois la mise. Les gains affichés incluent la mise gagnante. « Rejouer » replace les mises du dernier tour.</p>',
  blackjack:'<p>Approche-toi de 21 sans dépasser. Les figures valent 10, un as vaut 1 ou 11. La banque tire jusqu’à 17 et reste sur tout 17.</p><dl><dt>Blackjack en deux cartes</dt><dd>×2,5</dd><dt>Victoire</dt><dd>×2</dd><dt>Égalité</dt><dd>×1</dd></dl><p>Les gains incluent la mise. Un blackjack naturel bat un 21 en plusieurs cartes. Six jeux de 52 cartes sont mélangés à chaque manche. La banque vérifie le blackjack dès la donne. Double sur deux cartes pour recevoir une seule carte. Sépare une paire de même rang une fois, avec une seconde mise. Après séparation, un 21 paie comme une victoire ordinaire. Une seule carte par as séparé. Sans assurance ni abandon.</p>',
  slots:'<p>Les trois rouleaux s’arrêtent indépendamment sur un symbole parmi six, avec la même probabilité. Seule la ligne centrale compte. Retour théorique de cette machine sur les 216 combinaisons équiprobables : 94,44 %.</p><dl><dt>Trois 7</dt><dd>×30</dd><dt>Trois diamants</dt><dd>×15</dd><dt>Trois autres symboles identiques</dt><dd>×6</dd><dt>Exactement deux symboles identiques</dt><dd>×1,5</dd></dl><p>Les gains affichés incluent la mise.</p>'
@@ -59,7 +60,7 @@ function update(){
  $('#bank').textContent=fmt(data.balance-(game==='roulette'?total():0));$('#stake').textContent=fmt(game==='roulette'?(busy?paid:total()):hand?hand.bet+(hand.pending?unit:hand.first?.bet||0):unit);$('#won').textContent=fmt(last);
  all('.chip').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.unit===unit);b.disabled=busy||!!hand});
  const action=$('#go'),alt=$('#secondary');action.disabled=busy;alt.hidden=false;
- all('nav button').forEach(b=>b.setAttribute('aria-current',game===b.dataset.game?'page':'false'));
+ all('nav button').forEach(b=>b.setAttribute('aria-current',(game===b.dataset.game||game==='phenix'&&b.dataset.game==='aventure')?'page':'false'));
  if(game==='roulette'){
   $('#state').textContent=busy?'La roue tourne…':status||'Mises ouvertes';$('#state').className='state'+(busy?' spinning':'');
   $('#recent').innerHTML='<small>Derniers numéros</small>'+(data.log.some(o=>o.g==='roulette')?data.log.filter(o=>o.g==='roulette').slice(0,7).map(o=>'<b class="'+color(Number(o.n))+'">'+escapeHTML(o.n)+'</b>').join(''):'<span>—</span>');
@@ -93,9 +94,9 @@ function showGame(next){
  if(busy||hand){notify('Termine la manche avant de changer de table.');history.replaceState(null,'','#'+game);return}
  if(game==='roulette'&&bets.length){bets=[];notify('Mises non jouées rendues au solde.')}const picker=$('#chips');game=next;last=data.log.find(o=>o.g===game)?.win||0;$('#title').innerHTML=names[game]+(game==='roulette'?'<span class="badge">3D</span>':'');
  leave?.();leave=null;
- const adventureOn=game==='aventure';$('#astral').hidden=!adventureOn;$('.bar').hidden=adventureOn;
+ const adventureOn=game==='aventure'||game==='phenix';$('#astral').hidden=!adventureOn;$('.bar').hidden=adventureOn;
  $('#roulette').hidden=game!=='roulette';$('#other').hidden=game==='roulette'||adventureOn;
- if(adventureOn){$('.stakes').prepend(picker);$('#other').innerHTML='';leave=adventure({root:$('#astral'),data,save,update,sfx,notify,fmt});update();return}
+ if(adventureOn){$('.stakes').prepend(picker);$('#other').innerHTML='';leave=adventure({fire:game==='phenix',root:$('#astral'),data,save,update,sfx,notify,fmt});update();return}
  $('#astral').innerHTML='';
  if(game==='roulette')$('#other').innerHTML='';
  else{
