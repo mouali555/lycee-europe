@@ -4,13 +4,13 @@
 <title>NOVA Casino — Roulette 3D, blackjack et machines à sous</title>
 <meta name="theme-color" content="#080808">
 <meta name="description" content="Installe-toi à la roulette européenne en 3D, au blackjack ou aux rouleaux de Nova. Casino virtuel gratuit, sans argent réel.">
-<link rel="icon" href="/nova/n.svg"><link rel="stylesheet" href="/nova/style.css?v=mat">
+<link rel="icon" href="/nova/n.svg"><link rel="stylesheet" href="/nova/style.css?v=astral2">
 <link rel="preload" href="/nova/manrope.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <header><div class="top wrap">
 <a class="brand" href="#roulette"><img src="/nova/n.svg" alt="">NOVA<span>CASINO</span></a>
-<nav aria-label="Jeux"><button data-game="roulette"><i data-i="disc-3"></i>Roulette</button><button data-game="blackjack"><i data-i="spade"></i>Blackjack</button><button data-game="slots"><i data-i="cherry"></i>Machines à sous</button></nav>
+<nav aria-label="Jeux"><button data-game="roulette"><i data-i="disc-3"></i>Roulette</button><button data-game="blackjack"><i data-i="spade"></i>Blackjack</button><button data-game="slots"><i data-i="cherry"></i>Machines à sous</button><button data-game="aventure"><i data-i="sparkles"></i>Aventure</button></nav>
 <div class="account"><button id="sound" class="square" aria-label="Activer le son"></button>
 <button id="wallet" title="Solde de jetons virtuels"><span class="coin"></span><strong id="bank"></strong><i data-i="plus"></i></button></div>
 </div></header>
@@ -20,18 +20,18 @@
 <div id="roulette" class="scene">
 <div class="stage"><div id="wheel" role="img" aria-label="Roue européenne à 37 cases"></div>
 <div class="recent" id="recent" aria-label="Derniers numéros"></div></div>
-<div class="mat"><div class="mathead"><span class="state" id="state"></span><span id="odds"></span></div>
+<div class="mat"><div class="mathead"><span class="state" id="state"></span><span id="odds"></span><button id="combos">Combinées</button></div>
 <div id="grid" aria-label="Tapis de roulette"></div>
-<div class="stakes"><div id="chips"></div><div class="edits"><button class="square" id="undo" aria-label="Annuler la dernière mise" title="Annuler"><i data-i="undo-2"></i></button><button class="square" id="clear" title="Tout retirer" aria-label="Retirer toutes les mises"><i data-i="trash-2"></i></button></div></div>
+<div id="groups"></div><div class="stakes"><div id="chips"></div><div class="edits"><button class="square" id="undo" aria-label="Annuler la dernière mise" title="Annuler"><i data-i="undo-2"></i></button><button class="square" id="clear" title="Tout retirer" aria-label="Retirer toutes les mises"><i data-i="trash-2"></i></button></div></div>
 </div></div>
-<div id="other" hidden></div>
+<div id="astral" hidden></div><div id="other" hidden></div>
 <div class="bar"><div class="figures"><div><small>Mise totale</small><strong><span class="coin"></span><span id="stake"></span></strong></div><div><small>Dernier gain</small><strong><span class="coin"></span><span id="won"></span></strong></div></div>
 <div class="actions"><button id="secondary"></button><button id="go" class="primary"></button></div>
 </div>
 </section>
-<div class="foot"><span><i data-i="info"></i>Jetons virtuels uniquement · Aucun dépôt ni retrait</span><button id="reset">Obtenir des jetons</button></div>
+<div class="foot"><span><i data-i="info"></i>Jetons virtuels uniquement · Aucun dépôt ni retrait</span><button id="reset">Mes jetons</button></div>
 </main>
 <dialog id="modal" aria-labelledby="modalName"><div class="modalhead"><h2 id="modalName"></h2><button class="square" id="close" aria-label="Fermer"><i data-i="x"></i></button></div><div id="body"></div></dialog>
 <div id="toast" role="status"></div><div id="live" class="sr" aria-live="polite"></div>
-<script type="module" src="/nova/app.js?v=mat"></script>
+<script type="module" src="/nova/app.js?v=astral2"></script>
 </body></html>

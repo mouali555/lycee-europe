@@ -104,3 +104,33 @@ nav button[aria-current=page]:after,#wallet svg,.primary{background:#edcc89;colo
 #wheel{filter:drop-shadow(0 16px 14px #0009)}
 .card.back{filter:grayscale(1)}
 .machine{background:#393939;border-color:#dbb775;box-shadow:0 6px 0 #161616}
+
+
+.volume{display:grid;grid-template-columns:110px 1fr 50px;gap:8px;align-items:center;margin:24px 0}.volume input{width:100%;accent-color:var(--lav)}
+#body input[type=number],#body select{display:block;width:100%;font:inherit;background:#262626;padding:12px;border:1px solid #ffffff25;border-radius:10px;margin:12px 0 20px}
+nav{gap:clamp(12px,2.4vw,36px)}#bank{max-width:145px;overflow:auto}
+#astral{display:grid;grid-template-columns:38% 1fr;background:#0b0e12}
+.portrait{position:relative;background:#090c11;overflow:hidden;min-height:570px}
+.portrait img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:center 21%;transform:scale(1.09)}
+.heroname{position:absolute;inset:auto 0 0;padding:100px 8% 30px;background:linear-gradient(transparent,#070a0ffc 58%,#070a0f)}
+.heroname small,.questtop small{color:#e6c886;font:700 12px Space;letter-spacing:2px}.heroname h2,.quest h2{font-size:clamp(25px,2.6vw,42px);margin:7px 0 15px}
+.steps,.questtop,.questbuttons,.marks{display:flex;gap:6px;align-items:center}.steps i{flex:1;background:#ffffff25;height:5px;border-radius:6px}.steps .lit{background:#e8c786}
+.quest{background:radial-gradient(ellipse at 50% 43%,#163048 0%,#101924 35%,#0d1015 73%);display:flex;flex-direction:column;justify-content:center;text-align:center;padding:35px 9%;border-left:1px solid #ffffff12}
+.questtop{justify-content:space-between;color:#91dbff;margin-bottom:12px}.seal{width:176px;height:176px;display:grid;place-items:center;position:relative;margin:10px auto 24px}
+.seal svg{width:77px;filter:drop-shadow(0 0 20px #47baffb5)}.halo,.halo:after,.halo:before{content:'';position:absolute;inset:0;border:1px solid #85caeb6b;border-radius:50%;box-shadow:0 0 26px #6abfff18}.halo:before{inset:10px;border-style:dashed}.halo:after{inset:23px;border-radius:12px;transform:rotate(45deg);border-color:#e4c38966}
+.marks{justify-content:center;gap:16px;color:#3e5061;font-size:21px}.yes{color:#68d7ff;text-shadow:0 0 9px #258cff}.no{color:#e27472}
+.meter{height:20px;position:relative;border-radius:20px;background:#03070b;box-shadow:inset 0 0 0 1px #ffffff20;margin:24px 0 17px}
+.zone{position:absolute;inset:2px auto 2px 38%;width:24%;background:#dfb767;border-radius:10px;box-shadow:0 0 15px #fdcf7750}
+.meter i{position:absolute;height:34px;width:5px;left:0;top:-7px;transform:translateX(-50%);border-radius:8px;background:white;box-shadow:0 0 12px #fff}
+.hint{color:#d8e6f4}.questbuttons{gap:12px;margin:19px 0 15px}.questbuttons button,#extras button,#combos{border:1px solid #ffffff25;border-radius:12px;min-width:0;flex:1;height:52px;font-weight:800}.questbuttons button:disabled,#extras button:disabled{opacity:.5}.questnote{font-size:12px}
+#extras{display:flex;gap:8px;justify-content:center;padding-bottom:15px}#extras button{max-width:155px;height:38px}
+#combos{font-size:12px;flex:none;height:30px;padding:0 11px;color:var(--lav)}.mathead{gap:10px}#odds{margin-left:auto}
+#groups{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#groups:empty{display:none}#groups button{padding:4px 8px;background:#302614;border-radius:8px;font-size:12px}
+@media(max-width:980px){.brand span{display:none}nav button{font-size:12px;gap:4px}.quest{padding:23px 6%}.portrait{min-height:510px}}
+@media(max-width:880px){nav{gap:12px}nav button svg.icon{display:none}#bank{max-width:95px}}
+@media(max-width:720px){nav{gap:0}nav button{font-size:clamp(10px,2.88vw,13px)}#astral{display:block}.portrait{height:clamp(200px,32vh,310px);min-height:0}.portrait img{width:100%;height:auto;top:-12vw;object-position:center;transform:none}.heroname{padding:75px 6% 14px;background:linear-gradient(transparent,#070a0ff5)}.heroname h2{font-size:22px;margin:2px 0 7px}.quest{padding:17px 6%}.questtop{margin:0}.quest h2{font-size:23px}.seal{width:105px;height:105px;margin:4px auto 12px}.seal svg{width:46px}.halo:after{inset:14px}.meter{margin:13px 0}.questbuttons button{font-size:13px;height:45px;padding:0 4px;flex:1}.questnote{font-size:10px}.hint{font-size:12px}.questtop small,.questtop span{font-size:11px}#odds{display:none}#combos{height:24px;font-size:10px}#state{font-size:11px}.volume{grid-template-columns:80px 1fr 45px}.mathead{justify-content:space-between}}
+
+.portrait img{transform:scale(1.075);object-position:center 9%;mask-image:linear-gradient(to bottom,transparent 0%,black 7%,black 76%,transparent 89%)}
+.portrait:after{content:'';position:absolute;inset:0 0 auto;height:16%;background:radial-gradient(ellipse 32% 80% at top left,#090c11 48%,transparent),radial-gradient(ellipse 39% 80% at top right,#090c11 48%,transparent);pointer-events:none}
+@media(max-width:720px){.portrait img{top:-7vw}.portrait:after{height:13%}.questnote{line-height:1.55}}
+@media(min-width:721px) and (max-width:980px){#astral{grid-template-columns:42% 1fr}.questbuttons button{padding:0 5px;font-size:13px}}
