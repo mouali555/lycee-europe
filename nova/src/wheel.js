@@ -21,9 +21,9 @@ function dial(){
 function environment(){
  const c=make(1024,512),g=c.getContext('2d');
  let grad=g.createLinearGradient(0,0,0,512);
- ['#fff8df','#696092','#302545','#16132b','#ab8ef7','#22162f','#0a091a'].forEach((v,i)=>grad.addColorStop(i/6,v));
+ ['#fff8df','#666666','#333333','#151515','#bbbbbb','#202020','#101010'].forEach((v,i)=>grad.addColorStop(i/6,v));
  g.fillStyle=grad;g.fillRect(0,0,1024,512);
- for(let i of [25,156,380,550,720,950]){g.fillStyle=i%3?'#fff5dc':'#c3abff';g.fillRect(i,50,73,203);g.fillRect(i+79,90,6,170)}
+ for(let i of [25,156,380,550,720,950]){g.fillStyle=i%3?'#fff5dc':'#eeeeee';g.fillRect(i,50,73,203);g.fillRect(i+79,90,6,170)}
  const t=new T.CanvasTexture(c);t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;return t
 }
 function render3d(host,texture,canvas){
@@ -33,14 +33,14 @@ function render3d(host,texture,canvas){
  scene.environment=environment();scene.environmentIntensity=1.3;
  const rotor=new T.Group();scene.add(rotor);
  const metal=(color,m=.7,r=.22)=>new T.MeshStandardMaterial({color,metalness:m,roughness:r,side:T.DoubleSide});
- const gold=metal(0xffcc79,.84,.18),edge=metal(0xffe6a9,.76,.14), shell=metal(0x392960),black=metal(0x100d22,.45),purple=metal(0x513984,.55),ivory=metal(0xffffff,.1,.15);
+ const gold=metal(0xffcc79,.84,.18),edge=metal(0xffe6a9,.76,.14), shell=metal(0x242424),black=metal(0x101010,.45),purple=metal(0x222222,.55),ivory=metal(0xffffff,.1,.15);
  function add(geo,mat,parent=scene){let o=new T.Mesh(geo,mat);parent.add(o);return o}
  function lathe(profile,mat,parent){return add(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),160),mat,parent)}
  function ring(r,h,t,m,parent){const o=add(new T.TorusGeometry(r,t,10,160),m,parent);o.rotation.x=Math.PI/2;o.position.y=h;return o}
  lathe([[0,-.31],[2.28,-.31],[2.48,-.17],[2.56,.12],[2.56,.45],[2.51,.56],[2.44,.59],[2.31,.59],[2.23,.54],[2.22,.39],[2,.118],[1.95,0]],shell);
  lathe([[2.24,.51],[2.21,.34],[2.01,.102],[1.97,.1]],black);
  ring(2.48,.57,.033,edge);ring(2.27,.576,.043,gold);ring(2.54,.46,.022,gold);ring(2.54,.05,.024,gold);
- ring(2.55,.18,.029,new T.MeshBasicMaterial({color:0x9e68ff}));ring(2.37,.593,.009,edge);
+ ring(2.55,.18,.029,new T.MeshBasicMaterial({color:0xcba668}));ring(2.37,.593,.009,edge);
  ring(2.01,.117,.033,gold);ring(1.525,.119,.022,gold,rotor);ring(1.135,.145,.05,edge,rotor);
  const tex=new T.CanvasTexture(texture);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
  const face=add(new T.CircleGeometry(2,180),new T.MeshBasicMaterial({map:tex}),rotor);face.rotation.x=-Math.PI/2;face.position.y=.1;
@@ -56,8 +56,8 @@ function render3d(host,texture,canvas){
  sphere(.16,edge,rotor).position.y=1.14;
  for(let i=0;i<2;i++){let a=i*Math.PI/2;let b=add(new T.CylinderGeometry(.036,.036,1.29,16),gold,rotor);b.rotation.z=Math.PI/2;b.rotation.order='YZX';b.rotation.y=a;b.position.y=.91;
  for(let j of [-.64,.64])sphere(.081,edge,rotor).position.set(j*Math.cos(a),.91,-j*Math.sin(a))}
- const ball=sphere(.101,ivory);const light=new T.DirectionalLight(0xfff6eb,2.25);light.position.set(-4,7,4);scene.add(light,new T.HemisphereLight(0xffffff,0x8970ff,1.1));
- const bounce=new T.DirectionalLight(0xb69aff,2);bounce.position.set(3,3,-5);scene.add(bounce);
+ const ball=sphere(.101,ivory);const light=new T.DirectionalLight(0xfff6eb,2.25);light.position.set(-4,7,4);scene.add(light,new T.HemisphereLight(0xffffff,0xaaaaaa,1.1));
+ const bounce=new T.DirectionalLight(0xeeeeee,2);bounce.position.set(3,3,-5);scene.add(bounce);
  function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=2*Math.atan(Math.max(2.4,2.78/camera.aspect)/11.78)*180/Math.PI;camera.updateProjectionMatrix()}
  resize();new ResizeObserver(resize).observe(host);
  return (a,b,r,y)=>{rotor.rotation.y=-a;ball.position.set(r*Math.sin(b),y,-r*Math.cos(b));renderer.render(scene,camera)}
@@ -67,8 +67,8 @@ function fallback(host,t,c){
  const disk=(r,k)=>{g.fillStyle=k;g.beginPath();g.arc(0,0,r,0,tau);g.fill()};
  const grad=(...colors)=>{let v=g.createLinearGradient(-540,-100,540,100);colors.forEach((s,i)=>v.addColorStop(i/(colors.length-1),s));return v};
  return (a,b,r)=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,1200,1000);g.translate(600,474);g.scale(1,.82);
- const brass=grad('#945322','#ffeda9','#9b5729','#fff6ce','#dda050','#fff3c9','#854121'),ink=grad('#1a1025','#584184','#241739','#56457b','#100c21');
- g.translate(0,56);disk(566,ink);g.translate(0,-29);disk(566,'#ac78ff');g.translate(0,-27);
+ const brass=grad('#945322','#ffeda9','#9b5729','#fff6ce','#dda050','#fff3c9','#854121'),ink=grad('#1a1025','#444444','#222222','#555555','#100c21');
+ g.translate(0,56);disk(566,ink);g.translate(0,-29);disk(566,'#cba668');g.translate(0,-27);
  for(let [n,k] of [[566,brass],[555,ink],[513,brass],[501,'#171323'],[455,brass]])disk(n,k);
  g.save();g.rotate(a);g.drawImage(t,-450,-450,900,900);disk(256,brass);disk(243,ink);disk(198,brass);disk(194,ink);disk(102,brass);disk(87,ink);disk(66,brass);g.translate(0,0);g.shadowColor='#080514';g.shadowBlur=15;g.shadowOffsetY=20;
  for(let i=0;i<4;i++){g.rotate(Math.PI/2);g.fillStyle='#ffce83';g.fillRect(0,-8,143,16);g.translate(142,0);disk(18,'#ffdea6');g.translate(-142,0)}disk(35,brass);g.restore();

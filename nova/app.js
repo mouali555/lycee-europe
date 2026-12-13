@@ -77,7 +77,7 @@ $('#secondary').onclick=()=>{if(busy)return;if(hand)return finishHand();if(game=
  if(previous.reduce((v,b)=>v+b.v,0)>data.balance)return notify('Solde insuffisant');
  bets=previous.slice();status='';update()
 }};
-const wheel=import('./wheel.js').then(m=>m.init($('#wheel'))).catch(()=>null);
+const wheel=import('./wheel.js?v=mat').then(m=>m.init($('#wheel'))).catch(()=>null);
 async function spin(){
  if(!bets.length)return notify('Touche une case du tapis pour placer ta mise.');
  const n=rand(37);paid=total();busy=true;previous=bets;bets=[];data.balance-=paid;$('#odds').textContent='';update();
