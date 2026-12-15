@@ -79,24 +79,12 @@ export const LUXURY_ASSETS = [
 ];
 
 export const RELICS = [
-  { id: 'tribute',   curr: 'stars', max: 5, baseCost: 3, name: 'Rente du Cercle',        desc: '+8 jetons/min générés passivement par rang pendant que tu joues.' },
-  { id: 'vaultRate', curr: 'stars', max: 5, baseCost: 4, name: 'Sceau Bancaire',         desc: '+0,15 % d’intérêts bonus sur le Coffre-Fort Royal Gold par rang.' },
-  { id: 'dailyWheel',curr: 'stars', max: 5, baseCost: 4, name: 'Roue Privilège',         desc: '+15 % sur la Roue Bonus et le secours de relance par rang.' },
-  { id: 'xpBoost',   curr: 'stars', max: 5, baseCost: 5, name: 'Blason d’Influence',     desc: '+15 % d’XP VIP gagnée sur chaque mise du casino par rang.' },
-  { id: 'jackpot',   curr: 'stars', max: 5, baseCost: 6, name: 'Étoile de Fortune',      desc: 'Fait monter les 3 Jackpots Progressifs +20 % plus vite.' },
-  { id: 'lightning', curr: 'stars', max: 5, baseCost: 6, name: 'Paratonnerre d’Or',      desc: 'Ajoute jusqu’à +2 numéros foudroyés en Roulette Lightning.' },
-  { id: 'heroHp',    curr: 'stars', max: 5, baseCost: 3, name: 'Armure Runique',         desc: '+25 PV max et +3 Armure initiale en combat d’Aventure.' },
-  { id: 'heroReroll',curr: 'stars', max: 3, baseCost: 5, name: 'Dés Tactiques',          desc: '+1 relance de Runes par tour contre les Boss.' },
-  { id: 'lootMult',  curr: 'stars', max: 5, baseCost: 6, name: 'Bourse Scellée',         desc: '+10 % de jetons sur les premières victoires de Boss et Contrats.' },
-  { id: 'cashback',  curr: 'embers', max: 5, baseCost: 4, name: 'Assurance des Cendres', desc: 'Récupère 1,5 % par rang (max 7,5 %) de tes pertes nettes au casino.' },
-  { id: 'slotSpins', curr: 'embers', max: 3, baseCost: 5, name: 'Souffle Solaire',       desc: '+1 Free Spin offert lors d’un bonus sur Royal Phoenix par rang.' },
-  { id: 'bjEdge',    curr: 'embers', max: 3, baseCost: 6, name: 'Regard du Maître',      desc: '+5 % de bonus sur les gains de Side Bets au Blackjack 3D par rang.' },
-  { id: 'crashShield',curr:'embers', max: 4, baseCost: 6, name: 'Aile Royale',           desc: '+10 % sur les primes de Trophées par rang.' },
-  { id: 'fireDmg',   curr: 'embers', max: 5, baseCost: 4, name: 'Lame Ardente',          desc: '+14 % de puissance d’attaque et de brûlure contre les Boss.' },
-  { id: 'rebirth',   curr: 'embers', max: 3, baseCost: 8, name: 'Plume de Vie',          desc: 'Survie unique à un coup fatal en combat avec 25 % PV par rang.' },
-  { id: 'overdrive', curr: 'embers', max: 4, baseCost: 5, name: 'Précision Solaire',     desc: 'Élargit légèrement la zone Critique Overdrive en duel.' },
-  { id: 'vipBailout',curr: 'embers', max: 4, baseCost: 5, name: 'Crédit de Maison',      desc: '+50 jetons ajoutés au secours en cas de faillite totale par rang.' },
-  { id: 'avatarAura',curr: 'embers', max: 1, baseCost: 15,name: 'Couronne Royal Gold',   desc: 'Relique Ultime : Titre Souverain & +10 % sur tous les Contrats.' }
+  { id: 'tribute',  curr: 'stars',  max: 5, baseCost: 2, name: 'Rente Royale',     desc: '+12 jetons/min générés passivement pour toi.' },
+  { id: 'heroHp',   curr: 'stars',  max: 5, baseCost: 2, name: 'Armure du Héros',  desc: '+35 PV et +4 Armure en combat d’Aventure.' },
+  { id: 'lootMult', curr: 'stars',  max: 5, baseCost: 3, name: 'Butin Royal',      desc: '+15 % de jetons en plus sur les victoires de Boss.' },
+  { id: 'cashback', curr: 'embers', max: 5, baseCost: 3, name: 'Assurance Phénix', desc: 'Récupère 2 % par rang de tes pertes au casino.' },
+  { id: 'fireDmg',  curr: 'embers', max: 5, baseCost: 3, name: 'Lame Ardente',     desc: '+18 % d’attaque en duel contre les Boss.' },
+  { id: 'rebirth',  curr: 'embers', max: 3, baseCost: 5, name: 'Seconde Vie',      desc: 'Survit à 1 coup fatal en duel avec 30 % PV.' }
 ];
 
 export const RIVALS = [
@@ -113,47 +101,20 @@ export const RIVALS = [
   { name: 'Lord Solarius',        wealth: 35000000,   title: 'Légende Royal Gold' }
 ];
 
+// 12 Trophées simples, clairs et lisibles (style jeu vidéo mobile)
 export const ACHIEVEMENTS = [
-  { id: 'first_win',    name: 'Première Main',        desc: 'Remporter une première manche au Royal Gold.', reward: 50 },
-  { id: 'roul_straight',name: 'Plein Exact',          desc: 'Gagner sur un numéro Plein à la Roulette.', reward: 200 },
-  { id: 'roul_zero',    name: 'Le Zéro Vert',         desc: 'Gagner un pari quand le 0 vert sort.', reward: 250 },
-  { id: 'roul_light',   name: 'Coup de Foudre',       desc: 'Gagner un Plein foudroyé en Roulette Lightning.', reward: 600 },
-  { id: 'roul_500x',    name: 'Foudre Royale ×500',   desc: 'Toucher un multiplicateur ×200 ou ×500 en Lightning.', reward: 2500 },
-  { id: 'bj_nat',       name: 'Blackjack Naturel',    desc: 'Obtenir 21 dès les 2 premières cartes.', reward: 150 },
-  { id: 'bj_side',      name: 'Bonus de Table',       desc: 'Remporter un Side Bet Paire ou 21+3 au Blackjack 3D.', reward: 350 },
-  { id: 'bj_split_win', name: 'Double Jeu',           desc: 'Gagner une main après avoir séparé une paire.', reward: 250 },
-  { id: 'bj_streak3',   name: 'Sang-Froid',           desc: 'Gagner 3 mains de suite au Blackjack 3D.', reward: 300 },
-  { id: 'slot_fs',      name: 'Tours Gratuits',       desc: 'Déclencher les Free Spins sur Royal Phoenix.', reward: 300 },
-  { id: 'slot_wild',    name: 'Colonne Ardente',      desc: 'Obtenir un Phénix Wild Expansif gagnant.', reward: 200 },
-  { id: 'slot_jackpot', name: 'Jackpot Royal',        desc: 'Décrocher un des 3 Jackpots Progressifs.', reward: 1500 },
-  { id: 'crash_2x',     name: 'Sortie Précise',       desc: 'Encaisser à ×2,00 ou plus sur Crash.', reward: 100 },
-  { id: 'crash_10x',    name: 'Nerfs d’Acier',        desc: 'Encaisser à ×10,00 ou plus sur Crash.', reward: 600 },
-  { id: 'crash_50x',    name: 'Stratosphère',         desc: 'Encaisser à ×50,00 ou plus sur Crash.', reward: 2500 },
-  { id: 'plinko_10',    name: 'Belle Chute',          desc: 'Atteindre un panier ×10 ou plus au Plinko.', reward: 250 },
-  { id: 'plinko_100',   name: 'Extrémité Pure',       desc: 'Toucher un panier ×100 ou ×1000 au Plinko.', reward: 2500 },
-  { id: 'bank_2k',      name: 'Capital Doublé',       desc: 'Atteindre 2 000 jetons de patrimoine total.', reward: 100 },
-  { id: 'bank_10k',     name: 'Cinq Chiffres',        desc: 'Atteindre 10 000 jetons de patrimoine total.', reward: 400 },
-  { id: 'bank_50k',     name: 'Cercle d’Or',          desc: 'Atteindre 50 000 jetons de patrimoine total.', reward: 1200 },
-  { id: 'bank_250k',    name: 'Quart de Million',     desc: 'Atteindre 250 000 jetons.', reward: 3000 },
-  { id: 'bank_1m',      name: 'Millionnaire Royal',   desc: 'Franchir le cap mythique de 1 000 000 de jetons.', reward: 10000 },
-  { id: 'vault_save',   name: 'Gestionnaire',         desc: 'Mettre des gains à l’abri dans le Coffre-Fort.', reward: 75 },
-  { id: 'shop_first',   name: 'Style Personnel',      desc: 'Acheter un premier thème dans la Boutique Diamant.', reward: 150 },
-  { id: 'market_buy',   name: 'Premier Investissement',desc: 'Acquérir un bien de luxe dans Patrimoine & Négoce.', reward: 200 },
-  { id: 'market_neg',   name: 'Négociateur Né',       desc: 'Conclure un achat ou une vente négociée avec succès.', reward: 350 },
-  { id: 'streak_3',     name: 'Bonne Série',          desc: 'Enchaîner 3 manches gagnantes d’affilée.', reward: 120 },
-  { id: 'streak_6',     name: 'Main Brûlante',        desc: 'Enchaîner 6 manches gagnantes d’affilée.', reward: 600 },
-  { id: 'vip_8',        name: 'Membre Royal Or',      desc: 'Atteindre le Niveau VIP 8 (Salon Royal Or).', reward: 800 },
-  { id: 'vip_20',       name: 'Cercle Privé Impérial',desc: 'Atteindre le Niveau VIP 20.', reward: 3500 },
-  { id: 'boss_1',       name: 'Premier Duel',         desc: 'Vaincre le Gardien du Niveau 1.', reward: 80 },
-  { id: 'boss_5',       name: 'Mi-Parcours',          desc: 'Vaincre le Boss du Niveau 5.', reward: 300 },
-  { id: 'boss_10',      name: 'Éveil de Kaël',        desc: 'Triompher du Niveau 10 au Chapitre I.', reward: 1000 },
-  { id: 'boss_15',      name: 'Cœur du Volcan',       desc: 'Vaincre le Boss du Niveau 15 avec Kaël.', reward: 2000 },
-  { id: 'boss_20',      name: 'Maître des Chroniques',desc: 'Vaincre l’Empereur final au Niveau 20.', reward: 5000 },
-  { id: 'relic_1',      name: 'Première Relique',     desc: 'Forger une Relique au Sanctuaire.', reward: 100 },
-  { id: 'relic_5',      name: 'Sanctuaire Actif',     desc: 'Cumuler 5 rangs de Reliques.', reward: 500 },
-  { id: 'rpg_crit',     name: 'Impact Parfait',       desc: 'Réussir un Critique Overdrive en duel.', reward: 80 },
-  { id: 'rpg_double',   name: 'Audace Payante',       desc: 'Gagner un Quitte ou Double de fin de Boss.', reward: 250 },
-  { id: 'big_bet',      name: 'Grosse Mise',          desc: 'Engager au moins 5 000 jetons sur une manche.', reward: 400 }
+  { id: 'first_win',    icon: '🎯', name: 'Première Victoire',     desc: 'Gagne ta toute première partie au casino.', reward: 50 },
+  { id: 'roul_straight',icon: '🎡', name: 'Roi de la Roulette',    desc: 'Gagne sur un numéro précis (Plein) à la Roulette.', reward: 250 },
+  { id: 'bj_nat',       icon: '🃏', name: 'Blackjack Naturel',     desc: 'Fais 21 dès les deux premières cartes.', reward: 200 },
+  { id: 'slot_fs',      icon: '🎰', name: 'Slots en Feu',          desc: 'Déclenche les Tours Gratuits ou un Jackpot.', reward: 300 },
+  { id: 'crash_10x',    icon: '🚀', name: 'Pilote ×10',            desc: 'Encaisse à ×10 ou plus sur Royal Crash.', reward: 500 },
+  { id: 'plinko_100',   icon: '🟡', name: 'Bille d’Or ×100',       desc: 'Touche un panier ×100 ou ×1000 au Plinko.', reward: 1500 },
+  { id: 'bank_10k',     icon: '🪙', name: 'Dix Mille Jetons',      desc: 'Atteins 10 000 jetons au total.', reward: 400 },
+  { id: 'bank_100k',    icon: '💰', name: 'Cent Mille Jetons',     desc: 'Atteins 100 000 jetons au total.', reward: 1500 },
+  { id: 'bank_1m',      icon: '💎', name: 'Millionnaire Royal',    desc: 'Atteins 1 000 000 de jetons.', reward: 10000 },
+  { id: 'market_buy',   icon: '🏛️', name: 'Collectionneur',        desc: 'Achète ton premier bien de luxe.', reward: 200 },
+  { id: 'vip_8',        icon: '👑', name: 'Membre Royal Or',       desc: 'Atteins le niveau VIP 8.', reward: 800 },
+  { id: 'boss_10',      icon: '⚔️', name: 'Héros de l’Éclipse',    desc: 'Bats le Boss Niveau 10 pour éveiller Kaël.', reward: 1000 }
 ];
 
 export const fmt = n => Math.round(Number(n) || 0).toLocaleString('fr-FR');
@@ -210,9 +171,14 @@ export function createStore() {
     assets: [], // [{ uid, id, paidPrice, boughtAt, pawnDebt }]
     marketLockouts: {}, // id -> timestamp
     radio: {
-      mode: 'live', // 'live' | 'search' | 'spotify'
+      mode: 'live',
+      paused: false,
       volume: 45,
       spotifyUri: '',
+      trackUrl: '',
+      trackTitle: '',
+      trackArtist: '',
+      trackStartedAt: 0,
       open: false
     },
     relics: {},
@@ -369,13 +335,24 @@ export function createStore() {
   const onEvent = fn => listeners.add(fn);
   const emit = (type, payload) => listeners.forEach(fn => fn(type, payload));
 
+  const ACH_ALIAS = {
+    roul_zero: 'roul_straight', roul_light: 'roul_straight', roul_500x: 'roul_straight',
+    bj_side: 'bj_nat', bj_split_win: 'bj_nat', bj_streak3: 'bj_nat',
+    slot_jackpot: 'slot_fs', slot_wild: 'slot_fs',
+    crash_2x: 'crash_10x', crash_50x: 'crash_10x',
+    plinko_10: 'plinko_100',
+    market_neg: 'market_buy',
+    vip_20: 'vip_8',
+    boss_15: 'boss_10', boss_20: 'boss_10'
+  };
+
   function unlockAchievement(id) {
-    if (data.achievements.includes(id)) return false;
-    const def = ACHIEVEMENTS.find(a => a.id === id);
+    const targetId = ACH_ALIAS[id] || id;
+    if (data.achievements.includes(targetId)) return false;
+    const def = ACHIEVEMENTS.find(a => a.id === targetId);
     if (!def) return false;
-    data.achievements.push(id);
-    const mult = 1 + 0.1 * relicRank('crashShield');
-    const prize = Math.round(def.reward * mult);
+    data.achievements.push(targetId);
+    const prize = def.reward;
     data.balance += prize;
     save();
     emit('achievement', { ...def, prize });
@@ -384,13 +361,10 @@ export function createStore() {
 
   function checkWealthAchievements() {
     const w = totalWealth();
-    if (w >= 2000) unlockAchievement('bank_2k');
     if (w >= 10000) unlockAchievement('bank_10k');
-    if (w >= 50000) unlockAchievement('bank_50k');
-    if (w >= 250000) unlockAchievement('bank_250k');
+    if (w >= 100000) unlockAchievement('bank_100k');
     if (w >= 1000000) unlockAchievement('bank_1m');
     if (data.vip >= 8) unlockAchievement('vip_8');
-    if (data.vip >= 20) unlockAchievement('vip_20');
   }
 
   function addXp(rawXp) {
@@ -422,7 +396,7 @@ export function createStore() {
     data.jackpots.grand = Math.round(data.jackpots.grand + Math.max(1, b * 0.003 * jpBoost));
 
     if (w < b && relicRank('cashback') > 0) {
-      const rate = 0.015 * relicRank('cashback');
+      const rate = 0.02 * relicRank('cashback');
       data.cashbackPool = Math.round(data.cashbackPool + (b - w) * rate);
     }
 
@@ -475,7 +449,7 @@ export function createStore() {
         }
       }
       if (tribRank > 0 || assetYield > 0) {
-        data.tributePool = Math.round(data.tributePool + elapsedMin * (tribRank * 8 + assetYield));
+        data.tributePool = Math.round(data.tributePool + elapsedMin * (tribRank * 12 + assetYield));
       }
       if (data.vault >= 200) {
         const ratePerMin = 0.0003 + 0.0002 * relicRank('vaultRate');

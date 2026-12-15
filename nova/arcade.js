@@ -1,7 +1,7 @@
 // LE ROYAL GOLD — Machines & Jeux Modernes Calibrés sur les Probabilités Réelles de Casino (RTP 93,4 % – 96,0 %, Avantage Maison Réel)
 // + Correction intégrale du mode Rafale ×10 de Plinko (file d'attente cadencée sans doublons async + limitation audio anti-saturation)
-import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg4';
-import { SALONS, fmt, fmtShort } from './state.js?v=rg4';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg5';
+import { SALONS, fmt, fmtShort } from './state.js?v=rg5';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 

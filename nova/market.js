@@ -1,6 +1,6 @@
 // LE ROYAL GOLD — Patrimoine & Négoce de Luxe :
 // Achat de biens prestigieux (3 500 à 28 000 000 🪙), Bourse dynamique, Vraie Négociation Acheteur/Vendeur & Prêt sur Gage
-import { LUXURY_ASSETS, fmt, fmtShort } from './state.js?v=rg4';
+import { LUXURY_ASSETS, fmt, fmtShort } from './state.js?v=rg5';
 
 export function createMarketController({ store, sfx, notify, modal, onUpdate }) {
   const { data, save, rand } = store;

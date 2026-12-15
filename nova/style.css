@@ -845,6 +845,22 @@ input[type=range].rgSlider::-moz-range-thumb,.volume input[type=range]::-moz-ran
 }
 .winDismiss{display:block;margin-top:14px;font-size:12px;color:#ccc}
 
+/* 12 Trophées Minimalistes & Menu Unifié */
+.simpleTrophies{display:flex;flex-direction:column;gap:8px}
+.sTrophy{
+  display:flex;align-items:center;gap:12px;background:#101017;border:1px solid #ffffff16;
+  border-radius:14px;padding:10px 14px;opacity:.68;
+}
+.sTrophy.done{opacity:1;border-color:#ebc47266;background:#1a1711}
+.stIcon{font-size:24px;line-height:1;flex:none}
+.stInfo{flex:1;min-width:0}
+.stInfo b{display:block;font-size:13.5px}
+.stInfo small{font-size:11.5px;color:#b8b6c4}
+.stPrize{font:800 13px Space;color:var(--gold);flex:none}
+
+.menuStack{display:flex;flex-direction:column;gap:9px}
+.menuStack .qBtn{height:44px;font-size:13.5px}
+
 @media(max-width:1120px){
   .scene{grid-template-columns:1fr;min-height:0}
   #wheel{width:min(76%,380px)}
@@ -855,16 +871,15 @@ input[type=range].rgSlider::-moz-range-thumb,.volume input[type=range]::-moz-ran
 }
 @media(max-width:760px){
   .top{height:auto;flex-wrap:wrap;padding:8px 0}
-  nav{order:3;width:100%;height:42px;justify-content:space-between;overflow-x:auto;gap:4px}
-  nav button{font-size:11.5px;padding:0 6px}
-  nav button svg{width:15px;height:15px}
-  .tools button:not(.square) span{display:none}
+  nav{order:3;width:100%;height:46px;justify-content:space-between;overflow-x:auto;gap:2px}
+  nav button{font-size:10.5px;padding:0 7px;flex-direction:column;gap:2px}
+  nav button svg{width:17px;height:17px}
   .insideGrid{grid-template-rows:repeat(3,clamp(38px,9vw,48px));gap:3px}
   .cell{font-size:12.5px;border-radius:6px}
   .stack3d{width:28px;height:25px}
-  .bj3dStage{height:430px}
-  .bar{flex-direction:column;align-items:stretch}
-  .rackZone{justify-content:space-between}
+  .bj3dStage{height:420px}
+  .bar{flex-direction:column;align-items:stretch;gap:12px}
+  .stakesRow{justify-content:center}
   .barRight{width:100%;justify-content:space-between}
   .actions{width:100%}
   .primary,#secondary{flex:1;min-width:0;height:48px}
@@ -872,4 +887,5 @@ input[type=range].rgSlider::-moz-range-thumb,.volume input[type=range]::-moz-ran
   .bossAvatarMid{display:none}
   .bossMetrics{grid-template-columns:repeat(2,1fr)}
   .raceOval{grid-template-columns:repeat(13,minmax(0,1fr))}
+  .musicDock{left:12px;right:12px;bottom:10px;width:auto}
 }

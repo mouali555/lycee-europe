@@ -1,8 +1,8 @@
 // LE ROYAL GOLD — Roulette Européenne EN DIRECT 24/7 Synchronisée Universelle
 // Tout le monde voit le même tour en direct (#roundId), le même compte à rebours, le blocage automatique "Rien ne va plus" pendant que la roue tourne, et exactement le même numéro gagnant !
-import { WHEEL_SEQ } from './wheel.js?v=rg4';
-import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg4';
-import { SALONS, fmt } from './state.js?v=rg4';
+import { WHEEL_SEQ } from './wheel.js?v=rg5';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg5';
+import { SALONS, fmt } from './state.js?v=rg5';
 
 export const REDS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 export const numColor = n => n === 0 ? 'emerald' : REDS.has(n) ? 'red' : 'black';
@@ -266,11 +266,11 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
       <div class="matheadTop">
         <span id="odds"></span>
         <div class="matTools">
-          <button id="toggleLightning" class="pillBtn ${data.lightning ? 'activeBolt' : ''}" title="Mode Royal Lightning (×50 à ×500 sur Pleins, RTP 97,1 %)">
-            ⚡ Lightning ${data.lightning ? 'ON' : 'OFF'}
+          <button id="toggleLightning" class="pillBtn ${data.lightning ? 'activeBolt' : ''}" title="Mode Royal Lightning (×50 à ×500)">
+            ⚡ ×500 ${data.lightning ? 'ON' : ''}
           </button>
-          <button id="toggleRace" class="pillBtn">◎ Hippodrome</button>
-          <button id="fairBtn" class="pillBtn">📊 Stats & Direct</button>
+          <button id="toggleRace" class="pillBtn">◎ Voisins</button>
+          <button id="fairBtn" class="pillBtn" title="Statistiques & Audit">📊</button>
         </div>
       </div>
       <div id="racetrackWrap" class="racetrackWrap" hidden>
@@ -321,13 +321,7 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
           <span class="gridSpacer"></span>
         </div>
         <div class="feltFooterBar">
-          <div class="favBar">
-            <small>Favoris :</small>
-            ${[0, 1, 2].map(i => `<button class="favBtn" data-fav="${i}">★ Fav ${i + 1}</button>`).join('')}
-            <button class="favSave" id="saveFavBtn">+ Sauver</button>
-          </div>
           <div class="quickMults">
-            <button id="eraseToggle" class="qBtn">⌫ Gomme</button>
             <button id="halfBets" class="qBtn">÷2</button>
             <button id="doubleBets" class="qBtn">×2</button>
           </div>
@@ -372,7 +366,7 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
       sfx('chip');
       wheelRef?.setLightning?.(data.lightning);
       document.getElementById('toggleLightning').classList.toggle('activeBolt', data.lightning);
-      document.getElementById('toggleLightning').innerHTML = `⚡ Lightning ${data.lightning ? 'ON' : 'OFF'}`;
+      document.getElementById('toggleLightning').innerHTML = `⚡ ×500 ${data.lightning ? 'ON' : ''}`;
       renderFeltState();
     };
 
@@ -405,11 +399,6 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
       b.onclick = () => placeCallBet('neighbors', n);
     });
 
-    document.getElementById('eraseToggle').onclick = () => {
-      eraseMode = !eraseMode;
-      document.getElementById('eraseToggle').classList.toggle('on', eraseMode);
-      sfx('chip');
-    };
     document.getElementById('doubleBets').onclick = () => {
       if (isLocked() || !bets.length) return;
       const cur = total();
@@ -426,32 +415,6 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
       sfx('unbet');
       renderFeltState();
       onUpdate();
-    };
-
-    gridHost.querySelectorAll('[data-fav]').forEach(b => {
-      const idx = +b.dataset.fav;
-      b.onclick = () => {
-        if (isLocked()) return notify('Rien ne va plus · Attends le prochain tour.');
-        const saved = data.favBets[idx];
-        if (!saved || !saved.length) return notify(`Favori ${idx + 1} vide.`);
-        const cost = saved.reduce((s, x) => s + x.v, 0);
-        if (cost > salonMaxBet() || cost > data.balance) return notify('Solde ou limite du salon dépassée.');
-        bets = saved.map(x => ({ ...x }));
-        sfx('chip', 4);
-        renderFeltState();
-        onUpdate();
-      };
-    });
-
-    document.getElementById('saveFavBtn').onclick = () => {
-      if (!bets.length) return notify('Pose d’abord des jetons sur le tapis.');
-      const slot = data.favBets.findIndex(x => !x);
-      const target = slot >= 0 ? slot : 0;
-      data.favBets[target] = bets.map(x => ({ ...x }));
-      save();
-      sfx('win');
-      renderFeltState();
-      notify(`Enregistré dans ★ Fav ${target + 1}.`);
     };
 
     renderFeltState();
