@@ -1,14 +1,11 @@
-// NOVA EMPIRE — Moteur de Vraies Pièces 3D (Rendu cylindrique biseauté 3D, Piles dynamiques sur tapis & Fontaine 3D WebGL Plein Écran)
+// LE ROYAL GOLD — Moteur de Vraies Pièces 3D (Sans étiquette flottante : valeur gravée sur le médaillon du jeton supérieur + Maillages 3D Three.js + Fontaine 3D)
 import * as T from './three-core.js';
-import { CHIP_VALUES, CHIP_META, chipLabel, fmt, fmtShort } from './state.js';
+import { CHIP_VALUES, CHIP_META, chipLabel, fmt, fmtShort } from './state.js?v=rg2';
 
 const spriteCache = new Map();
+const textureCache = new Map();
 
-// Génère un rendu 3D haute résolution d'un jeton de casino vu en perspective 48° (ou de face pour le râtelier)
-export function getChipSprite(value, skin = 'montecarlo', tilt = true) {
-  const key = `${value}:${skin}:${tilt ? 'iso' : 'top'}`;
-  if (spriteCache.has(key)) return spriteCache.get(key);
-
+export function drawChipCanvas(value, skin = 'montecarlo', tilt = true, customText = '') {
   const meta = CHIP_META[value] || CHIP_META[100];
   const w = 160, h = tilt ? 136 : 160;
   const c = document.createElement('canvas');
@@ -16,47 +13,35 @@ export function getChipSprite(value, skin = 'montecarlo', tilt = true) {
   c.height = h;
   const g = c.getContext('2d');
 
-  // Palette modulée par le Skin Cosmétique 3D
   let body = meta.base, rim = meta.rim, accent = meta.accent, metal = meta.metal;
   if (skin === 'gold24') {
-    body = value >= 100000 ? '#2b1c04' : '#b88318';
-    rim = '#fff2b2';
-    metal = '#ffd86b';
-    accent = value >= 100000 ? '#ffe596' : '#1b1102';
+    body = value >= 25000 ? '#2b1c04' : '#b88318';
+    rim = '#fff2b2'; metal = '#ffd86b';
+    accent = value >= 25000 ? '#ffe596' : '#1b1102';
   } else if (skin === 'astral') {
     body = value >= 5000 ? '#0c1f3f' : '#14335c';
-    rim = '#84e8ff';
-    metal = '#bdf6ff';
-    accent = '#e8fbff';
+    rim = '#84e8ff'; metal = '#bdf6ff'; accent = '#e8fbff';
   } else if (skin === 'obsidian') {
-    body = '#141112';
-    rim = '#ff7b33';
-    metal = '#ffb366';
-    accent = '#ffd4a6';
+    body = '#141112'; rim = '#ff7b33'; metal = '#ffb366'; accent = '#ffd4a6';
   } else if (skin === 'imperial') {
-    body = '#221829';
-    rim = '#ffe699';
-    metal = '#ffffff';
-    accent = '#ffe082';
+    body = '#221829'; rim = '#ffe699'; metal = '#ffffff'; accent = '#ffe082';
   }
 
   const cx = w / 2;
   const cy = tilt ? h * 0.45 : h / 2;
-  const rx = 66;
-  const ry = tilt ? 46 : 66;
-  const depth = tilt ? 15 : 5;
+  const rx = 68;
+  const ry = tilt ? 48 : 68;
+  const depth = tilt ? 15 : 0;
 
-  // Ombre portée douce sous la pièce
-  g.save();
-  g.fillStyle = 'rgba(0,0,0,0.52)';
-  g.beginPath();
-  g.ellipse(cx + 2, cy + depth + 6, rx * 0.98, ry * 0.95, 0, 0, Math.PI * 2);
-  g.filter = 'blur(4px)';
-  g.fill();
-  g.restore();
-
-  // Tranche cylindrique 3D striée (épaisseur physique de la pièce)
   if (tilt) {
+    g.save();
+    g.fillStyle = 'rgba(0,0,0,0.58)';
+    g.beginPath();
+    g.ellipse(cx + 2, cy + depth + 6, rx * 0.98, ry * 0.95, 0, 0, Math.PI * 2);
+    g.filter = 'blur(4px)';
+    g.fill();
+    g.restore();
+
     const sideGrad = g.createLinearGradient(cx - rx, cy, cx + rx, cy);
     sideGrad.addColorStop(0, shade(body, -42));
     sideGrad.addColorStop(0.28, shade(body, 12));
@@ -72,7 +57,6 @@ export function getChipSprite(value, skin = 'montecarlo', tilt = true) {
     g.closePath();
     g.fill();
 
-    // Encoches bicolores verticales sur la tranche 3D visible à l'avant
     g.save();
     g.beginPath();
     g.ellipse(cx, cy + depth, rx, ry, 0, 0, Math.PI);
@@ -85,23 +69,18 @@ export function getChipSprite(value, skin = 'montecarlo', tilt = true) {
       const a1 = (i / 12) * Math.PI * 2 + 0.12;
       const a2 = a1 + 0.19;
       if (Math.sin(a1) > -0.05 || Math.sin(a2) > -0.05) {
-        const x1 = cx + Math.cos(a1) * rx;
-        const y1 = cy + Math.sin(a1) * ry;
-        const x2 = cx + Math.cos(a2) * rx;
-        const y2 = cy + Math.sin(a2) * ry;
+        const x1 = cx + Math.cos(a1) * rx, y1 = cy + Math.sin(a1) * ry;
+        const x2 = cx + Math.cos(a2) * rx, y2 = cy + Math.sin(a2) * ry;
         g.fillStyle = i % 2 === 0 ? rim : metal;
         g.globalAlpha = 0.88;
         g.beginPath();
-        g.moveTo(x1, y1);
-        g.lineTo(x2, y2);
-        g.lineTo(x2, y2 + depth + 2);
-        g.lineTo(x1, y1 + depth + 2);
+        g.moveTo(x1, y1); g.lineTo(x2, y2);
+        g.lineTo(x2, y2 + depth + 2); g.lineTo(x1, y1 + depth + 2);
         g.closePath();
         g.fill();
       }
     }
-    // Liseré d'ombre bas de tranche
-    g.strokeStyle = 'rgba(0,0,0,0.55)';
+    g.strokeStyle = 'rgba(0,0,0,0.6)';
     g.lineWidth = 2;
     g.beginPath();
     g.ellipse(cx, cy + depth, rx, ry, 0, 0, Math.PI);
@@ -109,7 +88,6 @@ export function getChipSprite(value, skin = 'montecarlo', tilt = true) {
     g.restore();
   }
 
-  // Face supérieure de la pièce
   const topGrad = g.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
   topGrad.addColorStop(0, shade(body, 28));
   topGrad.addColorStop(0.5, body);
@@ -120,7 +98,6 @@ export function getChipSprite(value, skin = 'montecarlo', tilt = true) {
   g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
   g.fill();
 
-  // 12 encoches périphériques de casino sur la couronne supérieure
   g.save();
   g.beginPath();
   g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
@@ -139,14 +116,12 @@ export function getChipSprite(value, skin = 'montecarlo', tilt = true) {
   }
   g.restore();
 
-  // Biseau extérieur brillant
   g.strokeStyle = metal;
-  g.lineWidth = 2.4;
+  g.lineWidth = 2.5;
   g.beginPath();
   g.ellipse(cx, cy, rx - 1, ry - 1, 0, 0, Math.PI * 2);
   g.stroke();
 
-  // Anneau métallique interne (Or / Platine)
   const ringGrad = g.createLinearGradient(cx - rx * 0.74, cy - ry * 0.74, cx + rx * 0.74, cy + ry * 0.74);
   ringGrad.addColorStop(0, '#ffffff');
   ringGrad.addColorStop(0.35, metal);
@@ -154,12 +129,11 @@ export function getChipSprite(value, skin = 'montecarlo', tilt = true) {
   ringGrad.addColorStop(1, metal);
 
   g.strokeStyle = ringGrad;
-  g.lineWidth = 3.5;
+  g.lineWidth = 3.6;
   g.beginPath();
   g.ellipse(cx, cy, rx * 0.74, ry * 0.74, 0, 0, Math.PI * 2);
   g.stroke();
 
-  // Médaillon central gravé
   const centerGrad = g.createRadialGradient(cx - 10, cy - 8, 4, cx, cy, rx * 0.7);
   centerGrad.addColorStop(0, shade(body, 22));
   centerGrad.addColorStop(1, shade(body, -18));
@@ -168,9 +142,8 @@ export function getChipSprite(value, skin = 'montecarlo', tilt = true) {
   g.ellipse(cx, cy, rx * 0.69, ry * 0.69, 0, 0, Math.PI * 2);
   g.fill();
 
-  // Pointillés décoratifs internes de vrai jeton Monte-Carlo
   g.strokeStyle = rim;
-  g.globalAlpha = 0.55;
+  g.globalAlpha = 0.52;
   g.setLineDash([4, 4]);
   g.lineWidth = 1.5;
   g.beginPath();
@@ -179,33 +152,69 @@ export function getChipSprite(value, skin = 'montecarlo', tilt = true) {
   g.setLineDash([]);
   g.globalAlpha = 1;
 
-  // Texte de la coupure (mis à l'échelle en perspective si incliné)
-  const lbl = chipLabel(value);
+  const lbl = customText || chipLabel(value);
   g.save();
   g.translate(cx, cy);
-  if (tilt) g.scale(1, 0.76);
-  g.font = `800 ${lbl.length >= 4 ? 26 : lbl.length === 3 ? 30 : 35}px Space, Manrope, Arial, sans-serif`;
+  if (tilt) g.scale(1, 0.77);
+  const fSize = lbl.length >= 5 ? 21 : lbl.length === 4 ? 25 : lbl.length === 3 ? 30 : 35;
+  g.font = `800 ${fSize}px Space, Manrope, Arial, sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillStyle = 'rgba(0,0,0,0.65)';
+  g.fillStyle = 'rgba(0,0,0,0.72)';
   g.fillText(lbl, 0, 2.5);
   g.fillStyle = accent;
   g.fillText(lbl, 0, 0);
   g.restore();
 
-  // Reflet spéculaire diagonal
   const sheen = g.createLinearGradient(cx - rx, cy - ry, cx + rx * 0.3, cy + ry * 0.3);
   sheen.addColorStop(0, 'rgba(255,255,255,0.32)');
-  sheen.addColorStop(0.45, 'rgba(255,255,255,0.06)');
+  sheen.addColorStop(0.45, 'rgba(255,255,255,0.05)');
   sheen.addColorStop(0.55, 'rgba(255,255,255,0)');
   g.fillStyle = sheen;
   g.beginPath();
   g.ellipse(cx, cy, rx - 2, ry - 2, 0, 0, Math.PI * 2);
   g.fill();
 
-  const url = c.toDataURL('image/png');
+  return c;
+}
+
+export function getChipSprite(value, skin = 'montecarlo', tilt = true, customText = '') {
+  const key = `${value}:${skin}:${tilt ? 'iso' : 'top'}:${customText}`;
+  if (spriteCache.has(key)) return spriteCache.get(key);
+  const url = drawChipCanvas(value, skin, tilt, customText).toDataURL('image/png');
   spriteCache.set(key, url);
   return url;
+}
+
+// Crée un vrai maillage Three.js 3D cylindrique pour un jeton sur la table de Blackjack 3D !
+export function createThreeChipMesh(value, skin = 'montecarlo') {
+  const key = `tex3d:${value}:${skin}`;
+  let topTex = textureCache.get(key);
+  if (!topTex) {
+    const faceCanvas = drawChipCanvas(value, skin, false);
+    topTex = new T.CanvasTexture(faceCanvas);
+    topTex.colorSpace = T.SRGBColorSpace;
+    topTex.anisotropy = 4;
+    textureCache.set(key, topTex);
+  }
+  const meta = CHIP_META[value] || CHIP_META[100];
+  const sideCanvas = document.createElement('canvas');
+  sideCanvas.width = 256;
+  sideCanvas.height = 32;
+  const sg = sideCanvas.getContext('2d');
+  sg.fillStyle = meta.base;
+  sg.fillRect(0, 0, 256, 32);
+  for (let i = 0; i < 12; i++) {
+    sg.fillStyle = i % 2 === 0 ? meta.rim : meta.metal;
+    sg.fillRect(i * (256 / 12) + 2, 0, 8, 32);
+  }
+  const sideTex = new T.CanvasTexture(sideCanvas);
+  sideTex.colorSpace = T.SRGBColorSpace;
+
+  const sideMat = new T.MeshStandardMaterial({ map: sideTex, metalness: 0.35, roughness: 0.32 });
+  const capMat = new T.MeshStandardMaterial({ map: topTex, metalness: 0.3, roughness: 0.26 });
+  const geo = new T.CylinderGeometry(0.36, 0.36, 0.085, 36);
+  return new T.Mesh(geo, [sideMat, capMat, capMat]);
 }
 
 function shade(hex, pct) {
@@ -219,8 +228,7 @@ function shade(hex, pct) {
   return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
 
-// Décompose n'importe quel montant en une pile physique réaliste de vraies pièces 3D (max maxCoins pièces affichées)
-export function decomposeStack(amount, maxCoins = 8) {
+export function decomposeStack(amount, maxCoins = 7) {
   let rem = Math.max(0, Math.round(amount));
   if (!rem) return [];
   const coins = [];
@@ -231,41 +239,41 @@ export function decomposeStack(amount, maxCoins = 8) {
       rem -= v;
     }
   }
-  // On garde les plus grosses coupures visibles avec la plus grosse au sommet !
-  const slice = coins.slice(0, maxCoins).reverse();
-  return slice;
+  return coins.slice(0, maxCoins).reverse();
 }
 
-// Génère le HTML d'une pile 3D posée sur une case de roulette ou un cercle de Blackjack
+// Pile 3D PURE posée sur le tapis : ZÉRO étiquette rectangulaire flottante ! Le jeton du sommet porte le total gravé dans son médaillon !
 export function renderStackHTML(amount, skin = 'montecarlo', opts = {}) {
   const amt = Math.round(amount || 0);
   if (amt <= 0) return '';
-  const maxCoins = opts.compact ? 6 : 9;
+  const maxCoins = opts.compact ? 5 : 7;
   const coins = decomposeStack(amt, maxCoins);
-  const stepY = opts.compact ? 4.2 : 5.5;
+  const stepY = opts.compact ? 4.0 : 5.2;
   const jitterSeed = (amt * 17) % 11;
+  const totalLbl = fmtShort(amt).replace(/\s/g, '');
   const imgs = coins.map((v, idx) => {
-    const dx = idx === 0 ? 0 : (((jitterSeed + idx * 7) % 5) - 2) * (opts.compact ? 0.55 : 0.85);
+    const isTop = idx === coins.length - 1;
+    const dx = idx === 0 ? 0 : (((jitterSeed + idx * 7) % 5) - 2) * (opts.compact ? 0.5 : 0.8);
     const dy = -idx * stepY;
-    return `<img src="${getChipSprite(v, skin, true)}" alt="" style="--dx:${dx}px;--dy:${dy}px;z-index:${idx + 1}">`;
+    const src = getChipSprite(v, skin, true, isTop ? totalLbl : '');
+    return `<img src="${src}" alt="" style="--dx:${dx}px;--dy:${dy}px;z-index:${idx + 1}">`;
   }).join('');
-  const topOffset = (coins.length - 1) * stepY;
-  return `<span class="stack3d ${opts.compact ? 'compact' : ''} ${opts.pop ? 'pop' : ''}" style="--stack-h:${topOffset}px" title="${fmt(amt)} jetons">${imgs}<i>${fmtShort(amt)}</i></span>`;
+  return `<span class="stack3d ${opts.compact ? 'compact' : ''}" title="${fmt(amt)} jetons">${imgs}</span>`;
 }
 
-// Moteur WebGL Three.js de Célébration Plein Écran : Pluie & Fontaine de Vraies Pièces 3D Tournoyantes !
+// Fontaine 3D WebGL Plein Écran pour les vrais gros gains
 let overlayEl = null, coinRenderer = null, coinAnim = null;
 
 export function celebrateWin({ amount, mult = 0, title = '', subtitle = '', sfx }) {
   if (!amount || amount <= 0) return;
   let tier = '';
   if (title) tier = title;
-  else if (mult >= 100 || amount >= 1000000) tier = 'JACKPOT LÉGENDAIRE';
-  else if (mult >= 30 || amount >= 200000) tier = 'MÉGA GAIN IMPÉRIAL';
-  else if (mult >= 10 || amount >= 25000) tier = 'GROS GAIN';
-  else return; // Gains normaux = animation fluide sans overlay plein écran
+  else if (mult >= 100 || amount >= 250000) tier = 'JACKPOT ROYAL GOLD';
+  else if (mult >= 30 || amount >= 50000) tier = 'MÉGA GAIN ROYAL';
+  else if (mult >= 12 || amount >= 10000) tier = 'GROS GAIN';
+  else return;
 
-  sfx?.(mult >= 80 || amount >= 500000 ? 'jackpot' : 'bigwin');
+  sfx?.(mult >= 80 || amount >= 100000 ? 'jackpot' : 'bigwin');
 
   if (!overlayEl) {
     overlayEl = document.createElement('div');
@@ -276,18 +284,18 @@ export function celebrateWin({ amount, mult = 0, title = '', subtitle = '', sfx 
         <small id="winSub"></small>
         <h2 id="winTier"></h2>
         <div class="winCounter"><span class="coin"></span><strong id="winCount">0</strong></div>
-        <span class="winDismiss">Cliquer pour encaisser</span>
+        <span class="winDismiss">Cliquer pour continuer</span>
       </div>`;
     document.body.appendChild(overlayEl);
   }
 
   overlayEl.classList.add('active');
   document.getElementById('winTier').textContent = tier;
-  document.getElementById('winSub').textContent = subtitle || (mult >= 2 ? `Multiplicateur ×${Number(mult.toFixed(1)).toLocaleString('fr-FR')}` : 'Pluie d’or NOVA');
+  document.getElementById('winSub').textContent = subtitle || (mult >= 2 ? `Multiplicateur ×${Number(mult.toFixed(1)).toLocaleString('fr-FR')}` : 'Le Royal Gold');
 
   const countEl = document.getElementById('winCount');
   const start = performance.now();
-  const dur = 2100;
+  const dur = 2000;
   let closed = false;
 
   const canvas = document.getElementById('coinCanvas3d');
@@ -304,10 +312,8 @@ export function celebrateWin({ amount, mult = 0, title = '', subtitle = '', sfx 
     const camera = new T.PerspectiveCamera(42, w / h, 0.1, 100);
     camera.position.set(0, 0, 14);
 
-    const l1 = new T.DirectionalLight(0xfff1c9, 2.8);
-    l1.position.set(5, 9, 8);
-    const l2 = new T.DirectionalLight(0xffae42, 1.9);
-    l2.position.set(-6, -4, 5);
+    const l1 = new T.DirectionalLight(0xfff1c9, 2.8); l1.position.set(5, 9, 8);
+    const l2 = new T.DirectionalLight(0xffae42, 1.9); l2.position.set(-6, -4, 5);
     scene.add(l1, l2, new T.HemisphereLight(0xffffff, 0x332200, 1.2));
 
     const goldMat = new T.MeshStandardMaterial({ color: 0xffcc5c, metalness: 0.86, roughness: 0.17, side: T.DoubleSide });
@@ -315,7 +321,7 @@ export function celebrateWin({ amount, mult = 0, title = '', subtitle = '', sfx 
     const redMat = new T.MeshStandardMaterial({ color: 0xd92943, metalness: 0.45, roughness: 0.28 });
     const darkMat = new T.MeshStandardMaterial({ color: 0x1a1b24, metalness: 0.55, roughness: 0.24 });
 
-    const count = Math.min(72, mult >= 50 ? 68 : 46);
+    const count = Math.min(64, mult >= 50 ? 60 : 42);
     const geo = new T.CylinderGeometry(0.46, 0.46, 0.095, 28);
     const ringGeo = new T.TorusGeometry(0.46, 0.032, 8, 28);
     const mats = [goldMat, redMat, darkMat, goldMat];
@@ -345,7 +351,7 @@ export function celebrateWin({ amount, mult = 0, title = '', subtitle = '', sfx 
         c.grp.position.x += c.vx;
         c.grp.position.y += c.vy;
         c.grp.position.z += c.vz;
-        c.vy -= 0.0046; // Gravité réaliste fontaine -> pluie
+        c.vy -= 0.0046;
         c.grp.rotation.x += c.rx;
         c.grp.rotation.y += c.ry;
         c.grp.rotation.z += c.rz;
@@ -364,7 +370,7 @@ export function celebrateWin({ amount, mult = 0, title = '', subtitle = '', sfx 
   }
 
   overlayEl.onclick = close;
-  const autoClose = setTimeout(close, 3600);
+  const autoClose = setTimeout(close, 3400);
 
   function loop(now) {
     if (closed) { clearTimeout(autoClose); return; }

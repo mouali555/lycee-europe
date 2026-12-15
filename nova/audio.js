@@ -161,7 +161,7 @@ export function studio(data, save, modal, icon) {
         ['highroller', 'Électro Luxe High-Roller'],
         ['boss', 'Thème Épique Chroniques & Boss']
       ];
-      modal('Studio Audio NOVA', `
+      modal('Ambiance Sonore — Le Royal Gold', `
         <p>Synthèse Web Audio temps réel multi-pistes et bruitages physiques de table.</p>
         <label class="fieldlabel">Ambiance musicale
           <select id="trackPick">${tracks.map(([k, lbl]) => `<option value="${k}" ${settings.track === k ? 'selected' : ''}>${lbl}</option>`).join('')}</select>

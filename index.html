@@ -3,36 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>NOVA EMPIRE — Casino 3D, Pièces 3D, Lightning Roulette & Chroniques RPG</title>
+  <title>Le Royal Gold — Casino 3D, Roulette, Blackjack 3D & Chroniques</title>
   <meta name="theme-color" content="#08080a">
-  <meta name="description" content="Casino 3D grand luxe & RPG tactique : Roulette européenne 3D & Lightning ×500, vraies piles de pièces 3D jusqu'à 5M, Blackjack Royal Multi-Mains, Celestial Phoenix 5×3, Crash, Plinko et 20 Boss RPG.">
-  <link rel="icon" href="/nova/n.svg">
-  <link rel="stylesheet" href="/nova/style.css?v=empire1">
+  <meta name="description" content="Le Royal Gold : Casino 3D de prestige. Roulette européenne 3D physique, Blackjack 3D sur table feutrée, machines à sous, Crash, Plinko et Chroniques.">
+  <link rel="icon" href="/nova/rg.svg?v=rg2">
+  <link rel="stylesheet" href="/nova/style.css?v=rg2">
   <link rel="preload" href="/nova/manrope.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body data-table="obsidian">
   <header>
     <div class="top wrap">
-      <a class="brand" href="#roulette"><img src="/nova/n.svg" alt="">NOVA<span>EMPIRE</span></a>
+      <a class="brand" href="#roulette"><img src="/nova/rg.svg?v=rg2" alt="">ROYAL<span>GOLD</span></a>
       <nav aria-label="Tables & Modes">
         <button data-game="roulette"><i data-i="disc-3"></i><span>Roulette 3D</span></button>
-        <button data-game="blackjack"><i data-i="spade"></i><span>Blackjack</span></button>
+        <button data-game="blackjack"><i data-i="spade"></i><span>Blackjack 3D</span></button>
         <button data-game="slots"><i data-i="cherry"></i><span>Slots 5×3</span></button>
         <button data-game="crash"><i data-i="rocket"></i><span>Crash</span></button>
         <button data-game="plinko"><i data-i="pyramid"></i><span>Plinko</span></button>
-        <button data-game="aventure"><i data-i="sparkles"></i><span>Aventure RPG</span></button>
+        <button data-game="aventure"><i data-i="sparkles"></i><span>Aventure</span></button>
       </nav>
       <div class="account">
-        <button id="vipBtn" class="vipBadgeBtn" title="Hub Empire : Niveau VIP, Contrats, 40 Trophées & Classement">
+        <button id="vipBtn" class="vipBadgeBtn" title="Cercle Royal Gold : Niveau VIP, Contrats, Trophées & Classement">
           <i data-i="crown"></i>
           <div class="vipMini"><b id="vipLvl">VIP 1</b><span class="xpMiniBar"><i id="vipBar"></i></span></div>
           <em id="questDot" class="notifDot" hidden></em>
         </button>
-        <button id="shopBtn" class="square" aria-label="Boutique Cosmétique 3D" title="Boutique 3D : Skins de Pièces, Tapis, Billes & Cartes"><i data-i="gem"></i></button>
-        <button id="sound" class="square" aria-label="Studio Audio"></button>
-        <button id="wallet" title="Portefeuille, Coffre-Fort Nova Vault & Roue Quotidienne">
+        <button id="shopBtn" class="square" aria-label="Boutique Royal Gold" title="Boutique 3D : Jetons, Tapis, Billes & Cartes"><i data-i="gem"></i></button>
+        <button id="sound" class="square" aria-label="Ambiance sonore"></button>
+        <button id="wallet" title="Portefeuille, Coffre-Fort Royal Gold & Bonus">
           <span class="coin"></span>
-          <strong id="bank">2 500</strong>
+          <strong id="bank">500</strong>
           <i data-i="plus"></i>
           <em id="walletDot" class="notifDot" hidden></em>
         </button>
@@ -40,11 +40,11 @@
     </div>
   </header>
 
-  <main class="wrap">
+  <main class="wrap stageMain">
     <div class="heading">
       <div class="titleGroup">
         <h1 id="title"></h1>
-        <button id="salonBtn" class="salonBadge" title="Changer de Salon de Casino"></button>
+        <button id="salonBtn" class="salonBadge" title="Changer de Salon"></button>
       </div>
       <div class="tools">
         <button id="questBtn" title="Contrats & Trophées"><i data-i="trophy"></i><span>Contrats</span><b id="questCount" class="miniCount" hidden></b></button>
@@ -72,27 +72,27 @@
       <div class="bar" id="casinoBar">
         <div class="rackZone">
           <div class="rackHeader">
-            <small>Râtelier de Pièces 3D :</small>
+            <small>Jetons 3D :</small>
             <div class="rackModes" id="rackModes">
               <button data-rack="auto">Auto</button>
-              <button data-rack="classic">1–1K</button>
-              <button data-rack="vip">25–100K</button>
-              <button data-rack="imperial">1K–5M</button>
+              <button data-rack="classic">1–500</button>
+              <button data-rack="vip">25–25K</button>
+              <button data-rack="imperial">500–500K</button>
             </div>
           </div>
           <div class="stakesRow">
-            <div id="chips" aria-label="Sélecteur de pièces 3D"></div>
+            <div id="chips" aria-label="Sélecteur de jetons 3D"></div>
             <div class="edits" id="roulEdits">
-              <button class="square" id="undo" aria-label="Annuler la dernière pièce" title="Annuler (Z)"><i data-i="undo-2"></i></button>
-              <button class="square" id="clear" title="Vider le tapis" aria-label="Vider le tapis"><i data-i="trash-2"></i></button>
+              <button class="square" id="undo" aria-label="Annuler le dernier jeton" title="Annuler (Z)"><i data-i="undo-2"></i></button>
+              <button class="square" id="clear" title="Vider la table" aria-label="Vider la table"><i data-i="trash-2"></i></button>
             </div>
           </div>
         </div>
 
         <div class="barRight">
           <div class="figures">
-            <div><small>Mise engagée</small><strong><span class="coin"></span><span id="stake">0</span></strong></div>
-            <div><small>Dernier retour</small><strong><span class="coin"></span><span id="won">0</span></strong></div>
+            <div><small>Mise en jeu</small><strong><span class="coin"></span><span id="stake">0</span></strong></div>
+            <div><small>Dernier gain</small><strong><span class="coin"></span><span id="won">0</span></strong></div>
           </div>
           <div class="actions">
             <button id="secondary"></button>
@@ -103,10 +103,10 @@
     </section>
 
     <div class="foot">
-      <span><i data-i="info"></i>NOVA EMPIRE · Jetons virtuels uniquement, sans argent réel · Raccourcis : 1–7 (Pièces), Espace (Action), Z (Annuler)</span>
+      <span><i data-i="info"></i>LE ROYAL GOLD · Jetons virtuels uniquement, sans argent réel · Raccourcis : 1–7 (Jetons), Espace (Jouer), Z (Annuler)</span>
       <div class="footLinks">
-        <button id="vaultQuick">Coffre-Fort & Roue Quotidienne</button>
-        <button id="hallQuick">Classement Mondial</button>
+        <button id="vaultQuick">Coffre-Fort & Roue Bonus</button>
+        <button id="hallQuick">Classement Royal Gold</button>
       </div>
     </div>
   </main>
@@ -123,6 +123,6 @@
   <div id="achBanner" class="achBanner" aria-live="polite"></div>
   <div id="live" class="sr" aria-live="polite"></div>
 
-  <script type="module" src="/nova/app.js?v=empire1"></script>
+  <script type="module" src="/nova/app.js?v=rg2"></script>
 </body>
 </html>

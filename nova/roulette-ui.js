@@ -1,7 +1,7 @@
-// NOVA EMPIRE — Tapis de Roulette Européenne 3D, Intersections Directes, Hippodrome Français (Racetrack), Mode NOVA LIGHTNING ×500, Dolly 3D & Provably Fair
-import { WHEEL_SEQ } from './wheel.js?v=empire1';
-import { renderStackHTML, celebrateWin } from './chips3d.js';
-import { fmt, fmtShort } from './state.js';
+// LE ROYAL GOLD — Tapis de Roulette Européenne 3D, Intersections Directes, Hippodrome Français (Racetrack), Mode ROYAL LIGHTNING ×500, Dolly 3D & Provably Fair
+import { WHEEL_SEQ } from './wheel.js?v=rg2';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg2';
+import { fmt, fmtShort } from './state.js?v=rg2';
 
 export const REDS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 export const numColor = n => n === 0 ? 'emerald' : REDS.has(n) ? 'red' : 'black';
@@ -247,10 +247,14 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
           </div>
         </div>
         <div class="dozensRow">
-          ${['1re 12 (1–12)', '2e 12 (13–24)', '3e 12 (25–36)'].map((lbl, i) => `<button class="cell outside" data-spot="d${i}"><span>${lbl}</span><div class="chipAnchor"></div></button>`).join('')}
+          <span class="gridSpacer"></span>
+          ${['1re 12 (1–12)', '2e 12 (13–24)', '3e 12 (25–36)'].map((lbl, i) => `<button class="cell outside dozCell" data-spot="d${i}"><span>${lbl}</span><div class="chipAnchor"></div></button>`).join('')}
+          <span class="gridSpacer"></span>
         </div>
         <div class="simplesRow">
-          ${[['s0','1 – 18',''],['s1','Pair',''],['s2','Rouge','red'],['s3','Noir','black'],['s4','Impair',''],['s5','19 – 36','']].map(([id, lbl, cls]) => `<button class="cell outside ${cls}" data-spot="${id}"><span>${lbl}</span><div class="chipAnchor"></div></button>`).join('')}
+          <span class="gridSpacer"></span>
+          ${[['s0','1 – 18',''],['s1','Pair',''],['s2','Rouge','red'],['s3','Noir','black'],['s4','Impair',''],['s5','19 – 36','']].map(([id, lbl, cls]) => `<button class="cell outside simpCell ${cls}" data-spot="${id}"><span>${lbl}</span><div class="chipAnchor"></div></button>`).join('')}
+          <span class="gridSpacer"></span>
         </div>
         <div class="feltFooterBar">
           <div class="favBar">
@@ -307,7 +311,7 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
       sfx(data.lightning ? 'lightning' : 'chip');
       document.getElementById('toggleLightning').classList.toggle('activeBolt', data.lightning);
       document.getElementById('toggleLightning').innerHTML = `⚡ Lightning ${data.lightning ? 'ON' : 'OFF'}`;
-      notify(data.lightning ? 'Mode NOVA LIGHTNING activé : Multiplicateurs ×50 à ×500 sur les Pleins !' : 'Mode Européen Puriste (Plein ×36) activé.');
+      notify(data.lightning ? 'Mode ROYAL LIGHTNING activé : Multiplicateurs ×50 à ×500 sur les Pleins !' : 'Mode Européen Puriste (Plein ×36) activé.');
       renderFeltState();
       onUpdate();
     };

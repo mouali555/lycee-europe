@@ -2,8 +2,8 @@
 // 1) Machine à Sous 5×3 "CELESTIAL PHOENIX" (20 lignes, Wilds Expansifs, Free Spins Multiplicateurs, Buy Bonus 80× & 3 Jackpots Progressifs)
 // 2) "ASTRAL CRASH" (Courbe 60 FPS temps réel, Double Mise 3D A & B, Auto-Cashout)
 // 3) "PLINKO IMPÉRIAL" (Pyramide Canvas 60 FPS Multi-Billes, 8/12/16 rangées, Risque Extrême jusqu'à ×1000)
-import { renderStackHTML, celebrateWin } from './chips3d.js';
-import { fmt, fmtShort } from './state.js';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg2';
+import { fmt, fmtShort } from './state.js?v=rg2';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -68,7 +68,7 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
         <div class="jackpotTicker" id="jpTicker">
           <div class="jpBox mini"><small>JACKPOT MINI</small><strong id="jpMini"></strong></div>
           <div class="jpBox major"><small>JACKPOT MAJOR</small><strong id="jpMajor"></strong></div>
-          <div class="jpBox grand"><small>GRAND ASTRAL</small><strong id="jpGrand"></strong></div>
+          <div class="jpBox grand"><small>GRAND ROYAL GOLD</small><strong id="jpGrand"></strong></div>
         </div>
 
         <div class="slotsHeaderBar">
@@ -342,18 +342,18 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
     const jpBoost = 1 + 0.3 * store.relicRank('jackpot');
     const jpRoll = rand(10000);
     if (bet >= 25 && jpRoll < Math.round(6 * jpBoost)) {
-      if (jpRoll === 0 && bet >= 500) {
+      if (jpRoll === 0 && bet >= 100) {
         totalWin += data.jackpots.grand;
-        jpLabel = ` 🌟 GRAND JACKPOT ASTRAL (+${fmt(data.jackpots.grand)}) !`;
-        data.jackpots.grand = 250000;
-      } else if (jpRoll <= 2 && bet >= 100) {
+        jpLabel = ` 🌟 GRAND ROYAL GOLD (+${fmt(data.jackpots.grand)}) !`;
+        data.jackpots.grand = 25000;
+      } else if (jpRoll <= 2 && bet >= 25) {
         totalWin += data.jackpots.major;
         jpLabel = ` 💎 JACKPOT MAJOR (+${fmt(data.jackpots.major)}) !`;
-        data.jackpots.major = 25000;
+        data.jackpots.major = 2500;
       } else {
         totalWin += data.jackpots.mini;
         jpLabel = ` ✨ JACKPOT MINI (+${fmt(data.jackpots.mini)}) !`;
-        data.jackpots.mini = 2500;
+        data.jackpots.mini = 500;
       }
       store.unlockAchievement('slot_jackpot');
     }
@@ -607,8 +607,8 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
       if (!st || !act) continue;
       const amt = state === 'flying' ? panels[i].activeBet : panelBet(i);
       st.innerHTML = amt > 0
-        ? `${renderStackHTML(amt, data.cosmetics.chipSkin, { compact: true })}<span>${fmt(amt)}</span>`
-        : `<span class="tapHint">+ Pièce 3D</span>`;
+        ? `${renderStackHTML(amt, data.cosmetics.chipSkin, { compact: true })}<span>Mise : <b>${fmt(amt)}</b></span>`
+        : `<span class="tapHint">＋ Ajouter jeton (${fmt(getUnit())})</span>`;
 
       if (state === 'flying') {
         if (panels[i].activeBet > 0 && !panels[i].cashedAt) {
