@@ -58,14 +58,40 @@ function environment() {
 }
 
 export const BALL_MATERIALS = {
-  ivory:    { c: 0xfffcf2, m: 0.10, r: 0.15 },
-  gold:     { c: 0xffcf56, m: 0.92, r: 0.11 },
-  chrome:   { c: 0xe8eef5, m: 0.96, r: 0.06 },
-  sapphire: { c: 0x2f8fff, m: 0.55, r: 0.09 },
-  ruby:     { c: 0xe81e42, m: 0.52, r: 0.10 },
-  emerald:  { c: 0x16c982, m: 0.52, r: 0.10 },
-  diamond:  { c: 0xdff8ff, m: 0.85, r: 0.04 }
+  ivory:    { c: 0xf4efe2, m: 0.22, r: 0.08, sheen: '#fff9eb', shadow: 0.72 },
+  gold:     { c: 0xffc94a, m: 0.94, r: 0.09, sheen: '#fff6c4', shadow: 0.75 },
+  chrome:   { c: 0xdce4ee, m: 0.98, r: 0.05, sheen: '#ffffff', shadow: 0.75 },
+  sapphire: { c: 0x247eff, m: 0.65, r: 0.07, sheen: '#b8eeff', shadow: 0.72 },
+  ruby:     { c: 0xe0183c, m: 0.62, r: 0.08, sheen: '#ffc2cc', shadow: 0.72 },
+  emerald:  { c: 0x12bf78, m: 0.62, r: 0.08, sheen: '#bdffe4', shadow: 0.72 },
+  diamond:  { c: 0xdaf6ff, m: 0.88, r: 0.03, sheen: '#ffffff', shadow: 0.7 }
 };
+
+function makeBallTexture() {
+  const c = make(256, 128), g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, 128);
+  grd.addColorStop(0, '#ffffff');
+  grd.addColorStop(0.45, '#ece5d6');
+  grd.addColorStop(0.8, '#b5ac9c');
+  grd.addColorStop(1, '#7a7265');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 256, 128);
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
+
+function makeBallShadowTexture() {
+  const c = make(128, 128), g = c.getContext('2d');
+  const grd = g.createRadialGradient(64, 64, 4, 64, 64, 60);
+  grd.addColorStop(0, 'rgba(0,0,0,0.82)');
+  grd.addColorStop(0.45, 'rgba(0,0,0,0.42)');
+  grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  const t = new T.CanvasTexture(c);
+  return t;
+}
 
 function render3d(host, texture, canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -85,7 +111,13 @@ function render3d(host, texture, canvas) {
   const shell = metal(0x212024, 0.58, 0.28);
   const black = metal(0x0f0f12, 0.45, 0.3);
   const centerMat = metal(0x1e1c24, 0.58, 0.24);
-  const ballMat = new T.MeshStandardMaterial({ color: 0xfffcf2, metalness: 0.10, roughness: 0.15 });
+  const ballMat = new T.MeshStandardMaterial({
+    map: makeBallTexture(),
+    color: 0xf4efe2,
+    metalness: 0.22,
+    roughness: 0.08,
+    envMapIntensity: 2.1
+  });
 
   function add(geo, mat, parent = scene) { const o = new T.Mesh(geo, mat); parent.add(o); return o; }
   function lathe(profile, mat, parent) { return add(new T.LatheGeometry(profile.map(p => new T.Vector2(...p)), 160), mat, parent); }
@@ -132,7 +164,7 @@ function render3d(host, texture, canvas) {
   lathe([[0.46,0.41],[0.43,0.5],[0.32,0.56],[0.28,0.6],[0.26,0.66],[0.17,0.71],[0.115,0.86],[0.1,1.13],[0,1.14]], gold, rotor);
   ring(0.29, 0.59, 0.041, edge, rotor);
 
-  function sphere(r, m, p) { return add(new T.SphereGeometry(r, 28, 18), m, p); }
+  function sphere(r, m, p) { return add(new T.SphereGeometry(r, 42, 28), m, p); }
   sphere(0.16, edge, rotor).position.y = 1.14;
   for (let i = 0; i < 2; i++) {
     const a = i * Math.PI / 2;
@@ -144,7 +176,12 @@ function render3d(host, texture, canvas) {
     for (const j of [-0.64, 0.64]) sphere(0.081, edge, rotor).position.set(j * Math.cos(a), 0.91, -j * Math.sin(a));
   }
 
-  const ball = sphere(0.103, ballMat);
+  // Ombre portée de contact réelle sous la bille + bille haute résolution réaliste (0.086)
+  const ballShadowMat = new T.MeshBasicMaterial({ map: makeBallShadowTexture(), transparent: true, opacity: 0.78, depthWrite: false });
+  const ballShadow = add(new T.CircleGeometry(0.135, 28), ballShadowMat);
+  ballShadow.rotation.x = -Math.PI / 2;
+
+  const ball = sphere(0.086, ballMat);
   const keyLight = new T.DirectionalLight(0xfff6eb, 2.35);
   keyLight.position.set(-4, 7, 4);
   const fillLight = new T.DirectionalLight(0xeeeeee, 1.9);
@@ -168,7 +205,15 @@ function render3d(host, texture, canvas) {
   return {
     draw(a, b, r, y) {
       rotor.rotation.y = -a;
-      ball.position.set(r * Math.sin(b), y, -r * Math.cos(b));
+      const bx = r * Math.sin(b), bz = -r * Math.cos(b);
+      ball.position.set(bx, y, bz);
+      // L'ombre suit la piste/alvéole et s'atténue quand la bille rebondit en l'air
+      const floorY = r > 1.7 ? 0.315 : 0.118;
+      const heightAbove = Math.max(0, y - 0.086 - floorY);
+      ballShadow.position.set(bx + 0.018, floorY + 0.005, bz + 0.018);
+      const sc = Math.max(0.55, 1 - heightAbove * 1.4);
+      ballShadow.scale.set(sc, sc, 1);
+      ballShadowMat.opacity = Math.max(0.25, 0.78 - heightAbove * 1.6);
       renderer.render(scene, camera);
     },
     setBallSkin(skin) {

@@ -1,11 +1,13 @@
 // LE ROYAL GOLD — Patrimoine & Négoce de Luxe :
-// Achat de biens prestigieux (3 500 à 28 000 000 🪙), Bourse dynamique, Vraie Négociation Acheteur/Vendeur & Prêt sur Gage
-import { LUXURY_ASSETS, fmt, fmtShort } from './state.js?v=rg5';
+// Achat de biens prestigieux (3 500 à 28 000 000 🪙), Bourse dynamique, Vraie Négociation Acheteur/Vendeur, Prêt sur Gage & Jeux VIP
+import { LUXURY_ASSETS, VIP_GAMES, fmt, fmtShort } from './state.js?v=rg7';
+import { createVipGamesView } from './vipgames.js?v=rg7';
 
 export function createMarketController({ store, sfx, notify, modal, onUpdate }) {
   const { data, save, rand } = store;
   let hostEl = null;
-  let tab = 'market'; // 'market' | 'portfolio'
+  let tab = 'market'; // 'market' | 'portfolio' | 'arcade'
+  const vipGames = createVipGamesView({ store, sfx, notify, onUpdate });
 
   function isLockedOut(assetId) {
     const until = data.marketLockouts[assetId] || 0;
@@ -45,11 +47,12 @@ export function createMarketController({ store, sfx, notify, modal, onUpdate }) 
           </div>
           <div class="marketTabs">
             <button data-mtab="market" class="${tab === 'market' ? 'on' : ''}">🏛️ Enchères & Marché</button>
-            <button data-mtab="portfolio" class="${tab === 'portfolio' ? 'on' : ''}">💼 Mon Patrimoine (${data.assets.length})</button>
+            <button data-mtab="portfolio" class="${tab === 'portfolio' ? 'on' : ''}">💼 Patrimoine (${data.assets.length})</button>
+            <button data-mtab="arcade" class="${tab === 'arcade' ? 'on' : ''}">🕹️ Jeux VIP (${data.unlockedGames.length}/${VIP_GAMES.length})</button>
           </div>
         </div>
 
-        ${tab === 'market' ? `
+        ${tab === 'arcade' ? '<div id="marketArcadeHost"></div>' : tab === 'market' ? `
           <div class="marketGrid">
             ${LUXURY_ASSETS.map(a => {
               const cur = store.assetMarketPrice(a.id);
@@ -139,6 +142,10 @@ export function createMarketController({ store, sfx, notify, modal, onUpdate }) 
         `}
       </div>
     `;
+
+    if (tab !== 'arcade') vipGames.stop();
+    const arcadeHost = document.getElementById('marketArcadeHost');
+    if (tab === 'arcade' && arcadeHost) vipGames.mount(arcadeHost);
 
     hostEl.querySelectorAll('[data-mtab]').forEach(b => {
       b.onclick = () => { tab = b.dataset.mtab; sfx('chip'); render(); };
@@ -403,5 +410,5 @@ export function createMarketController({ store, sfx, notify, modal, onUpdate }) 
     onUpdate();
   }
 
-  return { mount, render };
+  return { mount, render, stop: () => vipGames.stop() };
 }

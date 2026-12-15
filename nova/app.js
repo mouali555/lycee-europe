@@ -1,20 +1,20 @@
 // LE ROYAL GOLD — Interface Minimaliste Mobile-First : Roulette En Direct 24/7, Blackjack 3D, Slots, Crash, Plinko, Luxe, Aventure & Musique Live
-import { studio } from './audio.js?v=rg5';
+import { studio } from './audio.js?v=rg7';
 import {
   createStore, SALONS, COSMETICS, RIVALS, ACHIEVEMENTS,
   fmt, fmtShort, chipLabel
-} from './state.js?v=rg6';
-import { getChipSprite, celebrateWin } from './chips3d.js?v=rg5';
-import { createRouletteController } from './roulette-ui.js?v=rg5';
-import { createBlackjackController } from './blackjack.js?v=rg5';
-import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg5';
-import { createMarketController } from './market.js?v=rg5';
-import { initMusicDock } from './radio.js?v=rg6';
-import { adventure } from './astral.js?v=rg5';
+} from './state.js?v=rg7';
+import { getChipSprite, celebrateWin } from './chips3d.js?v=rg7';
+import { createRouletteController } from './roulette-ui.js?v=rg7';
+import { createBlackjackController } from './blackjack.js?v=rg7';
+import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg7';
+import { createMarketController } from './market.js?v=rg7';
+import { initMusicDock } from './radio.js?v=rg7';
+import { adventure } from './astral.js?v=rg7';
 
 const $ = s => document.querySelector(s);
 const all = s => [...document.querySelectorAll(s)];
-const icon = n => `<svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg5#${n}"/></svg>`;
+const icon = n => `<svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg7#${n}"/></svg>`;
 const escapeHTML = v => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 all('[data-i]').forEach(e => { e.outerHTML = icon(e.dataset.i); });
@@ -78,7 +78,7 @@ store.onEvent((type, payload) => {
   }
 });
 
-const wheelPromise = import('./wheel.js?v=rg5')
+const wheelPromise = import('./wheel.js?v=rg7')
   .then(m => {
     const run = m.init($('#wheel'), (kind, val) => sfx(kind, val));
     run.setBallSkin(data.cosmetics.ballSkin);
@@ -286,6 +286,7 @@ function showGame(next) {
   if (game === 'slots') slots.stop();
   if (game === 'crash') crash.stop();
   if (game === 'plinko') plinko.stop();
+  if (game === 'market') market.stop();
   leaveAdventure?.();
   leaveAdventure = null;
 

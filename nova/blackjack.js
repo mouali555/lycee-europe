@@ -2,8 +2,8 @@
 // Table incurvée acajou & or 24K, feutre gravé, Sabot 3D, vraies piles de jetons 3D cylindriques qui tombent sur le cercle d'or,
 // et vraies cartes 3D physiques qui glissent depuis le sabot et se retournent dans l'espace 3D !
 import * as T from './three-core.js';
-import { createThreeChipMesh, decomposeStack, celebrateWin } from './chips3d.js?v=rg5';
-import { SALONS, fmt } from './state.js?v=rg5';
+import { createThreeChipMesh, decomposeStack, celebrateWin } from './chips3d.js?v=rg7';
+import { SALONS, fmt } from './state.js?v=rg7';
 
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R'];

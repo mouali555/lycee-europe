@@ -78,6 +78,15 @@ export const LUXURY_ASSETS = [
   { id: 'private_island',cat: 'Souveraineté',icon: '🏝️', name: 'Île Privée & Palais Royal',    basePrice: 28000000, yieldPerMin: 15000,desc: 'Le sommet absolu de la fortune au Royal Gold.' }
 ];
 
+// Jeux Vidéo VIP débloqués par la fortune cumulée (jusqu'au Milliard de jetons !)
+export const VIP_GAMES = [
+  { id: 'gold_breaker',  icon: '🧱', tier: 'Bronze VIP',     price: 25000,      rewardUnit: '50 🪙 / brique',    name: 'Gold Breaker',       desc: 'Casse-briques doré rapide : détruis les lingots et enchaîne les combos.' },
+  { id: 'serpent_royal', icon: '🐍', tier: 'Argent VIP',     price: 250000,     rewardUnit: '400 🪙 / gemme',    name: 'Serpent Impérial',   desc: 'Arcade classique haute tension : récolte les diamants sans heurter les murs.' },
+  { id: 'space_jackpot', icon: '🚀', tier: 'Or Royal',       price: 5000000,    rewardUnit: '2 500 🪙 / cible',  name: 'Space Jackpot',      desc: 'Tir galactique : pulvérise les escadrons stellaires et esquive les météores.' },
+  { id: 'monaco_drift',  icon: '🏎️', tier: 'Diamant Noir',   price: 100000000,  rewardUnit: '15 000 🪙 / sec',   name: 'Monaco Drift',       desc: 'Course nocturne sur le Rocher : slalome entre les bolides et ramasse les pièces.' },
+  { id: 'jet_milliard',  icon: '👑', tier: '1 Milliard',     price: 1000000000, rewardUnit: '80 000 🪙 / anneau',name: 'Jet du Milliardaire',desc: 'Le jeu ultime réservé aux milliardaires : vole à travers les anneaux d’or pur.' }
+];
+
 export const RELICS = [
   { id: 'tribute',  curr: 'stars',  max: 5, baseCost: 2, name: 'Rente Royale',     desc: '+12 jetons/min générés passivement pour toi.' },
   { id: 'heroHp',   curr: 'stars',  max: 5, baseCost: 2, name: 'Armure du Héros',  desc: '+35 PV et +4 Armure en combat d’Aventure.' },
@@ -170,6 +179,8 @@ export function createStore() {
     },
     assets: [], // [{ uid, id, paidPrice, boughtAt, pawnDebt }]
     marketLockouts: {}, // id -> timestamp
+    unlockedGames: [], // IDs des jeux vidéo VIP débloqués
+    arcadeBest: {}, // gameId -> meilleur score
     radio: {
       mode: 'live',
       paused: false,
@@ -208,6 +219,8 @@ export function createStore() {
     data.radio = Object.assign(defaults.radio, saved.radio);
     if (!Array.isArray(data.assets)) data.assets = [];
     if (!data.marketLockouts) data.marketLockouts = {};
+    if (!Array.isArray(data.unlockedGames)) data.unlockedGames = [];
+    if (!data.arcadeBest || typeof data.arcadeBest !== 'object') data.arcadeBest = {};
     data.fair = Object.assign(defaults.fair, saved.fair);
     if (!Array.isArray(data.fair.roulStats) || data.fair.roulStats.length !== 37) {
       data.fair.roulStats = Array(37).fill(0);

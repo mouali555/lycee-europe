@@ -1,8 +1,8 @@
 // LE ROYAL GOLD — Roulette Européenne EN DIRECT 24/7 Synchronisée Universelle
 // Tout le monde voit le même tour en direct (#roundId), le même compte à rebours, le blocage automatique "Rien ne va plus" pendant que la roue tourne, et exactement le même numéro gagnant !
-import { WHEEL_SEQ } from './wheel.js?v=rg5';
-import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg5';
-import { SALONS, fmt } from './state.js?v=rg5';
+import { WHEEL_SEQ } from './wheel.js?v=rg7';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg7';
+import { SALONS, fmt } from './state.js?v=rg7';
 
 export const REDS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 export const numColor = n => n === 0 ? 'emerald' : REDS.has(n) ? 'red' : 'black';

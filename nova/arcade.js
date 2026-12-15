@@ -1,7 +1,7 @@
 // LE ROYAL GOLD — Machines & Jeux Modernes Calibrés sur les Probabilités Réelles de Casino (RTP 93,4 % – 96,0 %, Avantage Maison Réel)
 // + Correction intégrale du mode Rafale ×10 de Plinko (file d'attente cadencée sans doublons async + limitation audio anti-saturation)
-import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg5';
-import { SALONS, fmt, fmtShort } from './state.js?v=rg5';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg7';
+import { SALONS, fmt, fmtShort } from './state.js?v=rg7';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -592,9 +592,14 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
       const act = document.getElementById(`cpAct${i}`);
       if (!st || !act) continue;
       const amt = state === 'flying' ? panels[i].activeBet : panelBet(i);
-      st.innerHTML = amt > 0
-        ? `${renderStackHTML(amt, data.cosmetics.chipSkin, { compact: true })}<span>Mise : <b>${fmt(amt)}</b></span>`
-        : `<span class="tapHint">＋ Ajouter jeton (${fmt(getUnit())})</span>`;
+      // Ne reconstruit les sprites HTML que si la valeur a changé (évite d'annuler un clic pendant le vol à 60 FPS !)
+      const stackKey = `${amt}:${data.cosmetics.chipSkin}:${state}`;
+      if (st.dataset.skey !== stackKey) {
+        st.dataset.skey = stackKey;
+        st.innerHTML = amt > 0
+          ? `${renderStackHTML(amt, data.cosmetics.chipSkin, { compact: true })}<span>Mise : <b>${fmt(amt)}</b></span>`
+          : `<span class="tapHint">＋ Ajouter jeton (${fmt(getUnit())})</span>`;
+      }
 
       if (state === 'flying') {
         if (panels[i].activeBet > 0 && !panels[i].cashedAt) {
@@ -605,7 +610,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
         } else if (panels[i].cashedAt) {
           act.className = 'cpAction cashed';
           act.disabled = true;
-          act.textContent = `✓ ${panels[i].cashedAt.toFixed(2)}×`;
+          act.textContent = `✓ ${panels[i].cashedAt.toFixed(2)}× (+${fmtShort(panels[i].wonAmount)})`;
         } else {
           act.className = 'cpAction';
           act.disabled = true;
@@ -628,6 +633,15 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     if (atMult >= 2) store.unlockAchievement('crash_2x');
     if (atMult >= 10) store.unlockAchievement('crash_10x');
     if (atMult >= 50) store.unlockAchievement('crash_50x');
+
+    // Dès que toutes les mises actives du joueur sont encaissées, on arrête proprement la manche sans le faire attendre 40s !
+    const anyStillActive = panels.some(x => x.activeBet > 0 && !x.cashedAt);
+    if (!anyStillActive && state === 'flying') {
+      cancelAnimationFrame(animId);
+      finishCrash(true);
+      return;
+    }
+
     renderPanels();
     onUpdate();
   }
@@ -706,9 +720,9 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     animId = requestAnimationFrame(stepLoop);
   }
 
-  function finishCrash() {
+  function finishCrash(cashedAllOut = false) {
     state = 'crashed';
-    sfx('boom');
+    if (!cashedAllOut) sfx('boom');
     history.unshift(crashPoint);
     history = history.slice(0, 15);
 
@@ -718,12 +732,16 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     const rd = document.getElementById('crashReadout');
     const sb = document.getElementById('crashSub');
     if (rd) {
-      rd.textContent = `CRASH ${crashPoint.toFixed(2).replace('.', ',')}×`;
-      rd.className = 'crashedTxt';
+      rd.textContent = cashedAllOut ? `✓ ${mult.toFixed(2).replace('.', ',')}×` : `CRASH ${crashPoint.toFixed(2).replace('.', ',')}×`;
+      rd.className = cashedAllOut ? 'high' : 'crashedTxt';
     }
-    if (sb) sb.textContent = totalWin > 0 ? `ENCAISSÉ : +${fmt(totalWin)} JETONS` : 'CRASHÉ AVANT ENCAISSEMENT';
+    if (sb) {
+      sb.textContent = cashedAllOut
+        ? `ENCAISSÉ : +${fmt(totalWin)} JETONS ! (La fusée aurait crashé à ${crashPoint.toFixed(2).replace('.', ',')}×)`
+        : (totalWin > 0 ? `ENCAISSÉ : +${fmt(totalWin)} JETONS` : 'CRASHÉ AVANT ENCAISSEMENT');
+    }
 
-    store.recordRound({ game: 'crash', bet: totalBet, win: totalWin, result: `Crash à ${crashPoint.toFixed(2)}×` });
+    store.recordRound({ game: 'crash', bet: totalBet, win: totalWin, result: cashedAllOut ? `Encaissé ${mult.toFixed(2)}×` : `Crash à ${crashPoint.toFixed(2)}×` });
     drawGraph();
     renderHist();
     renderPanels();
