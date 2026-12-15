@@ -1,19 +1,20 @@
-// LE ROYAL GOLD — Orchestrateur Principal : Hub VIP, Jetons 3D, Roulette 3D 360°, Blackjack 3D Three.js, Slots 5×3, Crash, Plinko & Campagne RPG Réaliste
-import { studio } from './audio.js?v=rg2';
+// LE ROYAL GOLD — Orchestrateur Principal : Roulette 3D En Direct 24/7, Blackjack 3D, Slots, Crash, Plinko, Patrimoine & Négoce, Boutique Diamant & Radio/Spotify
+import { studio } from './audio.js?v=rg3';
 import {
   createStore, SALONS, COSMETICS, RIVALS, ACHIEVEMENTS,
   fmt, fmtShort, chipLabel
-} from './state.js?v=rg2';
-import { getChipSprite, celebrateWin } from './chips3d.js?v=rg2';
-import { createRouletteController } from './roulette-ui.js?v=rg2';
-import { createBlackjackController } from './blackjack.js?v=rg2';
-import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg2';
-import { adventure } from './astral.js?v=rg2';
+} from './state.js?v=rg3';
+import { getChipSprite, celebrateWin } from './chips3d.js?v=rg3';
+import { createRouletteController } from './roulette-ui.js?v=rg3';
+import { createBlackjackController } from './blackjack.js?v=rg3';
+import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg3';
+import { createMarketController } from './market.js?v=rg3';
+import { initMusicDock } from './radio.js?v=rg3';
+import { adventure } from './astral.js?v=rg3';
 
 const $ = s => document.querySelector(s);
 const all = s => [...document.querySelectorAll(s)];
-// Cache-buster ?v=rg2 sur icons.svg pour garantir l'affichage de 100 % des nouvelles icônes !
-const icon = n => `<svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg2#${n}"/></svg>`;
+const icon = n => `<svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg3#${n}"/></svg>`;
 const escapeHTML = v => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 all('[data-i]').forEach(e => { e.outerHTML = icon(e.dataset.i); });
@@ -62,6 +63,8 @@ $('#modal').onclick = e => {
 };
 
 const sfx = studio(data, save, modal, icon);
+const musicDock = initMusicDock({ store, notify });
+$('#musicBtn').onclick = () => musicDock.openPanel();
 
 store.onEvent((type, payload) => {
   if (type === 'achievement') {
@@ -75,7 +78,7 @@ store.onEvent((type, payload) => {
   }
 });
 
-const wheelPromise = import('./wheel.js?v=rg2')
+const wheelPromise = import('./wheel.js?v=rg3')
   .then(m => {
     const run = m.init($('#wheel'), (kind, val) => sfx(kind, val));
     run.setBallSkin(data.cosmetics.ballSkin);
@@ -102,15 +105,19 @@ const crash = createCrashController({
 const plinko = createPlinkoController({
   store, sfx, notify, getUnit, onUpdate: updateUI
 });
+const market = createMarketController({
+  store, sfx, notify, modal, onUpdate: updateUI
+});
 
-roulette.mount($('#grid'), $('#mathead'));
+roulette.mount($('#grid'), $('#mathead'), wheelPromise);
 
 const GAME_NAMES = {
-  roulette:  'Roulette Européenne',
+  roulette:  'Roulette En Direct',
   blackjack: 'Blackjack Royal 3D',
-  slots:     'Celestial Phoenix',
+  slots:     'Royal Phoenix',
   crash:     'Royal Crash',
   plinko:    'Plinko Impérial',
+  market:    'Patrimoine & Négoce',
   aventure:  'Les Chroniques',
   phenix:    'Le Serment de Kaël'
 };
@@ -129,7 +136,7 @@ function animateBankTo(target) {
   if (Math.abs(diff) < 2) {
     displayedBank = target;
     el.textContent = fmtShort(target);
-    $('#wallet').title = `Solde : ${fmt(target)} jetons · Coffre-Fort : ${fmt(data.vault)} jetons`;
+    $('#wallet').title = `Solde : ${fmt(target)} jetons · Coffre : ${fmt(data.vault)} jetons`;
     return;
   }
   const t0 = performance.now();
@@ -142,7 +149,7 @@ function animateBankTo(target) {
     else {
       displayedBank = target;
       el.textContent = fmtShort(target);
-      $('#wallet').title = `Solde : ${fmt(target)} jetons · Coffre-Fort : ${fmt(data.vault)} jetons`;
+      $('#wallet').title = `Solde : ${fmt(target)} jetons · Coffre : ${fmt(data.vault)} jetons`;
     }
   };
   bankRaf = requestAnimationFrame(tick);
@@ -196,7 +203,8 @@ function currentStake() {
 }
 
 function updateUI() {
-  const effectiveBank = Math.max(0, data.balance - (game === 'roulette' && !busy ? roulette.total() : 0));
+  const roulPending = game === 'roulette' && roulette.phase() === 'betting' ? roulette.total() : 0;
+  const effectiveBank = Math.max(0, data.balance - roulPending);
   animateBankTo(effectiveBank);
 
   $('#stake').textContent = fmtShort(currentStake());
@@ -213,12 +221,12 @@ function updateUI() {
   qc.hidden = readyQuests === 0;
   qc.textContent = readyQuests;
 
-  const dailyReady = Date.now() - (data.lastDaily || 0) >= 3600 * 1000 * 12; // Roue bonus toutes les 12h
+  const dailyReady = Date.now() - (data.lastDaily || 0) >= 3600 * 1000 * 12;
   const poolsReady = (data.tributePool >= 25) || (data.cashbackPool >= 25) || (data.balance < 10 && data.vault === 0 && !busy);
   $('#walletDot').hidden = !(dailyReady || poolsReady);
 
   const salonObj = SALONS.find(s => s.id === data.salon) || SALONS[0];
-  $('#salonBtn').textContent = `♛ ${salonObj.name}`;
+  $('#salonBtn').textContent = `♛ ${salonObj.name} (Max ${fmtShort(salonObj.maxBet)})`;
 
   all('nav button').forEach(b => {
     const active = game === b.dataset.game || (game === 'phenix' && b.dataset.game === 'aventure');
@@ -227,12 +235,12 @@ function updateUI() {
 
   all('#chips .chip3dBtn').forEach(b => {
     b.setAttribute('aria-pressed', +b.dataset.unit === unit);
-    b.disabled = busy;
+    b.disabled = game === 'roulette' ? roulette.isLocked() : busy;
   });
 
   $('#roulEdits').hidden = game !== 'roulette';
   if (game === 'roulette') {
-    $('#undo').disabled = $('#clear').disabled = busy || !roulette.hasBets();
+    $('#undo').disabled = $('#clear').disabled = roulette.isLocked() || !roulette.hasBets();
   }
 
   const go = $('#go'), alt = $('#secondary');
@@ -240,10 +248,16 @@ function updateUI() {
   go.disabled = busy;
 
   if (game === 'roulette') {
+    const locked = roulette.isLocked();
     alt.hidden = false;
-    alt.innerHTML = icon('rotate-ccw') + 'Rejouer';
-    alt.disabled = busy || !roulette.hasPrevious() || roulette.hasBets();
-    go.innerHTML = icon('play') + (busy ? 'La bille tourne…' : (data.lightning ? '⚡ Lancer Lightning' : 'Lancer la bille'));
+    alt.innerHTML = icon('rotate-ccw') + 'Rejouer (R)';
+    alt.disabled = locked || !roulette.hasPrevious() || roulette.hasBets();
+    go.disabled = true;
+    go.innerHTML = locked
+      ? '🔒 Tirage en direct…'
+      : roulette.hasBets()
+      ? `✓ ${fmtShort(roulette.total())} en jeu (Départ auto)`
+      : 'Posez vos jetons (En direct)';
   } else if (game === 'blackjack') {
     if (blackjack.inActiveHand() && !blackjack.isWaitingInsurance()) {
       alt.hidden = false;
@@ -285,7 +299,6 @@ $('#secondary').onclick = () => {
 
 $('#go').onclick = () => {
   if (busy && game !== 'crash' && game !== 'plinko') return;
-  if (game === 'roulette') return roulette.spin(wheelPromise);
   if (game === 'blackjack') return blackjack.primaryAction();
   if (game === 'slots') return slots.spin();
   if (game === 'crash') return crash.primaryAction();
@@ -295,14 +308,14 @@ $('#go').onclick = () => {
 function showGame(next) {
   if (!Object.prototype.hasOwnProperty.call(GAME_NAMES, next)) next = 'roulette';
   if (next === game) return;
-  if (busy || blackjack.inActiveHand() || slots.isFreeSpins()) {
+  if ((game !== 'roulette' && busy) || blackjack.inActiveHand() || slots.isFreeSpins()) {
     notify('Termine la manche en cours avant de quitter la table.');
     history.replaceState(null, '', '#' + game);
     return;
   }
-  if (game === 'roulette' && roulette.hasBets()) {
+  if (game === 'roulette' && roulette.hasBets() && !roulette.isLocked()) {
     roulette.clear(true);
-    notify('Jetons non joués restitués au solde.');
+    notify('Jetons non engagés restitués au solde.');
   }
   if (game === 'blackjack') blackjack.stop();
   if (game === 'slots') slots.stop();
@@ -312,17 +325,21 @@ function showGame(next) {
   leaveAdventure = null;
 
   game = next;
-  const badgeTxt = game === 'roulette' ? (data.lightning ? '⚡ 3D ×500' : '3D 360°')
+  roulette.setActiveView(game === 'roulette');
+
+  const badgeTxt = game === 'roulette' ? 'DIRECT 24/7'
     : game === 'blackjack' ? 'TABLE 3D'
-    : game === 'slots' ? '20 LIGNES'
-    : game === 'crash' ? 'LIVE'
+    : game === 'slots' ? 'RTP 95,4%'
+    : game === 'crash' ? 'RTP 95,5%'
     : game === 'plinko' ? '×1000'
+    : game === 'market' ? 'NÉGOCE'
     : 'CAMPAGNE';
   $('#title').innerHTML = `${GAME_NAMES[game]} <span class="badge">${badgeTxt}</span>`;
 
   const isRpg = game === 'aventure' || game === 'phenix';
-  $('#salonBtn').hidden = isRpg;
-  $('#casinoBar').hidden = isRpg;
+  const hideBar = isRpg || game === 'market';
+  $('#salonBtn').hidden = hideBar;
+  $('#casinoBar').hidden = hideBar;
   $('#roulette').hidden = game !== 'roulette';
   $('#astral').hidden = !isRpg;
   $('#other').hidden = game === 'roulette' || isRpg;
@@ -351,6 +368,8 @@ function showGame(next) {
       crash.mount($('#other'));
     } else if (game === 'plinko') {
       plinko.mount($('#other'));
+    } else if (game === 'market') {
+      market.mount($('#other'));
     }
   }
   renderChipRack();
@@ -363,10 +382,10 @@ all('nav button').forEach(b => {
 window.addEventListener('hashchange', () => showGame(location.hash.slice(1)));
 
 // ============================================================================
-// MODALE 1 : BANQUE & COFFRE-FORT ROYAL GOLD (ÉCONOMIE RÉALISTE)
+// MODALE 1 : BANQUE & COFFRE-FORT ROYAL GOLD
 // ============================================================================
 function openWalletModal() {
-  if (busy || blackjack.inActiveHand()) return notify('Termine la manche en cours.');
+  if ((game !== 'roulette' && busy) || blackjack.inActiveHand()) return notify('Termine la manche en cours.');
   store.tickPassive();
 
   const now = Date.now();
@@ -378,7 +397,7 @@ function openWalletModal() {
 
   modal('Banque & Coffre-Fort Royal Gold', `
     <div class="vaultHero">
-      <div><small>Portefeuille de jeu</small><strong class="goldTxt">${fmt(data.balance)} 🪙</strong></div>
+      <div><small>Portefeuille actif</small><strong class="goldTxt">${fmt(data.balance)} 🪙</strong></div>
       <div><small>Coffre-Fort sécurisé</small><strong>${fmt(data.vault)} 🪙</strong></div>
     </div>
 
@@ -399,8 +418,8 @@ function openWalletModal() {
       </div>
 
       <div class="perkBox">
-        <small>✨ RENTE & ASSURANCE CENDRES (${cbPct}%)</small>
-        <p>Rente : <b>${fmt(data.tributePool)}</b> 🪙 · Assurance pertes : <b>${fmt(data.cashbackPool)}</b> 🪙</p>
+        <small>✨ DIVIDENDES PATRIMOINE & ASSURANCE (${cbPct}%)</small>
+        <p>Dividendes & Rente : <b>${fmt(data.tributePool)}</b> 🪙 · Assurance : <b>${fmt(data.cashbackPool)}</b> 🪙</p>
         <button class="qBtn gold fullW" id="claimPoolsBtn" ${(data.tributePool + data.cashbackPool) > 0 ? '' : 'disabled'}>
           Encaisser +${fmt(data.tributePool + data.cashbackPool)} jetons
         </button>
@@ -410,7 +429,7 @@ function openWalletModal() {
     ${data.balance < 10 && data.vault === 0 ? `
       <div class="bailoutBox">
         <strong>🛡️ Secours de Table Royal Gold</strong>
-        <p>Vous êtes à sec : la Maison vous avance une cave de départ de <b>+${fmt(bailout)} jetons</b> pour revenir en jeu.</p>
+        <p>Plus de jetons liquides : vous pouvez <b>mettre un bien en gage</b> dans Patrimoine, ou recevoir une petite cave de secours de <b>+${fmt(bailout)} jetons</b>.</p>
         <button class="primary" id="claimBailoutBtn">Recevoir +${fmt(bailout)} jetons</button>
       </div>
     ` : ''}
@@ -446,10 +465,8 @@ function openWalletModal() {
     updateUI();
     openWalletModal();
   };
-
   document.getElementById('spinDailyBtn').onclick = () => {
     if (!dailyReady) return;
-    // Roue pondérée réaliste : 50, 100, 150, 250, 500, et rarement 1 000 !
     const segments = [50, 100, 100, 150, 200, 250, 350, 500, 1000];
     const base = segments[store.rand(segments.length)];
     const prize = Math.round(base * (1 + 0.15 * store.relicRank('dailyWheel')));
@@ -462,7 +479,6 @@ function openWalletModal() {
     renderChipRack();
     updateUI();
   };
-
   document.getElementById('claimPoolsBtn').onclick = () => {
     const tot = data.tributePool + data.cashbackPool;
     if (tot <= 0) return;
@@ -475,7 +491,6 @@ function openWalletModal() {
     updateUI();
     openWalletModal();
   };
-
   const bailBtn = document.getElementById('claimBailoutBtn');
   if (bailBtn) {
     bailBtn.onclick = () => {
@@ -507,10 +522,10 @@ function openEmpireModal(initialTab = 'quests') {
 
     modal(`Le Royal Gold · VIP ${data.vip} — ${store.vipTitle()}`, `
       <div class="empireSummary">
-        <div><small>Capital Total</small><strong class="goldTxt">${fmt(wealth)} 🪙</strong></div>
+        <div><small>Patrimoine Total</small><strong class="goldTxt">${fmt(wealth)} 🪙</strong></div>
         <div><small>Classement</small><strong>#${myRank} / ${board.length}</strong></div>
         <div><small>Record sur 1 coup</small><strong>${fmt(data.bestWin)} 🪙</strong></div>
-        <div><small>Expérience VIP</small><strong>${fmt(data.xp)} / ${fmt(xpNeed)}</strong></div>
+        <div><small>Expérience VIP ${data.vip}</small><strong>${fmt(data.xp)} / ${fmt(xpNeed)}</strong></div>
       </div>
 
       <div class="modalTabs">
@@ -576,8 +591,7 @@ function openEmpireModal(initialTab = 'quests') {
         data.questsDone++;
         data.quests.splice(idx, 1);
         store.ensureQuests();
-        store.addXp(55);
-        if (data.questsDone >= 3) store.unlockAchievement('quest_3');
+        store.addXp(35);
         save();
         sfx('cashout');
         notify(`Contrat honoré : +${fmt(q.reward)} jetons !`);
@@ -593,18 +607,44 @@ $('#vipBtn').onclick = $('#questBtn').onclick = () => openEmpireModal('quests');
 $('#hallQuick').onclick = () => openEmpireModal('hall');
 
 // ============================================================================
-// MODALE 3 : BOUTIQUE ROYAL GOLD 3D
+// MODALE 3 : BOUTIQUE DIAMANT ROYAL GOLD (VRAIS APERÇUS VISUELS POUR CHAQUE ARTICLE !)
 // ============================================================================
+function renderShopPreview(prefix, item) {
+  if (prefix === 'chip') {
+    return `<img src="${getChipSprite(5000, item.id, true)}" alt="${escapeHTML(item.name)}" class="shopChipPrev">`;
+  }
+  if (prefix === 'table') {
+    return `
+      <div class="shopTablePrev" style="background:radial-gradient(circle at 50% 45%,${item.c1},${item.c2});border-color:${item.accent}">
+        <span style="color:${item.accent}">♛</span>
+      </div>`;
+  }
+  if (prefix === 'ball') {
+    const [g1, g2, g3] = item.grad;
+    return `
+      <div class="shopBallWrap">
+        <div class="shopBallPrev" style="background:radial-gradient(circle at 32% 28%,${g1} 0%,${g2} 48%,${g3} 100%)"></div>
+      </div>`;
+  }
+  if (prefix === 'card') {
+    return `
+      <div class="shopCardPrev" style="background:radial-gradient(circle,${item.c1},${item.c2});border-color:${item.border}">
+        <span style="color:${item.border}">♛</span>
+      </div>`;
+  }
+  return '';
+}
+
 function openShopModal() {
   const sections = [
-    ['chipSkins', 'chip', 'chipSkin', '🪙 Collections de Jetons 3D'],
-    ['tableSkins','table','tableSkin','🎨 Draps de Table'],
-    ['ballSkins', 'ball', 'ballSkin', '⚪ Billes 3D de Roulette'],
-    ['cardBacks', 'card', 'cardBack', '🃏 Dos de Cartes 3D']
+    ['chipSkins',  'chip',  'chipSkin',  '🪙 Collections de Jetons 3D'],
+    ['tableSkins', 'table', 'tableSkin', '🎨 Draps & Tables de Luxe'],
+    ['ballSkins',  'ball',  'ballSkin',  '⚪ Billes de Roulette (Aperçu 3D)'],
+    ['cardBacks',  'card',  'cardBack',  '🃏 Dos de Cartes Blackjack 3D']
   ];
 
-  modal('Boutique 3D — Le Royal Gold', `
-    <p>Débloquez des collections prestigieuses grâce à vos gains aux tables et vos victoires en Aventure.</p>
+  modal('Boutique Diamant — Le Royal Gold', `
+    <p>Découvrez exactement à quoi ressemble chaque collection avant de l’acquérir. Les pièces de prestige se méritent aux tables !</p>
     ${sections.map(([listKey, prefix, prop, heading]) => `
       <h3 class="shopSecTitle">${heading}</h3>
       <div class="shopGrid">
@@ -617,12 +657,16 @@ function openShopModal() {
             : (item.unlockPhoenix && data.phoenix.cleared < item.unlockPhoenix)
             ? `Kaël Niv. ${10 + item.unlockPhoenix} requis`
             : '';
-          const preview = prefix === 'chip'
-            ? `<img src="${getChipSprite(100, item.id, true)}" alt="" class="shopChipPrev">`
-            : '';
+          const preview = renderShopPreview(prefix, item);
           return `
             <div class="shopCard ${equipped ? 'equipped' : ''}">
-              <div class="scTop">${preview}<div><strong>${escapeHTML(item.name)}</strong>${item.desc ? `<small>${escapeHTML(item.desc)}</small>` : ''}</div></div>
+              <div class="scTop">
+                ${preview}
+                <div>
+                  <strong>${escapeHTML(item.name)}</strong>
+                  ${item.desc ? `<small>${escapeHTML(item.desc)}</small>` : ''}
+                </div>
+              </div>
               <button data-shopitem="${tag}" data-prop="${prop}" data-id="${item.id}" data-cost="${item.cost}" data-lock="${heroLock}" class="qBtn ${equipped ? '' : 'gold'}" ${equipped || heroLock ? 'disabled' : ''}>
                 ${equipped ? '✓ Équipé' : heroLock ? `🔒 ${heroLock}` : owned ? 'Équiper' : `Acheter · ${fmt(item.cost)} 🪙`}
               </button>
@@ -666,8 +710,8 @@ $('#shopBtn').onclick = openShopModal;
 // SALONS, RÈGLES & HISTORIQUE
 // ============================================================================
 $('#salonBtn').onclick = () => {
-  modal('Salons — Le Royal Gold', `
-    <p>Progressez en Niveau VIP pour accéder aux salons de haute mise.</p>
+  modal('Salons Privés — Le Royal Gold', `
+    <p>Les salons supérieurs exigent un vrai statut VIP obtenu après de longues sessions de jeu.</p>
     <div class="questList">
       ${SALONS.map(s => {
         const unlocked = data.vip >= s.minVip;
@@ -698,13 +742,14 @@ $('#salonBtn').onclick = () => {
 };
 
 const RULES_HTML = {
-  roulette: `<p>Posez vos <b>piles de jetons 3D</b> sur les numéros, les lignes (Cheval ×18), les croisements (Carré ×9, Trio ×12, Sixain ×6) ou via l’<b>Hippodrome</b>. Clic droit sur une pile pour retirer un jeton.</p><dl><dt>Plein Classique / Lightning ⚡</dt><dd>×36 / jusqu’à ×500</dd><dt>Cheval / Transversale</dt><dd>×18 / ×12</dd><dt>Carré / Sixain</dt><dd>×9 / ×6</dd><dt>Douzaine, Colonne / Chances simples</dt><dd>×3 / ×2</dd></dl>`,
-  blackjack: `<p>Sur la <b>table de Blackjack 3D</b>, cliquez sur le <b>cercle d’or</b> central (ou sur les cercles optionnels <i>Paires</i> et <i>21+3</i>) pour empiler vos jetons 3D, puis cliquez sur <b>Distribuer</b>. Les cartes sortent physiquement du sabot 3D.</p><dl><dt>Blackjack Naturel (2 cartes)</dt><dd>3 contre 2 (×2,5)</dd><dt>Side Bet Paires</dt><dd>×6 / ×12 / ×25</dd><dt>Side Bet 21+3</dt><dd>×5 à ×100</dd><dt>Assurance / Abandon</dt><dd>2:1 / récupère 50 %</dd></dl>`,
-  slots: `<p><b>Celestial Phoenix 5×3</b> propose 20 lignes de paiement, des <b>Wilds Expansifs</b>, 3 Jackpots Progressifs et un bonus <b>Free Spins</b> (3+ Œils Astraux) à multiplicateur croissant.</p>`,
-  crash: `<p>Misez sur un ou deux propulseurs et cliquez sur <b>Encaisser</b> avant le crash ! L’Auto-Cashout permet de sécuriser automatiquement un objectif.</p>`,
-  plinko: `<p>Choisissez 8, 12 ou 16 rangées et le risque souhaité. En <b>16 rangées Extrême</b>, les extrémités paient jusqu’à <b>×1000</b>.</p>`,
-  aventure: `<p>Affrontez les 20 Gardiens pour obtenir des <b>Cristaux</b> et des <b>Braises</b> permettant de forger les <b>18 Reliques</b> du Royal Gold. Les primes de Boss ne sont versées intégralement qu’à la <b>première victoire</b> (pas de farm infini).</p>`,
-  phenix: `<p>Kaël affronte les Maîtres du Volcan (Niveaux 11–20) et débloque les Reliques de Cendres (dont l’assurance sur pertes au casino).</p>`
+  roulette: `<p><b>Roulette En Direct 24/7</b> : la roue tourne en continu et lance un tirage universel toutes les 26 secondes. Posez vos piles de jetons 3D pendant les <b>15 secondes</b> de mise ; à l’annonce <i>« Rien ne va plus »</i>, les mises sont verrouillées pendant que la roue tourne en direct.</p><dl><dt>Plein Classique / Lightning ⚡</dt><dd>×36 / jusqu’à ×500</dd><dt>Cheval / Transversale</dt><dd>×18 / ×12</dd><dt>Carré / Sixain</dt><dd>×9 / ×6</dd><dt>Douzaine, Colonne / Chances simples</dt><dd>×3 / ×2</dd></dl>`,
+  blackjack: `<p>Sur la <b>table 3D</b>, cliquez sur le cercle d’or pour empiler vos jetons 3D puis sur <b>Distribuer</b>. Les cartes sortent physiquement du sabot 3D. Règles officielles (RTP 99,5 % en stratégie optimale).</p><dl><dt>Blackjack Naturel</dt><dd>3 contre 2 (×2,5)</dd><dt>Side Bet Paires / 21+3</dt><dd>×6..×25 / ×5..×100</dd></dl>`,
+  slots: `<p><b>Royal Phoenix 5×3</b> · 20 lignes de paiement (mise par ligne = mise ÷ 20), RTP authentique de casino (<b>95,4 %</b>), Wilds Expansifs et Free Spins.</p>`,
+  crash: `<p><b>Royal Crash</b> · RTP authentique <b>95,5 %</b> (4,5 % avantage maison). Encaissez avant le crash sur les mises A et B.</p>`,
+  plinko: `<p><b>Plinko Impérial</b> · Pyramide 8/12/16 rangées (RTP 93,4 % – 96,0 %) jusqu’à <b>×1000</b>.</p>`,
+  market: `<p><b>Patrimoine & Négoce</b> · Achetez des biens de luxe, <b>négociez les prix</b> avec les vendeurs/acheteurs (attention à leur patience !), percevez des dividendes passifs ou mettez un bien en gage pour obtenir des liquidités.</p>`,
+  aventure: `<p>Affrontez les 20 Gardiens pour forger les <b>18 Reliques</b>. Primes réalistes versées à la première victoire.</p>`,
+  phenix: `<p>Kaël affronte les Maîtres du Volcan (Niveaux 11–20) et débloque les Reliques de Cendres.</p>`
 };
 
 $('#rules').onclick = () => modal(GAME_NAMES[game], RULES_HTML[game] || RULES_HTML.roulette);
@@ -723,7 +768,6 @@ $('#fsBtn').onclick = () => {
   else document.exitFullscreen?.().catch(() => {});
 };
 
-// Raccourcis clavier & Console Admin Secrète "ramig"
 let secretCode = '';
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey || $('#modal').open) return;
@@ -740,9 +784,9 @@ document.addEventListener('keydown', e => {
       updateUI();
     }
   }
-  if (e.key.toLowerCase() === 'z' && game === 'roulette' && !busy) roulette.undo();
-  if (e.key.toLowerCase() === 'r' && game === 'roulette' && !busy && !roulette.hasBets()) roulette.replay(1);
-  if (e.code === 'Space' && !['aventure', 'phenix'].includes(game) && document.activeElement?.tagName !== 'BUTTON') {
+  if (e.key.toLowerCase() === 'z' && game === 'roulette') roulette.undo();
+  if (e.key.toLowerCase() === 'r' && game === 'roulette' && !roulette.hasBets()) roulette.replay(1);
+  if (e.code === 'Space' && !['aventure', 'phenix', 'roulette', 'market'].includes(game) && document.activeElement?.tagName !== 'BUTTON') {
     e.preventDefault();
     if (!e.repeat) $('#go').click();
   }
@@ -751,7 +795,7 @@ document.addEventListener('keydown', e => {
     secretCode = (secretCode + e.key.toLowerCase()).slice(-5);
     if (secretCode === 'ramig') {
       secretCode = '';
-      if (busy || blackjack.inActiveHand()) return notify('Termine la manche avant d’ouvrir la console Admin.');
+      if ((game !== 'roulette' && busy) || blackjack.inActiveHand()) return notify('Termine la manche avant d’ouvrir la console Admin.');
       modal('♛ Console Admin Secrète (ramig)', `
         <p>Outils de test local Royal Gold.</p>
         <form id="adminCreditForm">

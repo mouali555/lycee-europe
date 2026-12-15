@@ -1,4 +1,4 @@
-// LE ROYAL GOLD — Économie Réaliste & Exigeante, Provably Fair SHA-256, VIP 1-100, Coffre-Fort, Reliques, Cosmétiques 3D, Contrats & 40 Trophées
+// LE ROYAL GOLD — Économie Authentique de Vrai Casino, VIP Exigeant (heures de jeu requises), Salons Privés, Luxe & Négoce, Boutique Diamant & Provably Fair
 export const CHIP_VALUES = [1, 5, 10, 25, 100, 500, 1000, 5000, 25000, 100000, 500000];
 
 export const CHIP_META = {
@@ -15,47 +15,70 @@ export const CHIP_META = {
   500000: { label: '500K', base: '#3d150b', accent: '#ffe4a8', rim: '#ffae34', metal: '#fff2c2' }
 };
 
+// Salons VIP exigeants : il faut de vraies heures de jeu & de volume pour débloquer les cercles privés !
 export const SALONS = [
-  { id: 'emeraude', name: 'Salon Classique', sub: 'Mises dès 1 jeton · Accès ouvert', minVip: 1, minBet: 1, maxBet: 10000 },
-  { id: 'ornoir',   name: 'Salon Royal Or',  sub: 'Habitués & Flambeurs · Dès VIP 4', minVip: 4, minBet: 25, maxBet: 250000 },
-  { id: 'imperial', name: 'Cercle Privé Impérial', sub: 'Haute Société · Dès VIP 10', minVip: 10, minBet: 500, maxBet: 10000000 }
+  { id: 'emeraude', name: 'Salon Classique',       sub: 'Mises de 1 à 2 500 jetons · Accès libre',        minVip: 1,  minBet: 1,   maxBet: 2500 },
+  { id: 'ornoir',   name: 'Salon Royal Or',        sub: 'Mises jusqu’à 50 000 jetons · Requis : VIP 8',   minVip: 8,  minBet: 25,  maxBet: 50000 },
+  { id: 'imperial', name: 'Cercle Privé Impérial', sub: 'Mises jusqu’à 2 500 000 jetons · Requis : VIP 20',minVip: 20, minBet: 500, maxBet: 2500000 }
 ];
 
 export const VIP_TITLES = [
-  [1, 'Visiteur'], [3, 'Habitué'], [6, 'Joueur Confirmé'], [10, 'Membre d’Or'],
-  [15, 'Baron de Minuit'], [22, 'Haut Flambeur'], [30, 'Prince du Tapis'],
-  [42, 'Magnat Royal'], [60, 'Grand Maître'], [80, 'Légende Royal Gold']
+  [1, 'Visiteur'], [4, 'Habitué'], [8, 'Cercle d’Or'], [12, 'Joueur Confirmé'],
+  [16, 'Baron de Minuit'], [20, 'Membre Impérial'], [28, 'Prince du Tapis'],
+  [40, 'Magnat Royal'], [60, 'Grand Maître'], [85, 'Légende Royal Gold']
 ];
 
+// Boutique Haute Joaillerie : Thèmes chers & prestigieux avec vrais aperçus visuels détaillés
 export const COSMETICS = {
   chipSkins: [
-    { id: 'montecarlo', name: 'Céramique Royal Gold',  cost: 0, desc: 'Tranche bicolore authentique et médaillon laiton.' },
-    { id: 'gold24',     name: 'Lingot Or 24 Carats',   cost: 5000, desc: 'Finition or brossé spéculaire et gravure royale.' },
-    { id: 'astral',     name: 'Saphir Astral',         cost: 18000, unlockHero: 5, desc: 'Cœur saphir taillé dans la Tour de l’Éclipse.' },
-    { id: 'obsidian',   name: 'Obsidienne de Kaël',    cost: 45000, unlockPhoenix: 2, desc: 'Roche volcanique noire striée de braises.' },
-    { id: 'imperial',   name: 'Platine Impérial',      cost: 150000, unlockPhoenix: 8, desc: 'Platine massif réservé à l’élite absolue.' }
+    { id: 'montecarlo',  name: 'Céramique Royal Gold',   cost: 0,       desc: 'Tranche bicolore classique et médaillon laiton.' },
+    { id: 'gold24',      name: 'Lingot Or 24 Carats',    cost: 12000,   desc: 'Finition or brossé massif et reflets spéculaires.' },
+    { id: 'astral',      name: 'Saphir de Minuit',       cost: 45000,   desc: 'Cœur saphir profond cerclé d’acier poli.' },
+    { id: 'emerald_vip', name: 'Émeraude Royale',        cost: 120000,  desc: 'Émeraude taillée et couronne dorée Monte-Carlo.' },
+    { id: 'obsidian',    name: 'Obsidienne de Kaël',     cost: 280000,  unlockPhoenix: 2, desc: 'Roche volcanique noire striée de braises ardentes.' },
+    { id: 'imperial',    name: 'Diamant Noir & Platine', cost: 1200000, unlockPhoenix: 8, desc: 'Pièce ultime en platine massif réservée aux milliardaires.' }
   ],
   tableSkins: [
-    { id: 'obsidian', name: 'Noir Royal & Or',         cost: 0, bg: '#101014', accent: '#edcc89' },
-    { id: 'emerald',  name: 'Drrap Vert Monte-Carlo',  cost: 2500, bg: '#0b221a', accent: '#6fe8b8' },
-    { id: 'nebula',   name: 'Velours Bleu Nuit',       cost: 12000, unlockHero: 6, bg: '#0c1628', accent: '#8ad8ff' },
-    { id: 'volcano',  name: 'Acajou & Braise',         cost: 35000, unlockPhoenix: 4, bg: '#1e0e0a', accent: '#ff9d52' }
+    { id: 'obsidian',       name: 'Noir Royal & Or',          cost: 0,      c1: '#16161d', c2: '#09090d', accent: '#ebc472', desc: 'Drap noir mat signature du Royal Gold.' },
+    { id: 'emerald',        name: 'Velours Émeraude Monte-Carlo', cost: 15000, c1: '#0f3b2a', c2: '#071b13', accent: '#ebd082', desc: 'Le grand tapis vert historique des tables européennes.' },
+    { id: 'nebula',         name: 'Velours Bleu Saphir',      cost: 55000,  c1: '#102442', c2: '#071120', accent: '#8ad8ff', desc: 'Drap bleu nuit profond avec filet argenté.' },
+    { id: 'volcano',        name: 'Acajou & Braise',          cost: 140000, unlockPhoenix: 3, c1: '#2d120b', c2: '#130704', accent: '#ff9d52', desc: 'Bois acajou sombre et tapis rouge braise.' },
+    { id: 'imperial_purple',name: 'Pourpre Impérial',         cost: 350000, c1: '#2a1236', c2: '#120718', accent: '#f3d085', desc: 'Velours pourpre royal brodé de fil d’or.' },
+    { id: 'marble',         name: 'Marbre Anthracite & Or 24K', cost: 850000, c1: '#242329', c2: '#101014', accent: '#fff0ad', desc: 'Plateau prestige taillé pour les salons privés.' }
   ],
   ballSkins: [
-    { id: 'ivory',  name: 'Ivoire Tradition', cost: 0, color: 0xffffff, emissive: 0x000000 },
-    { id: 'gold',   name: 'Bille d’Or Massif',cost: 3500, color: 0xffd778, emissive: 0x332000 },
-    { id: 'comet',  name: 'Perle Saphir',     cost: 15000, unlockHero: 5, color: 0x99eeff, emissive: 0x1a6b99 },
-    { id: 'ember',  name: ' Perle Rubis',     cost: 40000, unlockPhoenix: 3, color: 0xff8833, emissive: 0x8a2500 }
+    { id: 'ivory',    name: 'Ivoire Tradition',    cost: 0,      grad: ['#ffffff','#e6dfd1','#9c9280'], desc: 'Bille en ivoire poli de casino traditionnel.' },
+    { id: 'gold',     name: 'Perle d’Or Pur',      cost: 18000,  grad: ['#fff6c4','#ffca47','#94620a'], desc: 'Sphère en or 24 carats aux reflets solaires.' },
+    { id: 'chrome',   name: 'Acier Chromé Miroir', cost: 42000,  grad: ['#ffffff','#cdd8e6','#5d6b7d'], desc: 'Acier chirurgical ultra-brillant à haute inertie.' },
+    { id: 'sapphire', name: 'Saphir Taillé',       cost: 95000,  grad: ['#b8eeff','#2b8eff','#0b2f75'], desc: 'Cristal bleu saphir translucide.' },
+    { id: 'ruby',     name: 'Rubis Sang Royal',    cost: 220000, grad: ['#ffb8c4','#e81e42','#610615'], desc: 'Gemme rouge carmin taillée à la main.' },
+    { id: 'emerald',  name: 'Émeraude Pure',       cost: 420000, grad: ['#b5ffe2','#14c980','#064d2f'], desc: 'Pierre verte précieuse à éclat profond.' },
+    { id: 'diamond',  name: 'Diamant Pur 18 Ct',   cost: 950000, grad: ['#ffffff','#d8f6ff','#7cb8d4'], desc: 'Taille brillant aux mille éclats cristallins.' }
   ],
   cardBacks: [
-    { id: 'noir',    name: 'Royal Gold Noir',   cost: 0 },
-    { id: 'celeste', name: 'Bleu Monte-Carlo',  cost: 4000 },
-    { id: 'phoenix', name: 'Pourpre Impérial',  cost: 22000, unlockPhoenix: 2 }
+    { id: 'noir',     name: 'Monogramme Royal Gold', cost: 0,      c1: '#1c1913', c2: '#0b0a08', border: '#ebc472' },
+    { id: 'celeste',  name: 'Bleu Monte-Carlo',      cost: 15000,  c1: '#102747', c2: '#071224', border: '#84e3ff' },
+    { id: 'emeraude', name: 'Émeraude de Venise',    cost: 65000,  c1: '#0d3625', c2: '#061a11', border: '#6ef0b8' },
+    { id: 'phoenix',  name: 'Pourpre Impérial',      cost: 180000, unlockPhoenix: 2, c1: '#42120b', c2: '#1f0704', border: '#ffb25c' },
+    { id: 'imperial', name: 'Platine & Or Massif',   cost: 500000, c1: '#26242c', c2: '#100f14', border: '#fff2b2' }
   ]
 };
 
+// Biens de Luxe & Patrimoine à acheter, négocier, revendre ou mettre en gage !
+export const LUXURY_ASSETS = [
+  { id: 'watch_chrono',  cat: 'Horlogerie',  icon: '⌚', name: 'Chronographe Acier Royal',     basePrice: 3500,     yieldPerMin: 2,    desc: 'Première pièce de collection digne d’un habitué du cercle.' },
+  { id: 'gold_bar',      cat: 'Métaux',      icon: '🥇', name: 'Lingot d’Or Certifié 1 kg',   basePrice: 12000,    yieldPerMin: 6,    desc: 'Réserve de valeur refuge idéale pour négocier ou mettre en gage.' },
+  { id: 'tourbillon',    cat: 'Horlogerie',  icon: '🕰️', name: 'Montre Tourbillon Squelette',  basePrice: 38000,    yieldPerMin: 20,   desc: 'Haute horlogerie suisse en or rose et saphir.' },
+  { id: 'gt_car',        cat: 'Automobile',  icon: '🏎️', name: 'Coupé GT V12 Carbone',         basePrice: 95000,    yieldPerMin: 48,   desc: 'Série limitée garée devant le perron du Royal Gold.' },
+  { id: 'masterpiece',   cat: 'Art',         icon: '🖼️', name: 'Toile de Maître Classique',    basePrice: 240000,   yieldPerMin: 120,  desc: 'Œuvre muséale très prisée aux enchères privées.' },
+  { id: 'diamond_raw',   cat: 'Joaillerie',  icon: '💎', name: 'Diamant Royal 24 Carats',      basePrice: 600000,   yieldPerMin: 310,  desc: 'Pierre d’exception à la cote hautement volatile.' },
+  { id: 'penthouse',     cat: 'Immobilier',  icon: '🏙️', name: 'Penthouse Vue Port Hercule',   basePrice: 1500000,  yieldPerMin: 780,  desc: 'Terrasse panoramique et table privée intégrée.' },
+  { id: 'superyacht',    cat: 'Nautisme',    icon: '🛥️', name: 'Super-Yacht 55m Royal Gold',   basePrice: 4200000,  yieldPerMin: 2100, desc: 'Pavillon privé mouillant au large de Monte-Carlo.' },
+  { id: 'private_jet',   cat: 'Aviation',    icon: '✈️', name: 'Jet Privé Transatlantique',    basePrice: 11000000, yieldPerMin: 5600, desc: 'Relie Las Vegas, Macao et Monaco à la demande.' },
+  { id: 'private_island',cat: 'Souveraineté',icon: '🏝️', name: 'Île Privée & Palais Royal',    basePrice: 28000000, yieldPerMin: 15000,desc: 'Le sommet absolu de la fortune au Royal Gold.' }
+];
+
 export const RELICS = [
-  // Chapitre I — Cristaux Astraux (Bonus réalistes et équilibrés !)
   { id: 'tribute',   curr: 'stars', max: 5, baseCost: 3, name: 'Rente du Cercle',        desc: '+8 jetons/min générés passivement par rang pendant que tu joues.' },
   { id: 'vaultRate', curr: 'stars', max: 5, baseCost: 4, name: 'Sceau Bancaire',         desc: '+0,15 % d’intérêts bonus sur le Coffre-Fort Royal Gold par rang.' },
   { id: 'dailyWheel',curr: 'stars', max: 5, baseCost: 4, name: 'Roue Privilège',         desc: '+15 % sur la Roue Bonus et le secours de relance par rang.' },
@@ -65,9 +88,8 @@ export const RELICS = [
   { id: 'heroHp',    curr: 'stars', max: 5, baseCost: 3, name: 'Armure Runique',         desc: '+25 PV max et +3 Armure initiale en combat d’Aventure.' },
   { id: 'heroReroll',curr: 'stars', max: 3, baseCost: 5, name: 'Dés Tactiques',          desc: '+1 relance de Runes par tour contre les Boss.' },
   { id: 'lootMult',  curr: 'stars', max: 5, baseCost: 6, name: 'Bourse Scellée',         desc: '+10 % de jetons sur les premières victoires de Boss et Contrats.' },
-  // Chapitre II — Braises du Phénix (Kaël)
   { id: 'cashback',  curr: 'embers', max: 5, baseCost: 4, name: 'Assurance des Cendres', desc: 'Récupère 1,5 % par rang (max 7,5 %) de tes pertes nettes au casino.' },
-  { id: 'slotSpins', curr: 'embers', max: 3, baseCost: 5, name: 'Souffle Solaire',       desc: '+1 Free Spin offert lors d’un bonus sur Celestial Phoenix par rang.' },
+  { id: 'slotSpins', curr: 'embers', max: 3, baseCost: 5, name: 'Souffle Solaire',       desc: '+1 Free Spin offert lors d’un bonus sur Royal Phoenix par rang.' },
   { id: 'bjEdge',    curr: 'embers', max: 3, baseCost: 6, name: 'Regard du Maître',      desc: '+5 % de bonus sur les gains de Side Bets au Blackjack 3D par rang.' },
   { id: 'crashShield',curr:'embers', max: 4, baseCost: 6, name: 'Aile Royale',           desc: '+10 % sur les primes de Trophées par rang.' },
   { id: 'fireDmg',   curr: 'embers', max: 5, baseCost: 4, name: 'Lame Ardente',          desc: '+14 % de puissance d’attaque et de brûlure contre les Boss.' },
@@ -81,17 +103,16 @@ export const RIVALS = [
   { name: 'Lucas M.',             wealth: 850,        title: 'Visiteur' },
   { name: 'Claire D.',            wealth: 2200,       title: 'Habituée' },
   { name: 'Antoine V.',           wealth: 5400,       title: 'Habitué' },
-  { name: 'Viktor K.',            wealth: 12500,      title: 'Joueur Confirmé' },
-  { name: 'Comtesse Éléonore',    wealth: 28000,      title: 'Membre d’Or' },
-  { name: 'Sébastien St-Clair',   wealth: 65000,      title: 'Baron' },
-  { name: 'Lady Lyra',            wealth: 140000,     title: 'Haut Flambeur' },
-  { name: 'Duc Obsidian',         wealth: 320000,     title: 'Prince du Tapis' },
-  { name: 'Reine Séraphine',      wealth: 750000,     title: 'Magnat Royal' },
-  { name: 'Grand Croupier Vane',  wealth: 1800000,    title: 'Grand Maître' },
-  { name: 'Lord Solarius',        wealth: 5000000,    title: 'Légende Royal Gold' }
+  { name: 'Viktor K.',            wealth: 14000,      title: 'Cercle d’Or' },
+  { name: 'Comtesse Éléonore',    wealth: 45000,      title: 'Joueur Confirmé' },
+  { name: 'Sébastien St-Clair',   wealth: 150000,     title: 'Baron de Minuit' },
+  { name: 'Lady Lyra',            wealth: 480000,     title: 'Membre Impérial' },
+  { name: 'Duc Obsidian',         wealth: 1400000,    title: 'Prince du Tapis' },
+  { name: 'Reine Séraphine',      wealth: 4500000,    title: 'Magnat Royal' },
+  { name: 'Grand Croupier Vane',  wealth: 12000000,   title: 'Grand Maître' },
+  { name: 'Lord Solarius',        wealth: 35000000,   title: 'Légende Royal Gold' }
 ];
 
-// Récompenses de Trophées réalistes (entre 50 et 5 000 jetons, mérités à la sueur du front !)
 export const ACHIEVEMENTS = [
   { id: 'first_win',    name: 'Première Main',        desc: 'Remporter une première manche au Royal Gold.', reward: 50 },
   { id: 'roul_straight',name: 'Plein Exact',          desc: 'Gagner sur un numéro Plein à la Roulette.', reward: 200 },
@@ -102,7 +123,7 @@ export const ACHIEVEMENTS = [
   { id: 'bj_side',      name: 'Bonus de Table',       desc: 'Remporter un Side Bet Paire ou 21+3 au Blackjack 3D.', reward: 350 },
   { id: 'bj_split_win', name: 'Double Jeu',           desc: 'Gagner une main après avoir séparé une paire.', reward: 250 },
   { id: 'bj_streak3',   name: 'Sang-Froid',           desc: 'Gagner 3 mains de suite au Blackjack 3D.', reward: 300 },
-  { id: 'slot_fs',      name: 'Tours Gratuits',       desc: 'Déclencher les Free Spins sur Celestial Phoenix.', reward: 300 },
+  { id: 'slot_fs',      name: 'Tours Gratuits',       desc: 'Déclencher les Free Spins sur Royal Phoenix.', reward: 300 },
   { id: 'slot_wild',    name: 'Colonne Ardente',      desc: 'Obtenir un Phénix Wild Expansif gagnant.', reward: 200 },
   { id: 'slot_jackpot', name: 'Jackpot Royal',        desc: 'Décrocher un des 3 Jackpots Progressifs.', reward: 1500 },
   { id: 'crash_2x',     name: 'Sortie Précise',       desc: 'Encaisser à ×2,00 ou plus sur Crash.', reward: 100 },
@@ -110,18 +131,19 @@ export const ACHIEVEMENTS = [
   { id: 'crash_50x',    name: 'Stratosphère',         desc: 'Encaisser à ×50,00 ou plus sur Crash.', reward: 2500 },
   { id: 'plinko_10',    name: 'Belle Chute',          desc: 'Atteindre un panier ×10 ou plus au Plinko.', reward: 250 },
   { id: 'plinko_100',   name: 'Extrémité Pure',       desc: 'Toucher un panier ×100 ou ×1000 au Plinko.', reward: 2500 },
-  { id: 'bank_2k',      name: 'Capital Doublé',       desc: 'Atteindre 2 000 jetons de fortune.', reward: 100 },
-  { id: 'bank_10k',     name: 'Cinq Chiffres',        desc: 'Atteindre 10 000 jetons à la force du jeu.', reward: 400 },
-  { id: 'bank_50k',     name: 'Cercle d’Or',          desc: 'Atteindre 50 000 jetons (Solde + Coffre).', reward: 1200 },
+  { id: 'bank_2k',      name: 'Capital Doublé',       desc: 'Atteindre 2 000 jetons de patrimoine total.', reward: 100 },
+  { id: 'bank_10k',     name: 'Cinq Chiffres',        desc: 'Atteindre 10 000 jetons de patrimoine total.', reward: 400 },
+  { id: 'bank_50k',     name: 'Cercle d’Or',          desc: 'Atteindre 50 000 jetons de patrimoine total.', reward: 1200 },
   { id: 'bank_250k',    name: 'Quart de Million',     desc: 'Atteindre 250 000 jetons.', reward: 3000 },
   { id: 'bank_1m',      name: 'Millionnaire Royal',   desc: 'Franchir le cap mythique de 1 000 000 de jetons.', reward: 10000 },
   { id: 'vault_save',   name: 'Gestionnaire',         desc: 'Mettre des gains à l’abri dans le Coffre-Fort.', reward: 75 },
-  { id: 'shop_first',   name: 'Style Personnel',      desc: 'Acheter un premier cosmétique dans la Boutique.', reward: 150 },
+  { id: 'shop_first',   name: 'Style Personnel',      desc: 'Acheter un premier thème dans la Boutique Diamant.', reward: 150 },
+  { id: 'market_buy',   name: 'Premier Investissement',desc: 'Acquérir un bien de luxe dans Patrimoine & Négoce.', reward: 200 },
+  { id: 'market_neg',   name: 'Négociateur Né',       desc: 'Conclure un achat ou une vente négociée avec succès.', reward: 350 },
   { id: 'streak_3',     name: 'Bonne Série',          desc: 'Enchaîner 3 manches gagnantes d’affilée.', reward: 120 },
   { id: 'streak_6',     name: 'Main Brûlante',        desc: 'Enchaîner 6 manches gagnantes d’affilée.', reward: 600 },
-  { id: 'vip_5',        name: 'Carte Privilège',      desc: 'Atteindre le Niveau VIP 5.', reward: 250 },
-  { id: 'vip_15',       name: 'Baron du Salon',       desc: 'Atteindre le Niveau VIP 15.', reward: 1000 },
-  { id: 'vip_30',       name: 'Prince Royal Gold',    desc: 'Atteindre le Niveau VIP 30.', reward: 3500 },
+  { id: 'vip_8',        name: 'Membre Royal Or',      desc: 'Atteindre le Niveau VIP 8 (Salon Royal Or).', reward: 800 },
+  { id: 'vip_20',       name: 'Cercle Privé Impérial',desc: 'Atteindre le Niveau VIP 20.', reward: 3500 },
   { id: 'boss_1',       name: 'Premier Duel',         desc: 'Vaincre le Gardien du Niveau 1.', reward: 80 },
   { id: 'boss_5',       name: 'Mi-Parcours',          desc: 'Vaincre le Boss du Niveau 5.', reward: 300 },
   { id: 'boss_10',      name: 'Éveil de Kaël',        desc: 'Triompher du Niveau 10 au Chapitre I.', reward: 1000 },
@@ -131,7 +153,6 @@ export const ACHIEVEMENTS = [
   { id: 'relic_5',      name: 'Sanctuaire Actif',     desc: 'Cumuler 5 rangs de Reliques.', reward: 500 },
   { id: 'rpg_crit',     name: 'Impact Parfait',       desc: 'Réussir un Critique Overdrive en duel.', reward: 80 },
   { id: 'rpg_double',   name: 'Audace Payante',       desc: 'Gagner un Quitte ou Double de fin de Boss.', reward: 250 },
-  { id: 'quest_3',      name: 'Habitué Fidèle',       desc: 'Compléter 3 Contrats.', reward: 300 },
   { id: 'big_bet',      name: 'Grosse Mise',          desc: 'Engager au moins 5 000 jetons sur une manche.', reward: 400 }
 ];
 
@@ -159,8 +180,8 @@ export function createStore() {
   try { saved = JSON.parse(localStorage.getItem('royalgold-v1')); } catch {}
 
   const defaults = {
-    version: 3,
-    balance: 500, // Vrai capital de départ réaliste : chaque jeton compte !
+    version: 4,
+    balance: 500,
     vault: 0,
     cashbackPool: 0,
     tributePool: 0,
@@ -173,12 +194,10 @@ export function createStore() {
     totalWagered: 0,
     questsDone: 0,
     lastDaily: 0,
-    lastBailout: 0,
     lastTick: Date.now(),
     salon: 'emeraude',
     chipRack: 'auto',
     lightning: false,
-    bjHelper: false,
     favBets: [null, null, null],
     jackpots: { mini: 500, major: 2500, grand: 25000 },
     cosmetics: {
@@ -187,6 +206,15 @@ export function createStore() {
       ballSkin: 'ivory',
       cardBack: 'noir',
       owned: ['chip:montecarlo', 'table:obsidian', 'ball:ivory', 'card:noir']
+    },
+    assets: [], // [{ uid, id, paidPrice, boughtAt, pawnDebt }]
+    marketLockouts: {}, // id -> timestamp
+    radio: {
+      mode: 'radio', // 'radio' | 'spotify'
+      station: 'metal',
+      volume: 45,
+      spotifyUri: 'artist/6ZLTlhejhndI4Rh53vYhrY', // Ozzy Osbourne par défaut !
+      open: false
     },
     relics: {},
     achievements: [],
@@ -199,7 +227,7 @@ export function createStore() {
     },
     hero: { level: 1, cleared: 0, stars: 0, best: 0 },
     phoenix: { level: 1, cleared: 0, stars: 0, best: 0 },
-    mix: { music: 24, fx: 70, track: 'auto' },
+    mix: { music: 0, fx: 70, track: 'auto' }, // Effets de table actifs, radio live dédiée !
     log: []
   };
 
@@ -210,6 +238,9 @@ export function createStore() {
     data.vault = Math.max(0, Math.round(data.vault || 0));
     data.jackpots = Object.assign({ mini: 500, major: 2500, grand: 25000 }, saved.jackpots);
     data.cosmetics = Object.assign(defaults.cosmetics, saved.cosmetics);
+    data.radio = Object.assign(defaults.radio, saved.radio);
+    if (!Array.isArray(data.assets)) data.assets = [];
+    if (!data.marketLockouts) data.marketLockouts = {};
     data.fair = Object.assign(defaults.fair, saved.fair);
     if (!Array.isArray(data.fair.roulStats) || data.fair.roulStats.length !== 37) {
       data.fair.roulStats = Array(37).fill(0);
@@ -217,6 +248,12 @@ export function createStore() {
     data.hero = Object.assign(defaults.hero, saved.hero);
     data.phoenix = Object.assign(defaults.phoenix, saved.phoenix);
     data.mix = Object.assign(defaults.mix, saved.mix);
+  }
+
+  // Vérifie que le salon actif est bien autorisé avec la courbe VIP durcie
+  const activeSalon = SALONS.find(s => s.id === data.salon);
+  if (!activeSalon || data.vip < activeSalon.minVip) {
+    data.salon = 'emeraude';
   }
 
   const save = () => {
@@ -257,8 +294,9 @@ export function createStore() {
     save();
   }
 
+  // Courbe VIP vraiment exigeante : il faut jouer de vraies heures & gros volumes pour atteindre VIP 8 puis VIP 20 !
   function vipNeeded(lvl) {
-    return Math.round(350 * Math.pow(lvl, 1.6));
+    return Math.round(1400 * Math.pow(lvl, 2.05));
   }
 
   function vipTitle(lvl = data.vip) {
@@ -268,20 +306,40 @@ export function createStore() {
     return t;
   }
 
+  // Cotation dynamique d'un bien de luxe en fonction du temps (cycle de 3 minutes)
+  function assetMarketPrice(assetId) {
+    const def = LUXURY_ASSETS.find(a => a.id === assetId);
+    if (!def) return 0;
+    const slot = Math.floor(Date.now() / 180000);
+    const seed = assetId.split('').reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7);
+    const wave = Math.sin(slot * 0.7 + seed) * 0.14 + Math.cos(slot * 0.27 + seed * 1.9) * 0.08;
+    return Math.max(Math.round(def.basePrice * 0.72), Math.round(def.basePrice * (1 + wave)));
+  }
+
+  function assetTrendPct(assetId) {
+    const def = LUXURY_ASSETS.find(a => a.id === assetId);
+    if (!def) return 0;
+    return ((assetMarketPrice(assetId) - def.basePrice) / def.basePrice) * 100;
+  }
+
+  function assetsNetValue() {
+    return data.assets.reduce((s, item) => s + Math.max(0, assetMarketPrice(item.id) - (item.pawnDebt || 0)), 0);
+  }
+
   function totalWealth() {
-    return Math.round(data.balance + data.vault);
+    return Math.round(data.balance + data.vault + assetsNetValue());
   }
 
   function ensureQuests() {
     const scale = Math.max(1, Math.min(25, data.vip));
     const templates = [
-      { type: 'wager',  target: 200 * scale, title: 'Miser au total sur les tables', reward: 80 + 35 * scale },
-      { type: 'wins',   target: 4,           title: 'Remporter 4 manches gagnantes', reward: 90 + 40 * scale },
-      { type: 'roul',   target: 4,           title: 'Jouer 4 tours de Roulette 3D',  reward: 75 + 30 * scale },
-      { type: 'bj',     target: 3,           title: 'Gagner 3 mains de Blackjack 3D',reward: 110 + 45 * scale },
-      { type: 'slots',  target: 6,           title: 'Jouer 6 tours de Machines à sous', reward: 80 + 30 * scale },
-      { type: 'modern', target: 4,           title: 'Jouer 4 manches sur Crash ou Plinko', reward: 85 + 35 * scale },
-      { type: 'boss',   target: 1,           title: 'Vaincre un Gardien en Aventure', reward: 140 + 50 * scale }
+      { type: 'wager',  target: 250 * scale, title: 'Miser au total sur les tables', reward: 70 + 30 * scale },
+      { type: 'wins',   target: 4,           title: 'Remporter 4 manches gagnantes', reward: 80 + 35 * scale },
+      { type: 'roul',   target: 5,           title: 'Jouer 5 tours de Roulette En Direct', reward: 70 + 25 * scale },
+      { type: 'bj',     target: 3,           title: 'Gagner 3 mains de Blackjack 3D',reward: 100 + 40 * scale },
+      { type: 'slots',  target: 8,           title: 'Jouer 8 tours de Slots 5×3',     reward: 75 + 25 * scale },
+      { type: 'modern', target: 5,           title: 'Jouer 5 manches sur Crash ou Plinko', reward: 80 + 30 * scale },
+      { type: 'boss',   target: 1,           title: 'Vaincre un Gardien en Aventure', reward: 120 + 45 * scale }
     ];
     while (data.quests.length < 3) {
       const used = new Set(data.quests.map(q => q.type));
@@ -332,9 +390,8 @@ export function createStore() {
     if (w >= 50000) unlockAchievement('bank_50k');
     if (w >= 250000) unlockAchievement('bank_250k');
     if (w >= 1000000) unlockAchievement('bank_1m');
-    if (data.vip >= 5) unlockAchievement('vip_5');
-    if (data.vip >= 15) unlockAchievement('vip_15');
-    if (data.vip >= 30) unlockAchievement('vip_30');
+    if (data.vip >= 8) unlockAchievement('vip_8');
+    if (data.vip >= 20) unlockAchievement('vip_20');
   }
 
   function addXp(rawXp) {
@@ -344,7 +401,7 @@ export function createStore() {
     while (data.vip < 100 && data.xp >= vipNeeded(data.vip)) {
       data.xp -= vipNeeded(data.vip);
       data.vip++;
-      const bonus = Math.round(75 * data.vip); // Prime VIP réaliste (ex. VIP 2 = +150, VIP 10 = +750)
+      const bonus = Math.round(60 * data.vip);
       data.balance += bonus;
       leveled = { vip: data.vip, title: vipTitle(data.vip), bonus };
     }
@@ -354,16 +411,16 @@ export function createStore() {
 
   function recordRound({ game, bet, win, result, meta = {} }) {
     const b = Math.round(bet || 0);
-    const w = Math.ceil(win || 0);
+    const w = Math.floor(win || 0);
     data.balance = Math.max(0, Math.round(data.balance + w));
     data.totalWagered += b;
     data.totalWon += w;
     if (w > data.bestWin) data.bestWin = w;
 
     const jpBoost = 1 + 0.2 * relicRank('jackpot');
-    data.jackpots.mini  = Math.round(data.jackpots.mini  + Math.max(1, b * 0.01 * jpBoost));
-    data.jackpots.major = Math.round(data.jackpots.major + Math.max(1, b * 0.006 * jpBoost));
-    data.jackpots.grand = Math.round(data.jackpots.grand + Math.max(2, b * 0.004 * jpBoost));
+    data.jackpots.mini  = Math.round(data.jackpots.mini  + Math.max(1, b * 0.008 * jpBoost));
+    data.jackpots.major = Math.round(data.jackpots.major + Math.max(1, b * 0.005 * jpBoost));
+    data.jackpots.grand = Math.round(data.jackpots.grand + Math.max(1, b * 0.003 * jpBoost));
 
     if (w < b && relicRank('cashback') > 0) {
       const rate = 0.015 * relicRank('cashback');
@@ -393,7 +450,8 @@ export function createStore() {
 
     if (b >= 5000) unlockAchievement('big_bet');
 
-    addXp(Math.max(3, Math.sqrt(Math.max(1, b)) * 1.8 + (w > b ? 8 : 2)));
+    // Progression XP lente & réaliste (heures de jeu requises pour monter VIP 8 / VIP 20)
+    addXp(Math.max(1, Math.round(Math.sqrt(Math.max(1, b)) * 0.85 + (w > b ? 4 : 1))));
 
     const entry = { g: game, t: Date.now(), result, bet: b, win: w, ...meta };
     data.log.unshift(entry);
@@ -408,14 +466,21 @@ export function createStore() {
     const elapsedMin = Math.min(60, Math.max(0, (now - (data.lastTick || now)) / 60000));
     if (elapsedMin >= 0.5) {
       data.lastTick = now;
+      // Revenus passifs des Reliques + dividendes de vos Biens de Luxe non gagés !
       const tribRank = relicRank('tribute');
-      if (tribRank > 0) {
-        data.tributePool = Math.round(data.tributePool + elapsedMin * 8 * tribRank);
+      let assetYield = 0;
+      for (const item of data.assets) {
+        if (!item.pawnDebt) {
+          const def = LUXURY_ASSETS.find(a => a.id === item.id);
+          if (def) assetYield += def.yieldPerMin;
+        }
+      }
+      if (tribRank > 0 || assetYield > 0) {
+        data.tributePool = Math.round(data.tributePool + elapsedMin * (tribRank * 8 + assetYield));
       }
       if (data.vault >= 200) {
-        // Intérêt réaliste : 0.05 % à 0.125 % par minute active (plafonné pour ne jamais casser le jeu)
-        const ratePerMin = 0.0004 + 0.00025 * relicRank('vaultRate');
-        const interest = Math.min(2500, Math.max(1, Math.round(data.vault * ratePerMin * Math.min(10, elapsedMin))));
+        const ratePerMin = 0.0003 + 0.0002 * relicRank('vaultRate');
+        const interest = Math.min(1800, Math.max(1, Math.round(data.vault * ratePerMin * Math.min(10, elapsedMin))));
         data.vault += interest;
       }
       save();
@@ -431,7 +496,6 @@ export function createStore() {
     if (data.chipRack === 'classic') return [1, 5, 10, 25, 100, 500];
     if (data.chipRack === 'vip') return [25, 100, 500, 1000, 5000, 25000];
     if (data.chipRack === 'imperial') return [500, 1000, 5000, 25000, 100000, 500000];
-    // Auto-adaptatif réaliste selon ton solde réel :
     const b = Math.max(25, data.balance);
     if (b < 1500) return [1, 5, 10, 25, 100, 500];
     if (b < 12000) return [5, 10, 25, 100, 500, 1000];
@@ -449,6 +513,9 @@ export function createStore() {
     relicRank,
     vipNeeded,
     vipTitle,
+    assetMarketPrice,
+    assetTrendPct,
+    assetsNetValue,
     totalWealth,
     ensureQuests,
     progressQuest,

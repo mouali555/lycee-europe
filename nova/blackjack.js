@@ -2,8 +2,8 @@
 // Table incurvée acajou & or 24K, feutre gravé, Sabot 3D, vraies piles de jetons 3D cylindriques qui tombent sur le cercle d'or,
 // et vraies cartes 3D physiques qui glissent depuis le sabot et se retournent dans l'espace 3D !
 import * as T from './three-core.js';
-import { createThreeChipMesh, decomposeStack, celebrateWin } from './chips3d.js?v=rg2';
-import { fmt } from './state.js?v=rg2';
+import { createThreeChipMesh, decomposeStack, celebrateWin } from './chips3d.js?v=rg3';
+import { SALONS, fmt } from './state.js?v=rg3';
 
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R'];
@@ -139,8 +139,12 @@ function getCardBackTexture(skin = 'noir') {
 
   const pal = skin === 'celeste'
     ? { bg1: '#0e2440', bg2: '#071324', gold: '#8ce0ff' }
+    : skin === 'emeraude'
+    ? { bg1: '#0d3625', bg2: '#061a11', gold: '#6ef0b8' }
     : skin === 'phoenix'
     ? { bg1: '#42120b', bg2: '#1f0704', gold: '#ffb25c' }
+    : skin === 'imperial'
+    ? { bg1: '#26242c', bg2: '#100f14', gold: '#fff2b2' }
     : { bg1: '#1a1712', bg2: '#0c0b09', gold: '#e8c16d' };
 
   g.fillStyle = '#f8f4ea';
@@ -199,10 +203,12 @@ function makeFeltTexture(tableSkin = 'obsidian') {
   const g = c.getContext('2d');
 
   const themes = {
-    obsidian: { c1: '#15181f', c2: '#0b0c10', line: '#e6c275' },
-    emerald:  { c1: '#0f3828', c2: '#071d14', line: '#dfbe73' },
-    nebula:   { c1: '#10233d', c2: '#081221', line: '#8bd8ff' },
-    volcano:  { c1: '#2b130d', c2: '#140806', line: '#ffb067' }
+    obsidian:        { c1: '#15181f', c2: '#0b0c10', line: '#e6c275' },
+    emerald:         { c1: '#0f3828', c2: '#071d14', line: '#dfbe73' },
+    nebula:          { c1: '#10233d', c2: '#081221', line: '#8bd8ff' },
+    volcano:         { c1: '#2b130d', c2: '#140806', line: '#ffb067' },
+    imperial_purple: { c1: '#2a1236', c2: '#120718', line: '#f3d085' },
+    marble:          { c1: '#27262d', c2: '#101014', line: '#fff0ad' }
   };
   const th = themes[tableSkin] || themes.obsidian;
 
@@ -636,13 +642,15 @@ export function createBlackjackController({ store, sfx, notify, getUnit, setBusy
     return null;
   }
 
+  function salonMax() {
+    return (SALONS.find(s => s.id === data.salon) || SALONS[0]).maxBet;
+  }
+
   function addChip(key = 'main') {
     if (round) return;
     const u = getUnit();
+    if (stagedTotal() + u > salonMax()) return notify(`Plafond du salon atteint (${fmt(salonMax())} max · monte en VIP).`);
     if (stagedTotal() + u > data.balance) return notify('Solde insuffisant pour ajouter ce jeton.');
-    if (key !== 'main' && sum(bets.main) === 0) {
-      // Si le joueur clique un Side Bet sans mise principale, on s'assure qu'il comprenne ou on autorise
-    }
     bets[key].push(u);
     sfx('chip', bets[key].length);
     sync3DChips(key);

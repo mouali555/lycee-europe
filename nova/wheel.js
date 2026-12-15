@@ -1,4 +1,4 @@
-// NOVA EMPIRE — Roue Européenne 3D Three.js : Rotation perpétuelle, Physique 360° réelle, Rebonds Déflecteurs/Alvéoles, Caméra Dynamique & Skins Bille
+// LE ROYAL GOLD — Roue Européenne 3D Classique Fixe (Zéro mouvement de caméra, rotation fluide 24/7, synchronisation Direct & 7 Billes 3D de Prestige)
 import * as T from './three-core.js';
 
 export const WHEEL_SEQ = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
@@ -12,7 +12,7 @@ function dial() {
   const circle = (r, color) => { g.fillStyle = color; g.beginPath(); g.arc(0, 0, r, 0, tau); g.fill(); };
   circle(2, '#d8b66f');
   for (let i = 0; i < 37; i++) {
-    const color = i === 0 ? '#00b884' : i % 2 ? '#e82946' : '#14141c';
+    const color = i === 0 ? '#00a876' : i % 2 ? '#d9233e' : '#14141c';
     g.save();
     g.rotate(i * step);
     for (const [a, b, k] of [[1.53, 1.98, color], [1.145, 1.51, color]]) {
@@ -57,9 +57,20 @@ function environment() {
   return t;
 }
 
+export const BALL_MATERIALS = {
+  ivory:    { c: 0xfffcf2, m: 0.10, r: 0.15 },
+  gold:     { c: 0xffcf56, m: 0.92, r: 0.11 },
+  chrome:   { c: 0xe8eef5, m: 0.96, r: 0.06 },
+  sapphire: { c: 0x2f8fff, m: 0.55, r: 0.09 },
+  ruby:     { c: 0xe81e42, m: 0.52, r: 0.10 },
+  emerald:  { c: 0x16c982, m: 0.52, r: 0.10 },
+  diamond:  { c: 0xdff8ff, m: 0.85, r: 0.04 }
+};
+
 function render3d(host, texture, canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 0.1, 80);
+  // Caméra 100 % FIXE et CLASSIQUE : ne bouge jamais, ne zoome jamais, zéro tremblement !
   camera.position.set(0, 9.7, 6.7);
   camera.lookAt(0, 0.105, 0);
   scene.environment = environment();
@@ -74,7 +85,7 @@ function render3d(host, texture, canvas) {
   const shell = metal(0x212024, 0.58, 0.28);
   const black = metal(0x0f0f12, 0.45, 0.3);
   const centerMat = metal(0x1e1c24, 0.58, 0.24);
-  const ballMat = new T.MeshStandardMaterial({ color: 0xffffff, metalness: 0.14, roughness: 0.14 });
+  const ballMat = new T.MeshStandardMaterial({ color: 0xfffcf2, metalness: 0.10, roughness: 0.15 });
 
   function add(geo, mat, parent = scene) { const o = new T.Mesh(geo, mat); parent.add(o); return o; }
   function lathe(profile, mat, parent) { return add(new T.LatheGeometry(profile.map(p => new T.Vector2(...p)), 160), mat, parent); }
@@ -99,12 +110,6 @@ function render3d(host, texture, canvas) {
   face.rotation.x = -Math.PI / 2;
   face.position.y = 0.1;
 
-  // Halo lumineux doré sous l'alvéole gagnante
-  const pocketGlowMat = new T.MeshBasicMaterial({ color: 0xffe082, side: T.DoubleSide });
-  const pocketGlow = add(new T.TorusGeometry(0.14, 0.022, 8, 28), pocketGlowMat, rotor);
-  pocketGlow.rotation.x = Math.PI / 2;
-  pocketGlow.visible = false;
-
   const bars = new T.InstancedMesh(new T.BoxGeometry(0.016, 0.095, 0.38), edge, 37);
   for (let i = 0; i < 37; i++) {
     const a = step * (i + 0.5);
@@ -112,14 +117,12 @@ function render3d(host, texture, canvas) {
   }
   rotor.add(bars);
 
-  const deflectors = [];
   for (let i = 0; i < 8; i++) {
     const a = i * tau / 8;
     const o = add(new T.OctahedronGeometry(0.078), edge);
     o.position.set(2.127 * Math.sin(a), 0.31, -2.127 * Math.cos(a));
     o.rotation.y = -a;
     o.scale.x = 1.65;
-    deflectors.push(o);
   }
 
   lathe([[1.12,0.13],[1.04,0.23],[0.94,0.26],[0.55,0.41],[0.36,0.51],[0,0.51]], centerMat, rotor);
@@ -148,59 +151,28 @@ function render3d(host, texture, canvas) {
   fillLight.position.set(3, 3, -5);
   scene.add(keyLight, fillLight, new T.HemisphereLight(0xffffff, 0x999999, 1.1));
 
-  let baseFov = 26;
+  let lastW = 0, lastH = 0;
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || (w === lastW && h === lastH)) return;
+    lastW = w; lastH = h;
     renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    baseFov = 2 * Math.atan(Math.max(2.4, 2.78 / camera.aspect) / 11.78) * 180 / Math.PI;
-    camera.fov = baseFov;
+    camera.fov = 2 * Math.atan(Math.max(2.4, 2.78 / camera.aspect) / 11.78) * 180 / Math.PI;
     camera.updateProjectionMatrix();
   }
   resize();
   new ResizeObserver(resize).observe(host);
 
   return {
-    draw(a, b, r, y, camZoom = 0, winIdx = -1, hitDeflector = -1) {
+    draw(a, b, r, y) {
       rotor.rotation.y = -a;
-      const bx = r * Math.sin(b), bz = -r * Math.cos(b);
-      ball.position.set(bx, y, bz);
-
-      // Travelling cinématique doux vers l'action pendant les rebonds
-      if (camZoom > 0.001) {
-        camera.position.set(bx * 0.22 * camZoom, 9.7 - 1.15 * camZoom, 6.7 - 0.95 * camZoom);
-        camera.lookAt(bx * 0.18 * camZoom, 0.12, bz * 0.18 * camZoom);
-      } else {
-        camera.position.set(0, 9.7, 6.7);
-        camera.lookAt(0, 0.105, 0);
-      }
-
-      // Flash subtil du losange déflecteur heurté
-      deflectors.forEach((d, idx) => {
-        const s = idx === hitDeflector ? 1.32 : 1;
-        d.scale.set(1.65 * s, s, s);
-      });
-
-      // Halo sous la case gagnante
-      if (winIdx >= 0) {
-        const wa = winIdx * step;
-        pocketGlow.visible = true;
-        pocketGlow.position.set(1.33 * Math.sin(wa), 0.165, -1.33 * Math.cos(wa));
-      } else {
-        pocketGlow.visible = false;
-      }
-
+      ball.position.set(r * Math.sin(b), y, -r * Math.cos(b));
       renderer.render(scene, camera);
     },
     setBallSkin(skin) {
-      const cfg = {
-        ivory: { c: 0xffffff, m: 0.12, r: 0.14 },
-        gold:  { c: 0xffd56b, m: 0.88, r: 0.13 },
-        comet: { c: 0x8beeff, m: 0.45, r: 0.08 },
-        ember: { c: 0xff7b29, m: 0.52, r: 0.12 }
-      }[skin] || { c: 0xffffff, m: 0.12, r: 0.14 };
+      const cfg = BALL_MATERIALS[skin] || BALL_MATERIALS.ivory;
       ballMat.color.setHex(cfg.c);
       ballMat.metalness = cfg.m;
       ballMat.roughness = cfg.r;
@@ -256,10 +228,10 @@ export function init(host, onSfx) {
   }
   host.append(canvas);
 
-  let angle = Math.random() * tau;
+  let angle = 0.4;
   let ball = -1.05;
   let rad = 2.14, h = 0.39;
-  let lockedPocketIdx = -1; // Une fois tombée, la bille tourne AVEC son alvéole comme en vrai !
+  let lockedPocketIdx = 0;
   let spin = null, prev = performance.now();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -270,56 +242,40 @@ export function init(host, onSfx) {
 
     if (spin) {
       const s = spin;
-      const t = Math.min(1, (now - s.start) / s.duration);
-      // Décélération réaliste du rotor qui CONTINUE à tourner jusqu'à sa vitesse de croisière
-      const rotorEase = 1 - Math.pow(1 - t, 2.15);
+      const t = Math.min(1, Math.max(0, (now - s.start) / s.duration));
+      const rotorEase = 1 - Math.pow(1 - t, 2.05);
       angle = s.a + s.da * rotorEase;
 
-      // Cinématique balistique de la bille : piste haute -> choc déflecteur -> rebonds dans les alvéoles -> verrouillage dans l'alvéole en mouvement
-      const ballEase = 1 - Math.pow(1 - t, 2.45);
+      const ballEase = 1 - Math.pow(1 - t, 2.38);
       let rawBall = s.b + s.db * ballEase;
 
-      let camZoom = 0;
-      let hitDef = -1;
-
-      if (t < 0.48) {
-        // Phase 1 : Piste haute rapide
-        rad = 2.14 - 0.03 * (t / 0.48);
+      if (t < 0.52) {
+        rad = 2.14 - 0.03 * (t / 0.52);
         h = 0.41;
-      } else if (t < 0.68) {
-        // Phase 2 : Choc sur l'un des 8 losanges déflecteurs dorés + chute vers la couronne
-        const u = (t - 0.48) / 0.20;
+      } else if (t < 0.72) {
+        const u = (t - 0.52) / 0.20;
         if (!s.deflectorSounded) {
           s.deflectorSounded = true;
           onSfx?.('deflector');
         }
-        if (u < 0.35) hitDef = s.deflectorIdx;
-        const kick = Math.sin(u * Math.PI) * 0.085;
-        rad = 2.11 - 0.78 * (u * u * (3 - 2 * u)) + kick;
-        h = 0.41 - 0.21 * u + Math.abs(Math.sin(u * Math.PI * 2)) * 0.09;
-        rawBall += Math.sin(u * Math.PI * 2) * 0.06 * s.jitterDir;
-        camZoom = Math.sin(u * Math.PI * 0.5) * 0.75;
+        rad = 2.11 - 0.78 * (u * u * (3 - 2 * u));
+        h = 0.41 - 0.207 * u + Math.abs(Math.sin(u * Math.PI * 2)) * 0.05;
       } else {
-        // Phase 3 : Rebonds amortis sur les séparateurs métalliques (frets) avant verrouillage dans l'alvéole n
-        const u = (t - 0.68) / 0.32;
-        const damp = Math.pow(1 - u, 2.1);
-        const bounceFreq = 3.5 * Math.PI;
-        const fretBounce = Math.sin(u * bounceFreq) * damp * 0.14 * s.jitterDir;
-        const hop = Math.abs(Math.sin(u * bounceFreq)) * damp;
+        const u = (t - 0.72) / 0.28;
+        const damp = Math.pow(1 - u, 2.2);
+        const hop = Math.abs(Math.sin(u * 3 * Math.PI)) * damp;
 
-        const bounceStep = Math.floor(u * 3.4);
-        if (bounceStep > s.lastBounce && bounceStep <= 3) {
+        const bounceStep = Math.floor(u * 3.1);
+        if (bounceStep > s.lastBounce && bounceStep <= 2) {
           s.lastBounce = bounceStep;
-          onSfx?.('pocket', 1 - bounceStep * 0.23);
+          onSfx?.('pocket', 0.85 - bounceStep * 0.25);
         }
 
         const pocketNow = angle + s.idx * step;
-        // Interpolation progressive vers l'alvéole réelle en rotation + rebond angulaire sur les cloisons
         const lockBlend = u * u * (3 - 2 * u);
-        rawBall = rawBall * (1 - lockBlend) + pocketNow * lockBlend + fretBounce;
-        rad = 1.33 + hop * 0.11;
-        h = 0.203 + hop * 0.115;
-        camZoom = 0.75 * Math.sin((1 - u * 0.45) * Math.PI * 0.5);
+        rawBall = rawBall * (1 - lockBlend) + pocketNow * lockBlend;
+        rad = 1.33 + hop * 0.065;
+        h = 0.203 + hop * 0.07;
       }
 
       ball = rawBall;
@@ -332,49 +288,40 @@ export function init(host, onSfx) {
         h = 0.203;
         const done = s.resolve;
         spin = null;
-        view.draw(angle, ball, rad, h, 0, lockedPocketIdx, -1);
+        view.draw(angle, ball, rad, h);
         done();
         prev = now;
         return;
       }
-      view.draw(angle, ball, rad, h, reduced ? 0 : camZoom, t > 0.92 ? s.idx : -1, hitDef);
+      view.draw(angle, ball, rad, h);
     } else {
-      // Rotation perpétuelle de vrai casino (jamais figée après un tour !)
-      if (!reduced) {
-        angle = (angle + 0.00024 * dt) % tau;
-        if (lockedPocketIdx >= 0) {
-          ball = angle + lockedPocketIdx * step;
-          rad = 1.33;
-          h = 0.203;
-        }
+      // Rotation classique continue 24h/24 à vitesse constante, bille posée dans sa case !
+      angle = (angle + 0.00032 * dt) % tau;
+      if (lockedPocketIdx >= 0) {
+        ball = angle + lockedPocketIdx * step;
+        rad = 1.33;
+        h = 0.203;
       }
-      if (now - prev >= 28 || !reduced) {
-        view.draw(angle, ball, rad, h, 0, lockedPocketIdx, -1);
-      }
+      view.draw(angle, ball, rad, h);
     }
     prev = now;
   }
 
   requestAnimationFrame(frame);
   new ResizeObserver(() => {
-    if (host.clientWidth) view.draw(angle, ball, rad, h, 0, lockedPocketIdx, -1);
+    if (host.clientWidth) view.draw(angle, ball, rad, h);
   }).observe(host);
 
-  const runSpin = n => new Promise(resolve => {
+  // Permet un tirage synchronisé en direct (avec durée exacte et rattrapage si on rejoint en cours de tour !)
+  const runSpin = (n, durationMs = 6800, alreadyElapsedMs = 0, deterministicAngle = null) => new Promise(resolve => {
     const idx = Math.max(0, WHEEL_SEQ.indexOf(n));
     lockedPocketIdx = -1;
-    // Angle final du rotor 100 % libre sur 360° (plus JAMAIS bloqué à Math.PI / 6h !)
-    const extraAngle = (0.15 + Math.random() * 0.85) * tau;
-    const da = (2 + Math.floor(Math.random() * 2)) * tau + extraAngle;
+    const extra = deterministicAngle !== null ? deterministicAngle : (0.2 + Math.random() * 0.75) * tau;
+    const da = 2 * tau + extra;
     const finalRotor = angle + da;
     const finalPocket = finalRotor + idx * step;
-    // La bille tourne en sens inverse de 5 à 7 tours complets jusqu'à l'angle réel de l'alvéole
-    const turns = 5 + Math.floor(Math.random() * 2);
     const delta = ((ball - finalPocket) % tau + tau) % tau;
-    const db = -turns * tau - delta;
-    // Losange déflecteur le plus proche au moment de la descente (t ≈ 0.5)
-    const midBall = ball + db * (1 - Math.pow(0.5, 2.45));
-    const deflectorIdx = ((Math.round(midBall / (tau / 8)) % 8) + 8) % 8;
+    const db = -5 * tau - delta;
 
     spin = {
       a: angle,
@@ -382,17 +329,21 @@ export function init(host, onSfx) {
       da,
       db,
       idx,
-      deflectorIdx,
-      jitterDir: Math.random() < 0.5 ? 1 : -1,
-      deflectorSounded: false,
-      lastBounce: 0,
-      start: performance.now(),
-      duration: reduced ? 360 : 4950,
+      deflectorSounded: alreadyElapsedMs > durationMs * 0.55,
+      lastBounce: alreadyElapsedMs > durationMs * 0.75 ? 2 : 0,
+      start: performance.now() - Math.max(0, alreadyElapsedMs),
+      duration: reduced ? 400 : Math.max(800, durationMs),
       resolve
     };
   });
 
   runSpin.setBallSkin = s => view.setBallSkin(s);
   runSpin.setLightning = on => view.setLightning(on);
+  runSpin.snapToNumber = n => {
+    lockedPocketIdx = Math.max(0, WHEEL_SEQ.indexOf(n));
+    ball = angle + lockedPocketIdx * step;
+    rad = 1.33; h = 0.203;
+    view.draw(angle, ball, rad, h);
+  };
   return runSpin;
 }

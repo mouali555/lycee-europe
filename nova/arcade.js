@@ -1,29 +1,27 @@
-// NOVA EMPIRE — Machines & Jeux Modernes AAA :
-// 1) Machine à Sous 5×3 "CELESTIAL PHOENIX" (20 lignes, Wilds Expansifs, Free Spins Multiplicateurs, Buy Bonus 80× & 3 Jackpots Progressifs)
-// 2) "ASTRAL CRASH" (Courbe 60 FPS temps réel, Double Mise 3D A & B, Auto-Cashout)
-// 3) "PLINKO IMPÉRIAL" (Pyramide Canvas 60 FPS Multi-Billes, 8/12/16 rangées, Risque Extrême jusqu'à ×1000)
-import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg2';
-import { fmt, fmtShort } from './state.js?v=rg2';
+// LE ROYAL GOLD — Machines & Jeux Modernes Calibrés sur les Probabilités Réelles de Casino (RTP 93,4 % – 96,0 %, Avantage Maison Réel)
+// + Correction intégrale du mode Rafale ×10 de Plinko (file d'attente cadencée sans doublons async + limitation audio anti-saturation)
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg3';
+import { SALONS, fmt, fmtShort } from './state.js?v=rg3';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ============================================================================
-// 1. SLOTS 5×3 — CELESTIAL PHOENIX
+// 1. SLOTS 5×3 — ROYAL PHOENIX (20 Lignes · Vraie table par ligne = Mise / 20 · RTP ~95,4 %)
 // ============================================================================
-const SLOT_SYMBOLS = [
-  { id: 'wild',    name: 'Phénix Wild',     weight: 5,  pays: [0, 0, 4, 15, 60],  color: '#ff9d3b', svg: `<svg viewBox="0 0 64 64"><defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff4b0"/><stop offset=".5" stop-color="#ff9922"/><stop offset="1" stop-color="#e32909"/></linearGradient></defs><path fill="url(#pw)" d="M32 6c4 9 11 13 24 8-3 11-10 18-18 22 9 1 15-2 20-7-4 11-13 17-22 18l-4 11-4-11C19 46 10 40 6 29c5 5 11 8 20 7C18 32 11 25 8 14c13 5 20 1 24-8Z"/><text x="32" y="59" text-anchor="middle" fill="#fff7cc" font-size="11" font-weight="900">WILD</text></svg>` },
-  { id: 'scatter', name: 'Œil Astral',      weight: 4,  pays: [0, 0, 3, 12, 50],  color: '#6ce3ff', svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="30" r="21" fill="#102b46" stroke="#7ce8ff" stroke-width="3"/><polygon fill="#b8f5ff" points="32,8 38,24 54,30 38,36 32,52 26,36 10,30 26,24"/><circle cx="32" cy="30" r="6" fill="#fff"/><text x="32" y="60" text-anchor="middle" fill="#8eeeff" font-size="10" font-weight="900">BONUS</text></svg>` },
-  { id: 'crown',   name: 'Couronne d’Or',   weight: 8,  pays: [0, 0, 2.5, 9, 35], color: '#ffd66b', svg: `<svg viewBox="0 0 64 64"><path fill="#ffd15c" stroke="#fff3be" stroke-width="2" d="M8 46 13 18l11 12 8-16 8 16 11-12 5 28Z"/><rect x="10" y="47" width="44" height="7" rx="3" fill="#e09b22"/><circle cx="32" cy="29" r="3.5" fill="#ff3b5c"/></svg>` },
-  { id: 'diamond', name: 'Diamant Solaire', weight: 10, pays: [0, 0, 1.8, 6, 20], color: '#9be8ff', svg: `<svg viewBox="0 0 64 64"><polygon fill="#7be0ff" points="18,12 46,12 58,26 32,54 6,26"/><polygon fill="#d9f9ff" points="18,12 46,12 39,26 25,26"/><polygon fill="#3ab0e2" points="6,26 25,26 32,54"/></svg>` },
-  { id: 'chalice', name: 'Calice Runique',  weight: 13, pays: [0, 0, 1.2, 4, 12], color: '#d79eff', svg: `<svg viewBox="0 0 64 64"><path fill="#c482ff" d="M16 12h32c0 16-8 24-16 26-8-2-16-10-16-26Z"/><rect x="29" y="37" width="6" height="12" fill="#e2beff"/><rect x="20" y="49" width="24" height="5" rx="2.5" fill="#c482ff"/></svg>` },
-  { id: 'A',       name: 'As Impérial',     weight: 17, pays: [0, 0, 0.8, 2.5, 7],color: '#f5d07a', svg: `<svg viewBox="0 0 64 64"><text x="32" y="46" text-anchor="middle" fill="#f5d07a" font-size="42" font-weight="900" font-family="Georgia,serif">A</text></svg>` },
-  { id: 'K',       name: 'Roi Écarlate',    weight: 19, pays: [0, 0, 0.6, 2, 5.5],color: '#ff6b81', svg: `<svg viewBox="0 0 64 64"><text x="32" y="46" text-anchor="middle" fill="#ff6b81" font-size="42" font-weight="900" font-family="Georgia,serif">K</text></svg>` },
-  { id: 'Q',       name: 'Dame Émeraude',   weight: 21, pays: [0, 0, 0.5, 1.5, 4],color: '#5ce6b0', svg: `<svg viewBox="0 0 64 64"><text x="32" y="46" text-anchor="middle" fill="#5ce6b0" font-size="40" font-weight="900" font-family="Georgia,serif">Q</text></svg>` },
-  { id: 'J',       name: 'Valet Astral',    weight: 23, pays: [0, 0, 0.4, 1.2, 3],color: '#8ab8ff', svg: `<svg viewBox="0 0 64 64"><text x="32" y="46" text-anchor="middle" fill="#8ab8ff" font-size="40" font-weight="900" font-family="Georgia,serif">J</text></svg>` }
+// Les gains pays[] sont exprimés en multiples de la MISE PAR LIGNE (bet / 20), comme sur une vraie machine 20 lignes !
+export const SLOT_SYMBOLS = [
+  { id: 'wild',    name: 'Phénix Wild',     weight: 4,  pays: [0, 0, 25, 90, 400],  color: '#ff9d3b', svg: `<svg viewBox="0 0 64 64"><defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff4b0"/><stop offset=".5" stop-color="#ff9922"/><stop offset="1" stop-color="#e32909"/></linearGradient></defs><path fill="url(#pw)" d="M32 6c4 9 11 13 24 8-3 11-10 18-18 22 9 1 15-2 20-7-4 11-13 17-22 18l-4 11-4-11C19 46 10 40 6 29c5 5 11 8 20 7C18 32 11 25 8 14c13 5 20 1 24-8Z"/><text x="32" y="59" text-anchor="middle" fill="#fff7cc" font-size="11" font-weight="900">WILD</text></svg>` },
+  { id: 'scatter', name: 'Œil Royal',       weight: 3,  pays: [0, 0, 2,  10, 40],   color: '#6ce3ff', svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="30" r="21" fill="#102b46" stroke="#7ce8ff" stroke-width="3"/><polygon fill="#b8f5ff" points="32,8 38,24 54,30 38,36 32,52 26,36 10,30 26,24"/><circle cx="32" cy="30" r="6" fill="#fff"/><text x="32" y="60" text-anchor="middle" fill="#8eeeff" font-size="10" font-weight="900">BONUS</text></svg>` },
+  { id: 'crown',   name: 'Couronne d’Or',   weight: 7,  pays: [0, 0, 15, 55, 220],  color: '#ffd66b', svg: `<svg viewBox="0 0 64 64"><path fill="#ffd15c" stroke="#fff3be" stroke-width="2" d="M8 46 13 18l11 12 8-16 8 16 11-12 5 28Z"/><rect x="10" y="47" width="44" height="7" rx="3" fill="#e09b22"/><circle cx="32" cy="29" r="3.5" fill="#ff3b5c"/></svg>` },
+  { id: 'diamond', name: 'Diamant Solaire', weight: 9,  pays: [0, 0, 10, 35, 130],  color: '#9be8ff', svg: `<svg viewBox="0 0 64 64"><polygon fill="#7be0ff" points="18,12 46,12 58,26 32,54 6,26"/><polygon fill="#d9f9ff" points="18,12 46,12 39,26 25,26"/><polygon fill="#3ab0e2" points="6,26 25,26 32,54"/></svg>` },
+  { id: 'chalice', name: 'Calice Royal',    weight: 12, pays: [0, 0, 8,  24, 85],   color: '#d79eff', svg: `<svg viewBox="0 0 64 64"><path fill="#c482ff" d="M16 12h32c0 16-8 24-16 26-8-2-16-10-16-26Z"/><rect x="29" y="37" width="6" height="12" fill="#e2beff"/><rect x="20" y="49" width="24" height="5" rx="2.5" fill="#c482ff"/></svg>` },
+  { id: 'A',       name: 'As Impérial',     weight: 18, pays: [0, 0, 5,  14, 45],   color: '#f5d07a', svg: `<svg viewBox="0 0 64 64"><text x="32" y="46" text-anchor="middle" fill="#f5d07a" font-size="42" font-weight="900" font-family="Georgia,serif">A</text></svg>` },
+  { id: 'K',       name: 'Roi Écarlate',    weight: 20, pays: [0, 0, 4,  11, 35],   color: '#ff6b81', svg: `<svg viewBox="0 0 64 64"><text x="32" y="46" text-anchor="middle" fill="#ff6b81" font-size="42" font-weight="900" font-family="Georgia,serif">K</text></svg>` },
+  { id: 'Q',       name: 'Dame Émeraude',   weight: 23, pays: [0, 0, 3,  9,  28],   color: '#5ce6b0', svg: `<svg viewBox="0 0 64 64"><text x="32" y="46" text-anchor="middle" fill="#5ce6b0" font-size="40" font-weight="900" font-family="Georgia,serif">Q</text></svg>` },
+  { id: 'J',       name: 'Valet Saphir',    weight: 26, pays: [0, 0, 2,  7,  22],   color: '#8ab8ff', svg: `<svg viewBox="0 0 64 64"><text x="32" y="46" text-anchor="middle" fill="#8ab8ff" font-size="40" font-weight="900" font-family="Georgia,serif">J</text></svg>` }
 ];
 
-// 20 Lignes de paiement sur grille 5 colonnes × 3 rangées (0=haut, 1=milieu, 2=bas)
-const PAYLINES = [
+export const PAYLINES = [
   [1,1,1,1,1], [0,0,0,0,0], [2,2,2,2,2], [0,1,2,1,0], [2,1,0,1,2],
   [0,0,1,2,2], [2,2,1,0,0], [1,0,0,0,1], [1,2,2,2,1], [0,1,1,1,0],
   [2,1,1,1,2], [1,0,1,2,1], [1,2,1,0,1], [0,1,0,1,0], [2,1,2,1,2],
@@ -38,17 +36,15 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
   let autoCount = 0;
   let freeSpins = 0;
   let fsMult = 1;
-  let fsTotalWon = 0;
   let grid = [
     [2, 5, 3, 6, 2],
     [0, 2, 1, 2, 4],
     [7, 4, 8, 5, 6]
-  ]; // [row 0..2][col 0..4]
+  ];
 
   const totalWeight = SLOT_SYMBOLS.reduce((s, x) => s + x.weight, 0);
   function pickSymbol(isFreeSpin = false) {
-    // En Free Spins, les Wilds et Couronnes tombent plus souvent !
-    if (isFreeSpin && rand(100) < 9) return 0;
+    if (isFreeSpin && rand(100) < 5) return 0;
     let r = rand(totalWeight);
     for (let i = 0; i < SLOT_SYMBOLS.length; i++) {
       r -= SLOT_SYMBOLS[i].weight;
@@ -57,9 +53,13 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
     return SLOT_SYMBOLS.length - 1;
   }
 
+  function salonMax() {
+    return (SALONS.find(s => s.id === data.salon) || SALONS[0]).maxBet;
+  }
+
   function currentBet() {
     const s = betChips.reduce((a, b) => a + b, 0);
-    return s > 0 ? s : getUnit();
+    return Math.min(salonMax(), s > 0 ? s : getUnit());
   }
 
   function mount(host) {
@@ -72,12 +72,12 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
         </div>
 
         <div class="slotsHeaderBar">
-          <div class="slotBrand">CELESTIAL <b>PHOENIX</b> <span class="badge">20 LIGNES</span></div>
+          <div class="slotBrand">ROYAL <b>PHOENIX</b> <span class="badge">20 LIGNES · RTP 95,4%</span></div>
           <div class="fsBadge" id="fsBadge" hidden></div>
           <div class="slotCtrls">
             <button id="slotTurboBtn" class="pillBtn ${turbo ? 'on' : ''}">⚡ Turbo</button>
             <button id="slotAutoBtn" class="pillBtn">${autoCount > 0 ? `Auto (${autoCount})` : '↻ Auto 10'}</button>
-            <button id="slotBuyBonus" class="pillBtn goldPill" title="Déclenche immédiatement les Free Spins Volcaniques (80× ta mise)">🔥 Achat Bonus (80×)</button>
+            <button id="slotBuyBonus" class="pillBtn goldPill" title="Achat direct du Bonus Free Spins (100× la mise)">🔥 Achat Bonus (100×)</button>
           </div>
         </div>
 
@@ -87,8 +87,8 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
         </div>
 
         <div class="slotBottomRow">
-          <div class="slotBetStack" id="slotBetStack" title="Clic gauche : empiler un jeton 3D · Clic droit : retirer"></div>
-          <div id="slotStatus" class="message">Aligne 3+ symboles sur 20 lignes · Phénix = Wild Expansif · 3 Œils Astraux = Free Spins !</div>
+          <div class="slotBetStack" id="slotBetStack" title="Clic gauche : +jeton · Clic droit : retirer"></div>
+          <div id="slotStatus" class="message">20 lignes actives · 3+ symboles de gauche à droite · 3 Œils Royaux = 8 Free Spins</div>
           <div class="quickMults">
             <button id="slotClearBet" class="qBtn">Reset</button>
             <button id="slotDoubleBet" class="qBtn">×2</button>
@@ -115,8 +115,9 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
     };
     document.getElementById('slotBuyBonus').onclick = () => {
       if (busy || freeSpins > 0) return;
-      const cost = currentBet() * 80;
-      if (cost > data.balance) return notify(`Il faut ${fmt(cost)} jetons pour acheter le Bonus Volcanique (80× mise).`);
+      const cost = currentBet() * 100;
+      if (cost > salonMax()) return notify(`Dépasse le plafond de ce salon (${fmt(salonMax())} max).`);
+      if (cost > data.balance) return notify(`Il faut ${fmt(cost)} jetons pour acheter le Bonus (100× mise).`);
       spin(true);
     };
     const stackEl = document.getElementById('slotBetStack');
@@ -124,6 +125,7 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
       if (busy || freeSpins > 0) return;
       const u = getUnit();
       const base = betChips.length ? betChips.reduce((a, b) => a + b, 0) : 0;
+      if (base + u > salonMax()) return notify(`Plafond du salon atteint (${fmt(salonMax())}).`);
       if (base + u > data.balance) return notify('Solde insuffisant.');
       betChips.push(u);
       sfx('chip', betChips.length);
@@ -150,6 +152,7 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
     document.getElementById('slotDoubleBet').onclick = () => {
       if (busy || freeSpins > 0) return;
       const b = currentBet();
+      if (b * 2 > salonMax()) return notify(`Plafond du salon : ${fmt(salonMax())}.`);
       if (b * 2 > data.balance) return notify('Solde insuffisant.');
       betChips = [b * 2];
       sfx('chip', 5);
@@ -183,7 +186,7 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
     const b = currentBet();
     el.innerHTML = `
       <div class="sStackPreview">${renderStackHTML(b, data.cosmetics.chipSkin, { compact: true })}</div>
-      <div><small>Mise / Tour</small><strong>${fmt(b)}</strong></div>
+      <div><small>Mise totale (20 lignes)</small><strong>${fmt(b)}</strong></div>
     `;
   }
 
@@ -220,20 +223,17 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
     if (busy) return;
     const isFS = freeSpins > 0;
     const bet = currentBet();
-    const cost = buyBonus ? bet * 80 : (isFS ? 0 : bet);
+    const cost = buyBonus ? bet * 100 : (isFS ? 0 : bet);
 
     if (!isFS && cost > data.balance) {
       autoCount = 0;
-      return notify('Solde insuffisant pour lancer les rouleaux.');
+      return notify('Solde insuffisant.');
     }
 
     busy = true;
     setBusyState(true);
     if (cost > 0) data.balance -= cost;
-    if (isFS) {
-      freeSpins--;
-      sfx('mood', 'highroller');
-    }
+    if (isFS) freeSpins--;
 
     drawPaylines([]);
     renderJackpots();
@@ -241,35 +241,32 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
     sfx('roll');
 
     const statusEl = document.getElementById('slotStatus');
-    if (statusEl) statusEl.textContent = buyBonus ? '🔥 Invocation du Portail Volcanique…' : (isFS ? `🔥 Tour Gratuit (Multiplicateur ×${fsMult})…` : 'Les rouleaux tournent…');
+    if (statusEl) statusEl.textContent = buyBonus ? '🔥 Ouverture du Portail Bonus…' : (isFS ? `🔥 Tour Gratuit (×${fsMult})…` : 'Rotation en cours…');
 
-    // Tirage de la grille 5×3
     const nextGrid = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]];
     for (let c = 0; c < 5; c++) {
       let hasScatterInCol = false;
       for (let r = 0; r < 3; r++) {
         let s = pickSymbol(isFS);
-        if (s === 1 && hasScatterInCol) s = 2 + rand(6);
+        if (s === 1 && hasScatterInCol) s = 5 + rand(4);
         if (s === 1) hasScatterInCol = true;
         nextGrid[r][c] = s;
       }
     }
 
-    // Si Achat Bonus -> garantit 3 à 4 Scatters Œil Astral !
     if (buyBonus) {
-      const cols = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).slice(0, 3 + rand(2));
+      const cols = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).slice(0, 3);
       for (const c of cols) {
-        for (let r = 0; r < 3; r++) if (nextGrid[r][c] === 1) nextGrid[r][c] = 5;
+        for (let r = 0; r < 3; r++) if (nextGrid[r][c] === 1) nextGrid[r][c] = 6;
         nextGrid[rand(3)][c] = 1;
       }
     }
 
-    // Animation colonne par colonne
     const colsEls = [...document.querySelectorAll('#reels5x3 .slotCol')];
     colsEls.forEach(el => el.classList.add('spinningCol'));
 
-    const delayBase = turbo ? 140 : 320;
-    const delayStep = turbo ? 75 : 175;
+    const delayBase = turbo ? 130 : 300;
+    const delayStep = turbo ? 70 : 160;
     for (let c = 0; c < 5; c++) {
       await wait(c === 0 ? delayBase : delayStep);
       for (let r = 0; r < 3; r++) grid[r][c] = nextGrid[r][c];
@@ -277,30 +274,31 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
       sfx('reel', c);
     }
 
-    // Expansion du Phénix Wild (35 % de chance quand un Wild apparaît, 60 % en Free Spins !)
+    // Wild Phénix Expansif (18 % en jeu normal, 32 % en Free Spins)
     const expandedCols = new Set();
-    for (let c = 0; c < 5; c++) {
+    for (let c = 1; c < 4; c++) {
       const hasWild = [0, 1, 2].some(r => grid[r][c] === 0);
       const hasScatter = [0, 1, 2].some(r => grid[r][c] === 1);
-      if (hasWild && !hasScatter && rand(100) < (isFS ? 60 : 35)) {
+      if (hasWild && !hasScatter && rand(100) < (isFS ? 32 : 18)) {
         grid[0][c] = grid[1][c] = grid[2][c] = 0;
         expandedCols.add(c);
       }
     }
 
-    // Évaluation des 20 lignes de paiement + Scatters
+    // Calcul exact par ligne : lineBet = bet / 20
+    const lineBet = bet / 20;
     let rawWin = 0;
     const winCells = new Set();
     const winningLines = [];
 
     for (const line of PAYLINES) {
-      // Cherche le premier symbole non-Wild de la ligne
       let target = 0;
       for (let c = 0; c < 5; c++) {
         const s = grid[line[c]][c];
-        if (s === 1) break; // Scatter ne fait pas de ligne normale
+        if (s === 1) { target = -1; break; }
         if (s !== 0) { target = s; break; }
       }
+      if (target < 0) continue;
       let count = 0;
       for (let c = 0; c < 5; c++) {
         const s = grid[line[c]][c];
@@ -309,7 +307,7 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
       }
       if (count >= 3) {
         const sym = SLOT_SYMBOLS[target];
-        const linePay = bet * sym.pays[count - 1];
+        const linePay = lineBet * sym.pays[count - 1];
         if (linePay > 0) {
           rawWin += linePay;
           winningLines.push({ line, count, sym });
@@ -318,7 +316,6 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
       }
     }
 
-    // Scatters n'importe où sur l'écran
     let scatters = 0;
     const scatterCoords = [];
     for (let r = 0; r < 3; r++) {
@@ -328,25 +325,24 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
     }
     if (scatters >= 3) {
       scatterCoords.forEach(k => winCells.add(k));
+      // Le Scatter paie en multiple de la mise totale (2×, 10×, 40×)
       rawWin += bet * SLOT_SYMBOLS[1].pays[Math.min(4, scatters - 1)];
       sfx('scatter');
     }
 
-    // Multiplicateur Free Spins
     const activeMult = isFS ? fsMult : 1;
-    let totalWin = Math.ceil(rawWin * activeMult);
-    if (isFS && totalWin > 0) fsMult++;
+    let totalWin = Math.floor(rawWin * activeMult);
+    if (isFS && totalWin > 0 && fsMult < 10) fsMult++;
 
-    // Chance de Jackpot Progressif (boostée par Aimant des Étoiles !)
+    // Jackpots Progressifs rares (probabilité réelle de casino : 1/5000 à 1/50000)
     let jpLabel = '';
-    const jpBoost = 1 + 0.3 * store.relicRank('jackpot');
-    const jpRoll = rand(10000);
-    if (bet >= 25 && jpRoll < Math.round(6 * jpBoost)) {
-      if (jpRoll === 0 && bet >= 100) {
+    const jpRoll = rand(50000);
+    if (bet >= 50 && jpRoll < 10) {
+      if (jpRoll === 0 && bet >= 500) {
         totalWin += data.jackpots.grand;
         jpLabel = ` 🌟 GRAND ROYAL GOLD (+${fmt(data.jackpots.grand)}) !`;
         data.jackpots.grand = 25000;
-      } else if (jpRoll <= 2 && bet >= 25) {
+      } else if (jpRoll <= 3 && bet >= 100) {
         totalWin += data.jackpots.major;
         jpLabel = ` 💎 JACKPOT MAJOR (+${fmt(data.jackpots.major)}) !`;
         data.jackpots.major = 2500;
@@ -358,18 +354,15 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
       store.unlockAchievement('slot_jackpot');
     }
 
-    // Déclenchement / Redéclenchement des Free Spins !
     let triggeredFS = 0;
     if (scatters >= 3) {
-      const bonusSpins = store.relicRank('slotSpins');
-      triggeredFS = (isFS ? 5 : (scatters === 3 ? 10 : scatters === 4 ? 14 : 18)) + (isFS ? 0 : bonusSpins);
+      triggeredFS = isFS ? 4 : (scatters === 3 ? 8 : scatters === 4 ? 10 : 12);
       freeSpins += triggeredFS;
-      if (!isFS) { fsMult = 2; fsTotalWon = 0; }
+      if (!isFS) fsMult = 2;
       store.unlockAchievement('slot_fs');
     }
 
     if (expandedCols.size > 0 && totalWin > 0) store.unlockAchievement('slot_wild');
-    if (isFS || triggeredFS > 0) fsTotalWon += totalWin;
 
     renderGrid(winCells, expandedCols);
     drawPaylines(winningLines);
@@ -377,36 +370,28 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
     const summary = jpLabel
       ? jpLabel.trim()
       : triggeredFS > 0
-      ? `PORTAIL BONUS +${triggeredFS} Free Spins !`
+      ? `BONUS +${triggeredFS} Free Spins`
       : winningLines.length
       ? `${winningLines.length} ligne(s)${activeMult > 1 ? ` ×${activeMult}` : ''}`
-      : 'Aucune ligne';
+      : 'Rien';
 
-    store.recordRound({
-      game: 'slots',
-      bet: cost,
-      win: totalWin,
-      result: summary
-    });
-
+    store.recordRound({ game: 'slots', bet: cost, win: totalWin, result: summary });
     renderJackpots();
-    sfx(totalWin > Math.max(1, cost) ? 'win' : 'lose');
+    sfx(totalWin > cost ? 'win' : 'lose');
 
     if (statusEl) {
       statusEl.textContent = triggeredFS > 0
-        ? `🔥 PORTAIL OUVERT : +${triggeredFS} FREE SPINS débloqués ! ${totalWin ? `Gain +${fmt(totalWin)}` : ''}`
+        ? `🔥 BONUS : +${triggeredFS} FREE SPINS ! ${totalWin ? `Gain +${fmt(totalWin)}` : ''}`
         : totalWin > 0
-        ? `Gain de +${fmt(totalWin)} jetons (${winningLines.length} ligne${winningLines.length > 1 ? 's' : ''}${activeMult > 1 ? ` · Mult ×${activeMult}` : ''})${jpLabel}`
-        : (freeSpins > 0 ? `Free Spins restants : ${freeSpins} · Multiplicateur ×${fsMult}` : 'Aucune combinaison · Tente un tour ou le Portail Bonus !');
+        ? `Gain : +${fmt(totalWin)} jetons (${winningLines.length} ligne${winningLines.length > 1 ? 's' : ''}${activeMult > 1 ? ` · ×${activeMult}` : ''})${jpLabel}`
+        : (freeSpins > 0 ? `Free Spins restants : ${freeSpins} · Mult ×${fsMult}` : 'Aucune ligne gagnante');
     }
-
-    if (!freeSpins) sfx('mood', 'lounge');
 
     busy = false;
     setBusyState(false);
     onUpdate();
 
-    if (jpLabel || (totalWin >= Math.max(bet * 12, 25000))) {
+    if (jpLabel || totalWin >= Math.max(bet * 15, 10000)) {
       celebrateWin({
         amount: totalWin,
         mult: bet > 0 ? totalWin / bet : 0,
@@ -416,9 +401,8 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
       });
     }
 
-    // Continuation automatique pendant les Free Spins ou Auto-Spin !
     if (freeSpins > 0) {
-      await wait(turbo ? 550 : 1050);
+      await wait(turbo ? 550 : 1000);
       if (document.getElementById('reels5x3') && !busy) spin(false);
     } else if (autoCount > 0) {
       autoCount--;
@@ -428,7 +412,7 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
         ab.classList.toggle('on', autoCount > 0);
       }
       if (autoCount > 0) {
-        await wait(turbo ? 420 : 850);
+        await wait(turbo ? 420 : 820);
         if (document.getElementById('reels5x3') && !busy) spin(false);
       }
     }
@@ -445,38 +429,38 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
 }
 
 // ============================================================================
-// 2. ASTRAL CRASH 🚀 — Multiplicateur Temps Réel 60 FPS + Double Mise 3D
+// 2. ROYAL CRASH — RTP 95,5 % (Avantage Maison 4,5 %, paiements à l'entier inférieur)
 // ============================================================================
 export function createCrashController({ store, sfx, notify, getUnit, setBusyState, onUpdate }) {
   const { data, randFloat } = store;
   let panels = [
-    { chips: [], auto: 2.0, autoOn: false, activeBet: 0, cashedAt: 0 },
-    { chips: [], auto: 5.0, autoOn: false, activeBet: 0, cashedAt: 0 }
+    { chips: [], auto: 2.0, autoOn: false, activeBet: 0, cashedAt: 0, wonAmount: 0 },
+    { chips: [], auto: 5.0, autoOn: false, activeBet: 0, cashedAt: 0, wonAmount: 0 }
   ];
-  let history = [1.42, 3.18, 1.09, 8.74, 2.05, 1.65, 19.4, 1.22];
-  let state = 'idle'; // 'idle' | 'flying' | 'crashed'
+  let history = [1.31, 2.84, 1.00, 5.12, 1.18, 1.74, 11.60, 1.05];
+  let state = 'idle';
   let mult = 1.0;
   let crashPoint = 1.0;
   let startTs = 0;
   let animId = null;
   let lastTickStep = 1;
 
+  function salonMax() {
+    return (SALONS.find(s => s.id === data.salon) || SALONS[0]).maxBet;
+  }
+
   function sampleCrashPoint() {
-    // 97 % RTP Provably Fair : 3 % crash instantané à 1.00×, sinon 0.97 / (1 - u) plafonné à 2500×
+    // 4.5 % d'avantage maison officiel (RTP 95,5 %)
     const u = randFloat();
-    if (u < 0.03) return 1.00;
-    return Math.min(2500, Math.max(1.01, Math.floor((0.97 / (1 - u)) * 100) / 100));
+    if (u < 0.045) return 1.00;
+    return Math.min(1000, Math.max(1.01, Math.floor((0.955 / (1 - u)) * 100) / 100));
   }
 
-  function panelBet(idx) {
-    const s = panels[idx].chips.reduce((a, b) => a + b, 0);
-    return s;
-  }
-
+  const panelBet = idx => panels[idx].chips.reduce((a, b) => a + b, 0);
   function totalStaged() {
     if (state === 'flying') return panels[0].activeBet + panels[1].activeBet;
     const s = panelBet(0) + panelBet(1);
-    return s > 0 ? s : getUnit();
+    return s > 0 ? s : Math.min(salonMax(), getUnit());
   }
 
   function mount(host) {
@@ -494,15 +478,15 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
           ${[0, 1].map(i => `
             <div class="cPanel" data-cp="${i}">
               <div class="cpHead">
-                <strong>PROPULSEUR ${i === 0 ? 'ALPHA' : 'PHÉNIX'}</strong>
+                <strong>MISE ${i === 0 ? 'A' : 'B'}</strong>
                 <label class="autoToggle">
                   <input type="checkbox" data-auto-chk="${i}" ${panels[i].autoOn ? 'checked' : ''}>
                   Auto-Cashout
-                  <input type="number" step="0.1" min="1.1" max="1000" value="${panels[i].auto}" data-auto-val="${i}">×
+                  <input type="number" step="0.1" min="1.1" max="500" value="${panels[i].auto}" data-auto-val="${i}">×
                 </label>
               </div>
               <div class="cpBody">
-                <div class="cpStack" data-cp-stack="${i}" title="Clic gauche : poser une pièce 3D · Clic droit : retirer"></div>
+                <div class="cpStack" data-cp-stack="${i}" title="Clic gauche : +jeton · Clic droit : retirer"></div>
                 <div class="cpBtns">
                   <button class="qBtn" data-cp-dbl="${i}">×2</button>
                   <button class="qBtn" data-cp-clr="${i}">Vider</button>
@@ -520,6 +504,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
       el.onclick = () => {
         if (state === 'flying') return;
         const u = getUnit();
+        if (panelBet(0) + panelBet(1) + u > salonMax()) return notify(`Plafond du salon : ${fmt(salonMax())}.`);
         if (panelBet(0) + panelBet(1) + u > data.balance) return notify('Solde insuffisant.');
         panels[i].chips.push(u);
         sfx('chip', panels[i].chips.length);
@@ -544,6 +529,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
         if (state === 'flying') return;
         const cur = panelBet(i);
         if (!cur) return;
+        if (panelBet(0) + panelBet(1) + cur > salonMax()) return notify(`Plafond du salon : ${fmt(salonMax())}.`);
         if (panelBet(0) + panelBet(1) + cur > data.balance) return notify('Solde insuffisant.');
         panels[i].chips = [cur * 2];
         sfx('chip', 5);
@@ -569,7 +555,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     });
     host.querySelectorAll('[data-auto-val]').forEach(inp => {
       const i = +inp.dataset.autoVal;
-      inp.onchange = () => { panels[i].auto = Math.max(1.1, Math.min(1000, parseFloat(inp.value) || 2.0)); inp.value = panels[i].auto; };
+      inp.onchange = () => { panels[i].auto = Math.max(1.1, Math.min(500, parseFloat(inp.value) || 2.0)); inp.value = panels[i].auto; };
     });
 
     host.querySelectorAll('[data-cp-act]').forEach(b => {
@@ -578,8 +564,8 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
         if (state === 'flying' && panels[i].activeBet > 0 && !panels[i].cashedAt) {
           cashoutPanel(i, mult);
         } else if (state !== 'flying') {
-          if (!panelBet(i)) {
-            if (getUnit() <= data.balance) panels[i].chips = [getUnit()];
+          if (!panelBet(i) && getUnit() <= data.balance && getUnit() <= salonMax()) {
+            panels[i].chips = [getUnit()];
           }
           launch();
         }
@@ -594,7 +580,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
   function renderHist() {
     const el = document.getElementById('crashHist');
     if (!el) return;
-    el.innerHTML = '<small>Derniers vols :</small>' + history.slice(0, 12).map(v => {
+    el.innerHTML = '<small>Historique :</small>' + history.slice(0, 12).map(v => {
       const cls = v >= 10 ? 'epic' : v >= 2 ? 'good' : 'low';
       return `<b class="${cls}">${v.toFixed(2)}×</b>`;
     }).join('');
@@ -612,7 +598,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
 
       if (state === 'flying') {
         if (panels[i].activeBet > 0 && !panels[i].cashedAt) {
-          const liveWin = Math.ceil(panels[i].activeBet * mult);
+          const liveWin = Math.floor(panels[i].activeBet * mult);
           act.className = 'cpAction cashNow';
           act.disabled = false;
           act.textContent = `ENCAISSER +${fmtShort(liveWin)}`;
@@ -628,7 +614,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
       } else {
         act.className = 'cpAction';
         act.disabled = false;
-        act.textContent = amt > 0 ? 'Décoller 🚀' : '+ Miser & Voler';
+        act.textContent = amt > 0 ? 'Décoller 🚀' : '+ Miser';
       }
     }
   }
@@ -637,35 +623,30 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     const p = panels[i];
     if (!p.activeBet || p.cashedAt) return;
     p.cashedAt = atMult;
-    const win = Math.ceil(p.activeBet * atMult);
-    p.wonAmount = win;
+    p.wonAmount = Math.floor(p.activeBet * atMult);
     sfx('cashout');
-
     if (atMult >= 2) store.unlockAchievement('crash_2x');
     if (atMult >= 10) store.unlockAchievement('crash_10x');
     if (atMult >= 50) store.unlockAchievement('crash_50x');
-
     renderPanels();
     onUpdate();
   }
 
   function launch() {
     if (state === 'flying') {
-      // Le bouton principal en bas encaisse toutes les mises encore en vol !
       for (let i = 0; i < 2; i++) {
         if (panels[i].activeBet > 0 && !panels[i].cashedAt) cashoutPanel(i, mult);
       }
       return;
     }
-
     if (panelBet(0) === 0 && panelBet(1) === 0) {
-      const u = getUnit();
+      const u = Math.min(salonMax(), getUnit());
       if (u > data.balance) return notify('Solde insuffisant.');
       panels[0].chips = [u];
     }
-
     const totalCost = panelBet(0) + panelBet(1);
-    if (totalCost > data.balance) return notify('Solde insuffisant pour ce décollage.');
+    if (totalCost > salonMax()) return notify(`Plafond du salon : ${fmt(salonMax())}.`);
+    if (totalCost > data.balance) return notify('Solde insuffisant.');
 
     data.balance -= totalCost;
     for (let i = 0; i < 2; i++) {
@@ -679,8 +660,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     state = 'flying';
     lastTickStep = 1;
     startTs = performance.now();
-    sfx('mood', 'highroller');
-    setBusyState(false); // Le bouton principal reste cliquable pour ENCAISSER !
+    setBusyState(false);
     renderPanels();
     onUpdate();
 
@@ -691,10 +671,8 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
   function stepLoop(now) {
     if (state !== 'flying') return;
     const elapsedSec = (now - startTs) / 1000;
-    // Courbe exponentielle authentique de jeu Crash
     const nextMult = Math.pow(Math.E, 0.085 * elapsedSec * (1 + elapsedSec * 0.08));
 
-    // Vérification des Auto-Cashouts avant le crashPoint
     for (let i = 0; i < 2; i++) {
       const p = panels[i];
       if (p.activeBet > 0 && !p.cashedAt && p.autoOn && p.auto <= crashPoint && nextMult >= p.auto) {
@@ -709,7 +687,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     }
 
     mult = nextMult;
-    if (mult >= lastTickStep + 0.35) {
+    if (mult >= lastTickStep + 0.4) {
       lastTickStep = mult;
       sfx('crashTick', mult);
     }
@@ -720,7 +698,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
       rd.textContent = mult.toFixed(2).replace('.', ',') + '×';
       rd.className = mult >= 10 ? 'mega' : mult >= 2 ? 'high' : '';
     }
-    if (sb) sb.textContent = 'PROPULSION ASTRALE EN COURS…';
+    if (sb) sb.textContent = 'EN VOL… ENCAISSE AVANT LE CRASH';
 
     renderPanels();
     drawGraph(elapsedSec);
@@ -731,7 +709,6 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
   function finishCrash() {
     state = 'crashed';
     sfx('boom');
-    sfx('mood', 'lounge');
     history.unshift(crashPoint);
     history = history.slice(0, 15);
 
@@ -744,31 +721,13 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
       rd.textContent = `CRASH ${crashPoint.toFixed(2).replace('.', ',')}×`;
       rd.className = 'crashedTxt';
     }
-    if (sb) {
-      sb.textContent = totalWin > 0 ? `ENCAISSÉ À TEMPS : +${fmt(totalWin)} JETONS !` : 'EXPLOSION EN VOL';
-    }
+    if (sb) sb.textContent = totalWin > 0 ? `ENCAISSÉ : +${fmt(totalWin)} JETONS` : 'CRASHÉ AVANT ENCAISSEMENT';
 
-    store.recordRound({
-      game: 'crash',
-      bet: totalBet,
-      win: totalWin,
-      result: `Crash à ${crashPoint.toFixed(2)}×`
-    });
-
+    store.recordRound({ game: 'crash', bet: totalBet, win: totalWin, result: `Crash à ${crashPoint.toFixed(2)}×` });
     drawGraph();
     renderHist();
     renderPanels();
     onUpdate();
-
-    if (totalWin >= totalBet * 8 && totalWin >= 25000) {
-      celebrateWin({
-        amount: totalWin,
-        mult: totalBet > 0 ? totalWin / totalBet : 0,
-        title: 'VOL STRATOSPHÉRIQUE !',
-        subtitle: `Encaissé avant le crash à ${crashPoint.toFixed(2)}×`,
-        sfx
-      });
-    }
   }
 
   function drawGraph(elapsed = 0) {
@@ -778,7 +737,6 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     const w = c.width, h = c.height;
     g.clearRect(0, 0, w, h);
 
-    // Fond nébuleuse sombre & grille dorée
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#0d101b');
     bg.addColorStop(1, '#08080c');
@@ -792,17 +750,12 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
       g.beginPath(); g.moveTo(45, y); g.lineTo(w - 20, y); g.stroke();
     }
 
-    if (state === 'idle') {
-      g.fillStyle = 'rgba(237,204,137,0.22)';
-      g.beginPath(); g.arc(70, h - 42, 8, 0, Math.PI * 2); g.fill();
-      return;
-    }
+    if (state === 'idle') return;
 
     const prog = Math.min(1, Math.log(Math.max(1.01, mult)) / Math.log(Math.max(2.6, mult * 1.18)));
     const endX = 60 + Math.min(w - 125, Math.max(80, elapsed * 72, prog * (w - 140)));
     const endY = h - 42 - Math.min(h - 88, (Math.log(Math.max(1, mult)) / Math.log(Math.max(2.5, mult * 1.12))) * (h - 95));
 
-    // Aire lumineuse sous la courbe
     const fillG = g.createLinearGradient(0, endY, 0, h - 40);
     fillG.addColorStop(0, state === 'crashed' ? 'rgba(235,55,75,0.34)' : 'rgba(245,198,105,0.34)');
     fillG.addColorStop(1, 'rgba(0,0,0,0)');
@@ -814,7 +767,6 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     g.closePath();
     g.fill();
 
-    // Courbe principale
     g.strokeStyle = state === 'crashed' ? '#ff425b' : '#ffd573';
     g.lineWidth = 4.5;
     g.beginPath();
@@ -822,14 +774,13 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     g.quadraticCurveTo(60 + (endX - 60) * 0.62, h - 42, endX, endY);
     g.stroke();
 
-    // Comète / Explosion
     g.save();
     g.translate(endX, endY);
     g.fillStyle = state === 'crashed' ? '#ff3b56' : '#fff5cc';
     g.shadowColor = state === 'crashed' ? '#ff2040' : '#ffbb44';
-    g.shadowBlur = 22;
+    g.shadowBlur = 20;
     g.beginPath();
-    g.arc(0, 0, state === 'crashed' ? 14 : 9, 0, Math.PI * 2);
+    g.arc(0, 0, state === 'crashed' ? 13 : 8, 0, Math.PI * 2);
     g.fill();
     g.restore();
   }
@@ -842,51 +793,52 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     stake: totalStaged,
     stop() {
       cancelAnimationFrame(animId);
-      if (state === 'flying') {
-        // Rembourse proprement si le joueur quitte l'onglet ? Non, s'il a un gain à >1x on encaisse auto pour ne jamais punir un changement d'onglet !
-        for (let i = 0; i < 2; i++) {
-          if (panels[i].activeBet > 0 && !panels[i].cashedAt) cashoutPanel(i, mult);
-        }
-        finishCrash();
-      }
+      if (state === 'flying') finishCrash(); // Comme en vrai casino, quitter sans encaisser = perdu !
     }
   };
 }
 
 // ============================================================================
-// 3. PLINKO IMPÉRIAL 🟡 — Pyramide Multi-Billes 60 FPS jusqu'à ×1000
+// 3. PLINKO IMPÉRIAL — Tables RTP Exact 93,4 % – 96,0 % + File d'attente Rafale ×10 100 % Anti-Bug !
 // ============================================================================
-const PLINKO_MULTS = {
+export const PLINKO_MULTS = {
   8: {
-    low:  [5.6, 2.1, 1.1, 1.0, 0.5, 1.0, 1.1, 2.1, 5.6],
-    med:  [13,  3.0, 1.3, 0.7, 0.4, 0.7, 1.3, 3.0, 13],
-    high: [29,  4.0, 1.5, 0.3, 0.2, 0.3, 1.5, 4.0, 29]
+    low:  [5.4, 2.0, 1.1, 0.95, 0.5, 0.95, 1.1, 2.0, 5.4],
+    med:  [12.5, 2.8, 1.3, 0.7, 0.35, 0.7, 1.3, 2.8, 12.5],
+    high: [28, 3.8, 1.4, 0.3, 0.2, 0.3, 1.4, 3.8, 28]
   },
   12: {
-    low:  [10,  3.0, 1.6, 1.4, 1.1, 1.0, 0.5, 1.0, 1.1, 1.4, 1.6, 3.0, 10],
-    med:  [33,  11,  4.0, 2.0, 1.1, 0.6, 0.3, 0.6, 1.1, 2.0, 4.0, 11,  33],
-    high: [170, 24,  8.1, 2.0, 0.7, 0.2, 0.2, 0.2, 0.7, 2.0, 8.1, 24,  170]
+    low:  [9, 2.8, 1.5, 1.2, 1.05, 1.0, 0.5, 1.0, 1.05, 1.2, 1.5, 2.8, 9],
+    med:  [32, 10, 3.8, 1.9, 1.0, 0.6, 0.3, 0.6, 1.0, 1.9, 3.8, 10, 32],
+    high: [160, 22, 7.6, 1.9, 0.65, 0.2, 0.2, 0.2, 0.65, 1.9, 7.6, 22, 160]
   },
   16: {
-    low:  [16,   9,   2.0, 1.4, 1.4, 1.2, 1.1, 1.0, 0.5, 1.0, 1.1, 1.2, 1.4, 1.4, 2.0, 9,   16],
-    med:  [110,  41,  10,  5.0, 3.0, 1.5, 1.0, 0.5, 0.3, 0.5, 1.0, 1.5, 3.0, 5.0, 10,  41,  110],
-    high: [1000, 130, 26,  9.0, 4.0, 2.0, 0.2, 0.2, 0.2, 0.2, 0.2, 2.0, 4.0, 9.0, 26,  130, 1000]
+    low:  [15, 8, 2.0, 1.35, 1.2, 1.05, 1.05, 0.95, 0.6, 0.95, 1.05, 1.05, 1.2, 1.35, 2.0, 8, 15],
+    med:  [105, 38, 9.5, 4.5, 2.7, 1.35, 0.9, 0.55, 0.3, 0.55, 0.9, 1.35, 2.7, 4.5, 9.5, 38, 105],
+    high: [1000, 125, 24, 8.5, 3.8, 1.8, 0.2, 0.2, 0.2, 0.2, 0.2, 1.8, 3.8, 8.5, 24, 125, 1000]
   }
 };
 
 export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }) {
   const { data, rand } = store;
   let rows = 16;
-  let risk = 'high'; // 'low' | 'med' | 'high'
+  let risk = 'high';
   let betChips = [];
   let balls = [];
+  let queuedDrops = 0; // File d'attente unique anti-spam (zéro boucles async concurrentes !)
+  let lastSpawnTs = 0;
+  let lastPegSfxTs = 0;
   let pegFlashes = new Map();
   let bucketPulse = new Map();
   let animId = null;
 
+  function salonMax() {
+    return (SALONS.find(s => s.id === data.salon) || SALONS[0]).maxBet;
+  }
+
   function ballBet() {
     const s = betChips.reduce((a, b) => a + b, 0);
-    return s > 0 ? s : getUnit();
+    return Math.min(salonMax(), s > 0 ? s : getUnit());
   }
 
   function mount(host) {
@@ -902,8 +854,8 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
             ${[['low','Calme'],['med','Audacieux'],['high','Extrême ×1000']].map(([k, lbl]) => `<button data-prisk="${k}" class="${risk === k ? 'on' : ''}">${lbl}</button>`).join('')}
           </div>
           <div class="pGroup">
-            <div class="plinkoBetBox" id="plinkoBetBox" title="Clic gauche : ajouter pièce 3D · Clic droit : retirer"></div>
-            <button id="plinkoBurst10" class="pillBtn goldPill">⚡ Rafale ×10 Billes</button>
+            <div class="plinkoBetBox" id="plinkoBetBox" title="Clic gauche : +jeton · Clic droit : retirer"></div>
+            <button id="plinkoBurst10" class="pillBtn goldPill">⚡ Rafale ×10</button>
           </div>
         </div>
         <div class="plinkoCanvasWrap">
@@ -914,7 +866,7 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
 
     host.querySelectorAll('[data-prows]').forEach(b => {
       b.onclick = () => {
-        if (balls.length) return notify('Attends que les billes en chute atteignent les paniers.');
+        if (balls.length || queuedDrops > 0) return notify('Attends la fin des billes en cours.');
         rows = +b.dataset.prows;
         sfx('chip');
         mount(host);
@@ -922,7 +874,7 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
     });
     host.querySelectorAll('[data-prisk]').forEach(b => {
       b.onclick = () => {
-        if (balls.length) return notify('Attends la fin de la chute des billes en cours.');
+        if (balls.length || queuedDrops > 0) return notify('Attends la fin des billes en cours.');
         risk = b.dataset.prisk;
         sfx('chip');
         mount(host);
@@ -933,6 +885,7 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
     betBox.onclick = () => {
       const u = getUnit();
       const base = betChips.reduce((a, b) => a + b, 0);
+      if (base + u > salonMax()) return notify(`Plafond du salon : ${fmt(salonMax())}.`);
       if (base + u > data.balance) return notify('Solde insuffisant.');
       betChips.push(u);
       sfx('chip', betChips.length);
@@ -949,7 +902,7 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
       }
     };
 
-    document.getElementById('plinkoBurst10').onclick = () => dropBurst(10);
+    document.getElementById('plinkoBurst10').onclick = () => enqueueBurst(10);
 
     renderBetBox();
     startLoop();
@@ -959,38 +912,47 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
     const el = document.getElementById('plinkoBetBox');
     if (!el) return;
     const b = ballBet();
-    el.innerHTML = `${renderStackHTML(b, data.cosmetics.chipSkin, { compact: true })}<span><b>${fmt(b)}</b> / bille</span>`;
+    const qTxt = queuedDrops > 0 ? ` · (${queuedDrops} en file)` : '';
+    el.innerHTML = `${renderStackHTML(b, data.cosmetics.chipSkin, { compact: true })}<span><b>${fmt(b)}</b> / bille${qTxt}</span>`;
   }
 
-  function dropOne() {
+  function spawnSingleBall(now = performance.now()) {
+    if (balls.length >= 40) return false;
     const b = ballBet();
-    if (b > data.balance) {
+    if (b > data.balance || b <= 0) {
+      queuedDrops = 0;
+      renderBetBox();
       notify('Solde insuffisant pour lâcher une bille.');
       return false;
     }
     data.balance -= b;
-
-    // Chemin binomial Provably Fair (rows choix Gauche=0 / Droite=1)
     const choices = Array.from({ length: rows }, () => rand(2));
+    // Capture rows & mults sur la bille elle-même pour qu'aucun changement d'UI ne puisse jamais la faire planter !
     balls.push({
       bet: b,
+      rowsSnapshot: rows,
+      multsSnapshot: PLINKO_MULTS[rows][risk],
       choices,
-      start: performance.now(),
-      rowDur: 135,
+      start: now,
+      rowDur: 130,
       lastRowHit: -1,
-      jitter: (Math.random() - 0.5) * 0.16
+      jitter: (Math.random() - 0.5) * 0.15
     });
-    sfx('chip', 2);
+    if (now - lastPegSfxTs > 55) {
+      lastPegSfxTs = now;
+      sfx('chip', 2);
+    }
     onUpdate();
     return true;
   }
 
-  async function dropBurst(count = 10) {
-    for (let i = 0; i < count; i++) {
-      if (!document.getElementById('plinkoCanvas')) break;
-      if (!dropOne()) break;
-      await wait(95);
-    }
+  function enqueueBurst(n = 10) {
+    const maxQueue = Math.max(0, 40 - balls.length - queuedDrops);
+    const added = Math.min(n, maxQueue);
+    if (added <= 0) return notify('Maximum de 40 billes simultanées atteint · Attends une seconde.');
+    if (ballBet() > data.balance) return notify('Solde insuffisant.');
+    queuedDrops += added;
+    renderBetBox();
   }
 
   function startLoop() {
@@ -998,6 +960,15 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
     const loop = now => {
       const c = document.getElementById('plinkoCanvas');
       if (!c) return;
+
+      // Dépile proprement la file Rafale ×10 (1 bille toutes les 85 ms, zéro boucle async sauvage !)
+      if (queuedDrops > 0 && now - lastSpawnTs >= 85 && balls.length < 40) {
+        lastSpawnTs = now;
+        queuedDrops--;
+        spawnSingleBall(now);
+        renderBetBox();
+      }
+
       drawPyramid(c, now);
       animId = requestAnimationFrame(loop);
     };
@@ -1009,13 +980,17 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
     const w = c.width, h = c.height;
     g.clearRect(0, 0, w, h);
 
+    // Nettoyage mémoire périodique des flashes
+    if (pegFlashes.size > 120) {
+      for (const [k, ts] of pegFlashes) if (now - ts > 300) pegFlashes.delete(k);
+    }
+
     const topY = 36;
     const botY = h - 54;
     const dy = (botY - topY) / rows;
     const dx = Math.min(44, (w - 130) / (rows + 2));
     const cx = w / 2;
 
-    // Dessin des quilles dorées (rangée r = 0..rows-1 possède r + 3 quilles)
     for (let r = 0; r < rows; r++) {
       const count = r + 3;
       const y = topY + (r + 0.5) * dy;
@@ -1023,11 +998,11 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
       for (let k = 0; k < count; k++) {
         const key = `${r}:${k}`;
         const flashTs = pegFlashes.get(key) || 0;
-        const glow = Math.max(0, 1 - (now - flashTs) / 260);
+        const glow = Math.max(0, 1 - (now - flashTs) / 240);
         const x = startX + k * dx;
         if (glow > 0) {
           g.fillStyle = `rgba(255, 214, 102, ${0.42 * glow})`;
-          g.beginPath(); g.arc(x, y, 10 * glow + 4, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(x, y, 9 * glow + 4, 0, Math.PI * 2); g.fill();
         }
         g.fillStyle = glow > 0 ? '#fff6cc' : '#d8ba7c';
         g.beginPath();
@@ -1036,15 +1011,14 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
       }
     }
 
-    // Paniers multiplicateurs en bas (rows + 1 paniers)
     const mults = PLINKO_MULTS[rows][risk];
     const bCount = mults.length;
     const bStartX = cx - ((bCount - 1) * dx) / 2;
     for (let i = 0; i < bCount; i++) {
       const m = mults[i];
       const bx = bStartX + i * dx;
-      const pulse = Math.max(0, 1 - (now - (bucketPulse.get(i) || 0)) / 320);
-      const by = botY + 8 + pulse * 6;
+      const pulse = Math.max(0, 1 - (now - (bucketPulse.get(i) || 0)) / 300);
+      const by = botY + 8 + pulse * 5;
       const bw = dx - 4, bh = 30;
       const dist = Math.abs(i - (bCount - 1) / 2) / ((bCount - 1) / 2);
       const bg = dist > 0.82 ? '#d92943' : dist > 0.52 ? '#e07b1a' : dist > 0.25 ? '#c49b27' : '#2a2d3a';
@@ -1053,64 +1027,51 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
       g.beginPath();
       g.roundRect(bx - bw / 2, by, bw, bh, 6);
       g.fill();
-      if (pulse > 0) {
-        g.strokeStyle = '#fff5b8';
-        g.lineWidth = 2;
-        g.stroke();
-      }
       g.fillStyle = '#fff';
       g.font = `800 ${m >= 100 ? 10 : 11}px Space, Arial, sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(m >= 10 ? `${m}×` : `${m}×`, bx, by + bh / 2 + 0.5);
+      g.fillText(`${m}×`, bx, by + bh / 2 + 0.5);
     }
 
-    // Mise à jour & rendu physique des billes d'or
     const remaining = [];
     for (const ball of balls) {
+      const bRows = ball.rowsSnapshot;
       const progress = (now - ball.start) / ball.rowDur;
       const rIdx = Math.floor(progress);
       const frac = progress - rIdx;
 
-      if (rIdx >= rows) {
-        // Arrivée dans le panier final !
+      if (rIdx >= bRows) {
         const bucketIdx = ball.choices.reduce((a, b) => a + b, 0);
-        const mult = mults[bucketIdx];
-        const win = Math.ceil(ball.bet * mult);
+        const mult = ball.multsSnapshot[bucketIdx] ?? 0.2;
+        const win = Math.floor(ball.bet * mult);
         bucketPulse.set(bucketIdx, now);
-        sfx('bucket', mult);
+        if (now - lastPegSfxTs > 45 || mult >= 10) {
+          lastPegSfxTs = now;
+          sfx('bucket', mult);
+        }
 
-        store.recordRound({
-          game: 'plinko',
-          bet: ball.bet,
-          win,
-          result: `Panier ${mult}× (${rows} rangs)`
-        });
-
+        store.recordRound({ game: 'plinko', bet: ball.bet, win, result: `Panier ${mult}× (${bRows} rangs)` });
         if (mult >= 10) store.unlockAchievement('plinko_10');
         if (mult >= 100) store.unlockAchievement('plinko_100');
-
         onUpdate();
-        if (mult >= 29 || win >= 50000) {
-          celebrateWin({
-            amount: win,
-            mult,
-            title: mult >= 130 ? `PLINKO LÉGENDAIRE ×${mult} !` : `PANIER D’OR ×${mult} !`,
-            subtitle: `Pyramide ${rows} rangées`,
-            sfx
-          });
+
+        if (mult >= 100 && win >= 10000) {
+          celebrateWin({ amount: win, mult, title: `PLINKO ROYAL ×${mult} !`, subtitle: `Pyramide ${bRows} rangées`, sfx });
         }
         continue;
       }
 
-      // Son et flash sur la quille touchée à l'entrée de la rangée
       let rightSteps = 0;
       for (let k = 0; k < rIdx; k++) rightSteps += ball.choices[k];
       if (rIdx > ball.lastRowHit && rIdx >= 0) {
         ball.lastRowHit = rIdx;
-        const pegCol = rightSteps + 1;
-        pegFlashes.set(`${rIdx}:${pegCol}`, now);
-        sfx('peg', rIdx);
+        pegFlashes.set(`${rIdx}:${rightSteps + 1}`, now);
+        // Limitation anti-saturation Web Audio quand 30 billes tombent en rafale !
+        if (now - lastPegSfxTs > 52) {
+          lastPegSfxTs = now;
+          sfx('peg', rIdx);
+        }
       }
 
       const nextRight = rightSteps + ball.choices[rIdx];
@@ -1122,23 +1083,18 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
       const y0 = topY + rIdx * dy;
       const y1 = topY + (rIdx + 1) * dy;
 
-      // Arc parabolique de rebond entre deux quilles !
-      const bx = x0 + (x1 - x0) * frac + ball.jitter * 6;
-      const hop = -Math.sin(frac * Math.PI) * (dy * 0.28);
+      const bx = x0 + (x1 - x0) * frac + ball.jitter * 5;
+      const hop = -Math.sin(frac * Math.PI) * (dy * 0.26);
       const by = y0 + (y1 - y0) * (frac * frac) + hop;
 
-      g.save();
-      g.shadowColor = '#ffbb33';
-      g.shadowBlur = 12;
-      const grad = g.createRadialGradient(bx - 2, by - 2, 1, bx, by, 7.5);
+      const grad = g.createRadialGradient(bx - 2, by - 2, 1, bx, by, 7);
       grad.addColorStop(0, '#fffbe0');
       grad.addColorStop(0.5, '#ffd059');
       grad.addColorStop(1, '#c97b10');
       g.fillStyle = grad;
       g.beginPath();
-      g.arc(bx, by, rows === 16 ? 6.2 : 7.4, 0, Math.PI * 2);
+      g.arc(bx, by, bRows === 16 ? 6 : 7, 0, Math.PI * 2);
       g.fill();
-      g.restore();
 
       remaining.push(ball);
     }
@@ -1147,10 +1103,10 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
 
   return {
     mount,
-    primaryAction: dropOne,
-    dropBurst: () => dropBurst(10),
-    hasActiveBalls: () => balls.length > 0,
+    primaryAction: () => spawnSingleBall(performance.now()),
+    dropBurst: () => enqueueBurst(10),
+    hasActiveBalls: () => balls.length > 0 || queuedDrops > 0,
     stake: ballBet,
-    stop() { cancelAnimationFrame(animId); }
+    stop() { queuedDrops = 0; cancelAnimationFrame(animId); }
   };
 }

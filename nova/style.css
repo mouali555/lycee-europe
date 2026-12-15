@@ -19,6 +19,8 @@
 body[data-table="emerald"]{--panel:#0a1913;--felt:#0d261c;--felt2:#071610;--bar:#0d1f17;--gold:#eac678}
 body[data-table="nebula"]{--panel:#0b1220;--felt:#0e1a2f;--felt2:#08101e;--bar:#0f1a2e;--gold:#8cdbff}
 body[data-table="volcano"]{--panel:#180d0a;--felt:#22110c;--felt2:#130906;--bar:#20120d;--gold:#ffad66}
+body[data-table="imperial_purple"]{--panel:#190c20;--felt:#241030;--felt2:#110617;--bar:#1c0c24;--gold:#f3d085}
+body[data-table="marble"]{--panel:#17171c;--felt:#222127;--felt2:#101014;--bar:#19181e;--gold:#fff0ad}
 
 *{box-sizing:border-box}
 body{
@@ -572,7 +574,7 @@ small{display:block;color:var(--muted);font-size:12px}
 /* ============================================================================
    MODALES, PIED DE PAGE & FONTAINE 3D
    ============================================================================ */
-.foot{display:flex;align-items:center;justify-content:space-between;padding:12px 4px 16px;color:#8e8d99;font-size:12px;gap:12px;flex-wrap:wrap}
+.foot{display:flex;align-items:center;justify-content:space-between;padding:12px 4px 76px;color:#8e8d99;font-size:12px;gap:12px;flex-wrap:wrap}
 .foot span{display:flex;align-items:center;gap:7px}
 .footLinks{display:flex;gap:16px}
 .footLinks button{color:var(--gold);font-size:12px;font-weight:750}
@@ -636,8 +638,123 @@ dialog .primary{width:100%;min-width:0}
 .trHead{display:flex;justify-content:space-between;gap:6px;font-size:12.5px}
 .trHead span{color:var(--gold);font:700 11.5px Space}
 .shopSecTitle{font-size:15px;margin:16px 0 8px;color:var(--gold)}
-.scTop{display:flex;align-items:center;gap:10px}
-.shopChipPrev{width:48px;height:auto;flex:none}
+.scTop{display:flex;align-items:center;gap:12px}
+.shopChipPrev{width:52px;height:auto;flex:none}
+.shopTablePrev{
+  width:54px;height:38px;border-radius:10px;border:2px solid;flex:none;
+  display:grid;place-items:center;font-size:15px;box-shadow:inset 0 0 10px #0009,0 4px 10px #0006;
+}
+.shopBallWrap{width:48px;height:48px;display:grid;place-items:center;flex:none}
+.shopBallPrev{
+  width:38px;height:38px;border-radius:50%;position:relative;
+  box-shadow:0 6px 12px #000b,inset -4px -5px 8px rgba(0,0,0,.35);
+}
+.shopBallPrev:after{
+  content:'';position:absolute;top:5px;left:8px;width:11px;height:7px;border-radius:50%;
+  background:rgba(255,255,255,.72);transform:rotate(-28deg);
+}
+.shopCardPrev{
+  width:36px;height:50px;border-radius:6px;border:2px solid;flex:none;
+  display:grid;place-items:center;font-size:15px;box-shadow:0 5px 12px #0009;
+}
+
+/* Barre EN DIRECT 24/7 sur la Roulette */
+.liveBar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:#0b0b10d9;border:1px solid #ebc47236;border-radius:13px;padding:8px 13px;
+}
+.liveLeft{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.liveBadge{
+  display:inline-flex;align-items:center;gap:6px;background:#3a1016;border:1px solid #ff475e88;
+  color:#ff8ea0;padding:2px 8px;border-radius:99px;font:800 10.5px Space;letter-spacing:.7px;
+}
+.liveBadge i{width:7px;height:7px;border-radius:50%;background:#ff3b56;box-shadow:0 0 8px #ff3b56;animation:liveBlink 1.1s ease-in-out infinite alternate}
+@keyframes liveBlink{from{opacity:.35}to{opacity:1}}
+.livePlayers{font-size:12px;color:var(--muted)}
+.liveCountdownWrap{display:flex;align-items:center;gap:9px;min-width:150px;margin-left:auto}
+.liveCountdownWrap b{font:800 13px Space;color:var(--gold);min-width:40px;text-align:right}
+.liveProgress{flex:1;height:6px;background:#ffffff17;border-radius:99px;overflow:hidden}
+.liveProgress i{display:block;height:100%;background:var(--mint);transition:width .1s linear}
+.liveProgress i[data-phase="locked"]{background:var(--danger)}
+.liveProgress i[data-phase="result"]{background:var(--gold)}
+
+/* PATRIMOINE & NÉGOCE DE LUXE */
+.dangerTxt{color:#ff5b71!important}
+.marketArena{padding:20px 2.4% 24px;display:flex;flex-direction:column;gap:16px;flex:1}
+.marketTopBar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.marketStats{display:flex;gap:10px;flex-wrap:wrap}
+.mStatBox{background:#15151d;border:1px solid #ffffff1a;border-radius:13px;padding:8px 15px}
+.mStatBox strong{font:800 16px Space;display:block;margin-top:2px}
+.marketTabs{display:flex;gap:7px}
+.marketTabs button{height:37px;padding:0 14px;border-radius:10px;background:#171720;border:1px solid #ffffff1a;font-size:13px;font-weight:750}
+.marketTabs button.on{background:var(--gold);color:#15120a}
+
+.marketGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:12px}
+.assetCard{
+  background:#14141cd9;border:1px solid #ffffff1a;border-radius:16px;padding:14px 15px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:10px;
+}
+.assetCard.owned{border-color:#ebc47255;background:linear-gradient(180deg,#1a1711,#121218)}
+.assetCard.pawned{border-color:#ff7b3366}
+.acHead{display:flex;align-items:center;gap:11px}
+.acIcon{font-size:32px;line-height:1}
+.acHead h3{font-size:15.5px;margin-top:2px}
+.assetCard p{margin:0;font-size:12px;color:#b8b6c4;line-height:1.45}
+.acMetrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#0c0c11;border-radius:10px;padding:8px 10px}
+.acMetrics strong{font:700 12.5px Space;margin-top:2px;display:block}
+.acActions{display:flex;gap:8px}
+.acActions button{flex:1;height:34px}
+.emptyPortfolio{text-align:center;padding:42px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.emptyPortfolio span{font-size:46px}
+
+.negHeader{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#0e0e14;border:1px solid #ffffff18;border-radius:12px;padding:11px;margin-bottom:10px}
+.negHeader strong{font:800 15px Space;display:block;margin-top:2px}
+.negPatienceBar{height:6px;background:#ffffff1a;border-radius:99px;overflow:hidden;margin-bottom:12px}
+.negPatienceBar i{display:block;height:100%;transition:width .25s}
+.negBubble{background:#191822;border-left:3px solid var(--gold);padding:11px 13px;border-radius:9px;font-size:13.5px;margin-bottom:12px;line-height:1.5}
+.negQuickRow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.negQuickRow button{flex:1;font-size:11.5px}
+.negInputRow{display:flex;gap:8px;margin-bottom:10px;align-items:stretch}
+.negInputRow input{flex:1;margin:0!important}
+.negInputRow .primary{min-width:165px;height:44px}
+
+/* LECTEUR PERSISTANT RADIO DIRECT 24/7 & SPOTIFY */
+.musicDock{
+  position:fixed;right:18px;bottom:16px;z-index:75;width:min(350px,calc(100vw - 24px));
+  background:#121218f2;backdrop-filter:blur(12px);border:1px solid #ebc4724f;
+  border-radius:16px;box-shadow:0 16px 42px #000c;overflow:hidden;
+}
+.mdHeader{display:flex;align-items:center;gap:10px;padding:8px 11px}
+.mdPlayBtn{
+  width:34px;height:34px;border-radius:50%;background:var(--gold);color:#161106;
+  font-size:13px;font-weight:900;flex:none;
+}
+.mdPlayBtn.playing{background:var(--mint);color:#061b12;box-shadow:0 0 14px #4ce6a866}
+.mdTitle{flex:1;min-width:0;cursor:pointer}
+.mdTitle small{font:800 10px Space;color:var(--gold);letter-spacing:.7px}
+.mdTitle strong{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdExpandBtn{width:28px;height:28px;border-radius:8px;background:#ffffff10;font-size:13px}
+
+.mdBody{border-top:1px solid #ffffff16;padding:10px 11px 12px;display:flex;flex-direction:column;gap:9px;max-height:70vh;overflow:auto}
+.mdModeTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mdModeTabs button{height:31px;border-radius:8px;background:#1b1b24;border:1px solid #ffffff16;font-size:11.5px;font-weight:750}
+.mdModeTabs button.on{background:var(--gold);color:#141209}
+.mdStations{display:flex;flex-direction:column;gap:5px}
+.mdStations button{
+  justify-content:flex-start;padding:7px 10px;border-radius:9px;background:#181820;border:1px solid #ffffff14;
+  font-size:12px;gap:8px;text-align:left;
+}
+.mdStations button span{font:800 9.5px Space;color:var(--gold);background:#262014;padding:2px 6px;border-radius:5px}
+.mdStations button.on{border-color:var(--mint);background:#10221a}
+.mdVol{display:flex;flex-direction:column;gap:4px}
+.mdVol input{width:100%;accent-color:var(--gold)}
+
+.mdSpotPresets{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+.mdSpotPresets button{height:29px;border-radius:8px;background:#181820;border:1px solid #ffffff16;font-size:11.5px;font-weight:700}
+.mdSpotPresets button.on{border-color:#1db954;background:#102819;color:#8ef0b0}
+.mdSpotCustom{display:flex;gap:6px}
+.mdSpotCustom input{flex:1;background:#0b0b10;border:1px solid #ffffff22;border-radius:8px;padding:6px 9px;color:#fff;font:inherit;font-size:11.5px}
+.mdSpotFrame{border-radius:12px;display:block;background:#0b0b10}
 
 .statPills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .sPill{padding:10px;border-radius:12px;text-align:center}

@@ -3,23 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Le Royal Gold — Casino 3D, Roulette, Blackjack 3D & Chroniques</title>
+  <title>Le Royal Gold — Casino 3D En Direct, Blackjack 3D, Patrimoine & Radio Live</title>
   <meta name="theme-color" content="#08080a">
-  <meta name="description" content="Le Royal Gold : Casino 3D de prestige. Roulette européenne 3D physique, Blackjack 3D sur table feutrée, machines à sous, Crash, Plinko et Chroniques.">
-  <link rel="icon" href="/nova/rg.svg?v=rg2">
-  <link rel="stylesheet" href="/nova/style.css?v=rg2">
+  <meta name="description" content="Le Royal Gold : Casino 3D réaliste. Roulette Européenne En Direct 24/7, Blackjack 3D, Slots 5×3, Crash, Plinko, Patrimoine & Négoce, Radio Rock & Spotify.">
+  <link rel="icon" href="/nova/rg.svg?v=rg3">
+  <link rel="stylesheet" href="/nova/style.css?v=rg3">
   <link rel="preload" href="/nova/manrope.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body data-table="obsidian">
   <header>
     <div class="top wrap">
-      <a class="brand" href="#roulette"><img src="/nova/rg.svg?v=rg2" alt="">ROYAL<span>GOLD</span></a>
+      <a class="brand" href="#roulette"><img src="/nova/rg.svg?v=rg3" alt="">ROYAL<span>GOLD</span></a>
       <nav aria-label="Tables & Modes">
-        <button data-game="roulette"><i data-i="disc-3"></i><span>Roulette 3D</span></button>
+        <button data-game="roulette"><i data-i="disc-3"></i><span>Roulette Direct</span></button>
         <button data-game="blackjack"><i data-i="spade"></i><span>Blackjack 3D</span></button>
         <button data-game="slots"><i data-i="cherry"></i><span>Slots 5×3</span></button>
         <button data-game="crash"><i data-i="rocket"></i><span>Crash</span></button>
         <button data-game="plinko"><i data-i="pyramid"></i><span>Plinko</span></button>
+        <button data-game="market"><i data-i="briefcase"></i><span>Patrimoine</span></button>
         <button data-game="aventure"><i data-i="sparkles"></i><span>Aventure</span></button>
       </nav>
       <div class="account">
@@ -28,9 +29,10 @@
           <div class="vipMini"><b id="vipLvl">VIP 1</b><span class="xpMiniBar"><i id="vipBar"></i></span></div>
           <em id="questDot" class="notifDot" hidden></em>
         </button>
-        <button id="shopBtn" class="square" aria-label="Boutique Royal Gold" title="Boutique 3D : Jetons, Tapis, Billes & Cartes"><i data-i="gem"></i></button>
-        <button id="sound" class="square" aria-label="Ambiance sonore"></button>
-        <button id="wallet" title="Portefeuille, Coffre-Fort Royal Gold & Bonus">
+        <button id="shopBtn" class="square" aria-label="Boutique Diamant Royal Gold" title="Boutique Prestige : Jetons 3D, Tapis, Billes & Cartes"><i data-i="gem"></i></button>
+        <button id="musicBtn" class="square" aria-label="Radio Live & Spotify" title="Radio Direct Rock/Casino & Spotify (Ozzy Osbourne)"><i data-i="music"></i></button>
+        <button id="sound" class="square" aria-label="Effets de table"></button>
+        <button id="wallet" title="Portefeuille, Coffre-Fort & Bonus">
           <span class="coin"></span>
           <strong id="bank">500</strong>
           <i data-i="plus"></i>
@@ -57,8 +59,8 @@
     <section class="panel" id="mainPanel">
       <div id="roulette" class="scene">
         <div class="stage">
-          <div id="wheel" role="img" aria-label="Roue européenne 3D physique 360°"></div>
-          <div class="recent" id="recent" aria-label="Derniers numéros"></div>
+          <div id="wheel" role="img" aria-label="Roue européenne 3D En Direct 24/7"></div>
+          <div class="recent" id="recent" aria-label="Derniers numéros en direct"></div>
         </div>
         <div class="mat">
           <div class="mathead" id="mathead"></div>
@@ -103,7 +105,7 @@
     </section>
 
     <div class="foot">
-      <span><i data-i="info"></i>LE ROYAL GOLD · Jetons virtuels uniquement, sans argent réel · Raccourcis : 1–7 (Jetons), Espace (Jouer), Z (Annuler)</span>
+      <span><i data-i="info"></i>LE ROYAL GOLD · Jetons virtuels uniquement · Roulette En Direct 24/7 · Raccourcis : 1–7 (Jetons), Z (Annuler)</span>
       <div class="footLinks">
         <button id="vaultQuick">Coffre-Fort & Roue Bonus</button>
         <button id="hallQuick">Classement Royal Gold</button>
@@ -123,6 +125,6 @@
   <div id="achBanner" class="achBanner" aria-live="polite"></div>
   <div id="live" class="sr" aria-live="polite"></div>
 
-  <script type="module" src="/nova/app.js?v=rg2"></script>
+  <script type="module" src="/nova/app.js?v=rg3"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // LE ROYAL GOLD — Moteur de Vraies Pièces 3D (Sans étiquette flottante : valeur gravée sur le médaillon du jeton supérieur + Maillages 3D Three.js + Fontaine 3D)
 import * as T from './three-core.js';
-import { CHIP_VALUES, CHIP_META, chipLabel, fmt, fmtShort } from './state.js?v=rg2';
+import { CHIP_VALUES, CHIP_META, chipLabel, fmt, fmtShort } from './state.js?v=rg3';
 
 const spriteCache = new Map();
 const textureCache = new Map();
@@ -21,10 +21,12 @@ export function drawChipCanvas(value, skin = 'montecarlo', tilt = true, customTe
   } else if (skin === 'astral') {
     body = value >= 5000 ? '#0c1f3f' : '#14335c';
     rim = '#84e8ff'; metal = '#bdf6ff'; accent = '#e8fbff';
+  } else if (skin === 'emerald_vip') {
+    body = '#0c4730'; rim = '#ffe294'; metal = '#8af5c8'; accent = '#fff4cc';
   } else if (skin === 'obsidian') {
     body = '#141112'; rim = '#ff7b33'; metal = '#ffb366'; accent = '#ffd4a6';
   } else if (skin === 'imperial') {
-    body = '#221829'; rim = '#ffe699'; metal = '#ffffff'; accent = '#ffe082';
+    body = '#1c1922'; rim = '#ffe699'; metal = '#ffffff'; accent = '#ffe9a6';
   }
 
   const cx = w / 2;
