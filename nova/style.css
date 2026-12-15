@@ -772,7 +772,8 @@ input[type=range].rgSlider::-moz-range-thumb,.volume input[type=range]::-moz-ran
   padding:7px 10px;color:#fff;font:inherit;font-size:12px;
 }
 .mdQuickActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.mdVolWrap{flex:1;display:flex;align-items:center;gap:8px;background:#181822;border:1px solid #ffffff14;border-radius:10px;padding:6px 10px;min-width:155px}
+.mdVolBar{padding:0 11px 9px}
+.mdVolWrap{width:100%;display:flex;align-items:center;gap:8px;background:#181822;border:1px solid #ffffff14;border-radius:10px;padding:5px 10px}
 .mdVolIcon{font-size:13px;line-height:1}
 .mdVolWrap b{font:800 11px Space;color:var(--gold);min-width:32px;text-align:right}
 
@@ -789,8 +790,13 @@ input[type=range].rgSlider::-moz-range-thumb,.volume input[type=range]::-moz-ran
 .mdTrackItem small{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mdTrackItem span{color:var(--gold);font-size:12px;padding:0 4px}
 
-.mdSpotBox,.mdYtBox{border-radius:12px;overflow:hidden;background:#0b0b10}
-.mdSpotFrame,#mdYtHost{border-radius:12px;display:block;background:#0b0b10;width:100%}
+.mdSpotBox{border-radius:12px;overflow:hidden;background:#0b0b10}
+.mdSpotFrame{border-radius:12px;display:block;background:#0b0b10;width:100%}
+/* Lecteur YouTube audio uniquement : invisible à l'écran tout en gardant la lecture active */
+.mdYtBox{
+  position:fixed;left:-9999px;top:-9999px;width:200px;height:200px;
+  opacity:.001;pointer-events:none;z-index:-1;overflow:hidden;
+}
 
 .statPills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .sPill{padding:10px;border-radius:12px;text-align:center}

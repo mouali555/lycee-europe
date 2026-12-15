@@ -9,7 +9,7 @@ import { createRouletteController } from './roulette-ui.js?v=rg7';
 import { createBlackjackController } from './blackjack.js?v=rg7';
 import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg7';
 import { createMarketController } from './market.js?v=rg7';
-import { initMusicDock } from './radio.js?v=rg7';
+import { initMusicDock } from './radio.js?v=rg8';
 import { adventure } from './astral.js?v=rg7';
 
 const $ = s => document.querySelector(s);

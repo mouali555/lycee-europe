@@ -120,6 +120,14 @@ export function initMusicDock({ store }) {
       <button id="mdExpandBtn" class="mdExpandBtn" title="Ouvrir / Réduire">▴</button>
     </div>
 
+    <div class="mdVolBar">
+      <div class="mdVolWrap">
+        <span class="mdVolIcon">🔊</span>
+        <input type="range" id="mdVolInp" class="rgSlider" min="0" max="100" value="${rState.volume ?? 45}" aria-label="Volume">
+        <b id="mdVolPct">${rState.volume ?? 45}%</b>
+      </div>
+    </div>
+
     <div class="mdBody" id="mdBody">
       <form class="mdSearchRow" id="mdSearchForm">
         <input id="mdSearchInp" placeholder="Écris une musique ou colle un lien YouTube/Spotify…" autocomplete="off">
@@ -127,19 +135,10 @@ export function initMusicDock({ store }) {
       </form>
 
       <div class="mdQuickActions">
-        <button type="button" id="mdLiveBtn" class="qBtn on">📻 Direct</button>
-        <div class="mdVolWrap">
-          <span class="mdVolIcon">🔊</span>
-          <input type="range" id="mdVolInp" class="rgSlider" min="0" max="100" value="${rState.volume ?? 45}" aria-label="Volume">
-          <b id="mdVolPct">${rState.volume ?? 45}%</b>
-        </div>
+        <button type="button" id="mdLiveBtn" class="qBtn on">📻 Radio en direct</button>
       </div>
 
       <div id="mdResults" class="mdResults" hidden></div>
-
-      <div id="mdYtBox" class="mdYtBox" hidden>
-        <div id="mdYtHost"></div>
-      </div>
 
       <div id="mdSpotBox" class="mdSpotBox" hidden>
         <iframe
@@ -156,6 +155,13 @@ export function initMusicDock({ store }) {
   `;
   document.body.appendChild(dock);
 
+  const ytBox = document.createElement('div');
+  ytBox.id = 'mdYtBox';
+  ytBox.className = 'mdYtBox';
+  ytBox.setAttribute('aria-hidden', 'true');
+  ytBox.innerHTML = '<div id="mdYtHost"></div>';
+  document.body.appendChild(ytBox);
+
   const playBtn = document.getElementById('mdPlayBtn');
   const subEl = document.getElementById('mdSubTxt');
   const titleEl = document.getElementById('mdTitleTxt');
@@ -166,7 +172,6 @@ export function initMusicDock({ store }) {
   const volInp = document.getElementById('mdVolInp');
   const volPct = document.getElementById('mdVolPct');
   const resultsEl = document.getElementById('mdResults');
-  const ytBox = document.getElementById('mdYtBox');
   const spotBox = document.getElementById('mdSpotBox');
   const spotFrame = document.getElementById('mdSpotFrame');
 
@@ -184,7 +189,6 @@ export function initMusicDock({ store }) {
       titleEl.textContent = 'Spotify en lecture';
       liveBtn.classList.remove('on');
       spotBox.hidden = false;
-      ytBox.hidden = true;
       resultsEl.hidden = true;
     } else if (rState.mode === 'yt') {
       playBtn.textContent = isPlaying ? '❚❚' : '▶';
@@ -193,7 +197,6 @@ export function initMusicDock({ store }) {
       titleEl.textContent = rState.trackTitle || 'Musique YouTube';
       liveBtn.classList.remove('on');
       spotBox.hidden = true;
-      ytBox.hidden = false;
     } else {
       playBtn.textContent = isPlaying ? '❚❚' : '▶';
       playBtn.classList.toggle('playing', isPlaying);
@@ -203,7 +206,6 @@ export function initMusicDock({ store }) {
       titleEl.textContent = label;
       liveBtn.classList.toggle('on', rState.mode === 'live');
       spotBox.hidden = true;
-      ytBox.hidden = true;
     }
   }
 
@@ -226,7 +228,6 @@ export function initMusicDock({ store }) {
       ? Math.floor(Math.max(0, (Date.now() - (rState.trackStartedAt || Date.now())) / 1000)) % Math.max(30, rState.trackDuration)
       : 0;
 
-    ytBox.hidden = false;
     spotBox.hidden = true;
     isPlaying = true;
     syncUI();
@@ -238,8 +239,8 @@ export function initMusicDock({ store }) {
         ytPlayer.setVolume(rState.volume ?? 45);
       } else {
         ytPlayer = new YT.Player('mdYtHost', {
-          height: '132',
-          width: '100%',
+          height: '200',
+          width: '200',
           videoId: track.id,
           playerVars: { autoplay: 1, start: offsetSec, loop: 1, playlist: track.id, modestbranding: 1, rel: 0 },
           events: {
