@@ -1,7 +1,7 @@
 // LE ROYAL GOLD — Campagne RPG Tactique "LES CHRONIQUES & KAËL"
 // Économie réaliste et exigeante (fini les millions gratuits !), anti-farm sur les Boss déjà vaincus, vraie difficulté tactique & impacts visuels clairs
-import { RELICS, fmt, fmtShort } from './state.js?v=rg3';
-import { celebrateWin } from './chips3d.js?v=rg3';
+import { RELICS, fmt, fmtShort } from './state.js?v=rg4';
+import { celebrateWin } from './chips3d.js?v=rg4';
 
 const MILESTONES = [1, 2, 4, 6, 8, 10];
 

@@ -1,19 +1,18 @@
 // LE ROYAL GOLD — Roulette Européenne EN DIRECT 24/7 Synchronisée Universelle
 // Tout le monde voit le même tour en direct (#roundId), le même compte à rebours, le blocage automatique "Rien ne va plus" pendant que la roue tourne, et exactement le même numéro gagnant !
-import { WHEEL_SEQ } from './wheel.js?v=rg3';
-import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg3';
-import { SALONS, fmt } from './state.js?v=rg3';
+import { WHEEL_SEQ } from './wheel.js?v=rg4';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg4';
+import { SALONS, fmt } from './state.js?v=rg4';
 
 export const REDS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 export const numColor = n => n === 0 ? 'emerald' : REDS.has(n) ? 'red' : 'black';
 
-// Cycle universel de 26 secondes basé sur l'horloge mondiale UTC :
-// [0s .. 15s] Mises ouvertes ("Faites vos jeux")
-// [15s .. 22s] Mises verrouillées ("Rien ne va plus · La bille tourne en direct")
-// [22s .. 26s] Résultat affiché + paiement avant ouverture automatique du tour suivant !
-const CYCLE_MS = 26000;
-const BET_MS   = 15000;
-const SPIN_MS  = 7000;
+// Cycle universel de 22 secondes basé sur l'horloge mondiale UTC :
+// [0s .. 15.5s] Mises ouvertes ("Faites vos jeux" — on peut poser tout de suite après l'annonce du numéro !)
+// [15.5s .. 22s] Mises verrouillées ("Rien ne va plus · Tirage en direct")
+const CYCLE_MS = 22000;
+const BET_MS   = 15500;
+const SPIN_MS  = 6500;
 
 // Hachage déterministe 64/32-bit sans biais sur l'identifiant universel du tour (37 cases équiprobables 1/37 = RTP 97,30 % exact)
 function mix32(x) {
@@ -113,7 +112,8 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
   addHotspot([0, 1], 'Cheval', 18, 1, 2.5);
   addHotspot([0, 2, 3], 'Trio', 12, 1, 1, 'spot corner');
   addHotspot([0, 1, 2], 'Trio', 12, 1, 2, 'spot corner');
-  addHotspot([0, 1, 2, 3], 'Premiers Quatre', 9, 1, 3, 'spot corner');
+  // Premiers Quatre (0,1,2,3) légèrement au-dessus de la bordure pour ne pas gêner les Douzaines
+  addHotspot([0, 1, 2, 3], 'Premiers Quatre', 9, 1, 2.94, 'spot corner');
 
   for (let c = 0; c < 12; c++) {
     const base = c * 3 + 1;
@@ -121,7 +121,7 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
     const colCenter = 1.5 + c;
     addHotspot([nMid, nTop], 'Cheval', 18, colCenter, 1);
     addHotspot([nBot, nMid], 'Cheval', 18, colCenter, 2);
-    addHotspot([nBot, nMid, nTop], 'Transversale', 12, colCenter, 3, 'spot street');
+    addHotspot([nBot, nMid, nTop], 'Transversale', 12, colCenter, 2.94, 'spot street');
     if (c < 11) {
       const nextBase = (c + 1) * 3 + 1;
       const borderX = 2 + c;
@@ -130,7 +130,7 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
       addHotspot([nBot, nextBase],     'Cheval', 18, borderX, 2.5);
       addHotspot([nMid, nTop, nextBase + 1, nextBase + 2], 'Carré', 9, borderX, 1, 'spot corner');
       addHotspot([nBot, nMid, nextBase, nextBase + 1],     'Carré', 9, borderX, 2, 'spot corner');
-      addHotspot([nBot, nMid, nTop, nextBase, nextBase + 1, nextBase + 2], 'Sixain', 6, borderX, 3, 'spot street');
+      addHotspot([nBot, nMid, nTop, nextBase, nextBase + 1, nextBase + 2], 'Sixain', 6, borderX, 2.94, 'spot street');
     }
   }
 
@@ -475,7 +475,11 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
       if (plEl) plEl.textContent = `👥 ${rInfo.onlinePlayers} en direct`;
 
       if (elapsed < BET_MS) {
-        // PHASE 1 : MISES OUVERTES (15s)
+        // PHASE 1 : MISES OUVERTES (15,5s) — Si on arrive juste après un tour, on règle le tour précédent puis on ouvre immédiatement !
+        const prevR = rId - 1;
+        if (spinningRoundId === prevR && settledRoundId !== prevR) {
+          settleLiveRound(prevR, universalRoundData(prevR));
+        }
         if (phase !== 'betting') {
           phase = 'betting';
           lockedBets = [];
@@ -484,17 +488,26 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
           renderFeltState();
           onUpdate();
         }
+        // Cache le Dolly passé les 4 premières secondes ou dès qu'on commence à miser
+        if (elapsed > 4000 || bets.length > 0) {
+          if (lastWinner !== null && bets.length > 0) {
+            lastWinner = null;
+            renderFeltState();
+          }
+        }
         const rem = (BET_MS - elapsed) / 1000;
-        updateLiveBar(`Tour #${rId % 10000} · Faites vos jeux`, `${rem.toFixed(1).replace('.', ',')}s`, (rem / (BET_MS / 1000)) * 100, 'open');
-      } else if (elapsed < BET_MS + SPIN_MS) {
-        // PHASE 2 : RIEN NE VA PLUS — LA ROUE TOURNE EN DIRECT POUR TOUT LE MONDE (7s)
+        const winBanner = (elapsed < 3800 && liveHistory[0])
+          ? `♛ Sorti : ${liveHistory[0].n} ${liveHistory[0].n === 0 ? 'Vert' : REDS.has(liveHistory[0].n) ? 'Rouge' : 'Noir'} · Faites vos jeux !`
+          : `Tour #${rId % 10000} · Faites vos jeux`;
+        updateLiveBar(winBanner, `${rem.toFixed(1).replace('.', ',')}s`, (rem / (BET_MS / 1000)) * 100, 'open');
+      } else {
+        // PHASE 2 : RIEN NE VA PLUS — LA ROUE TOURNE EN DIRECT POUR TOUT LE MONDE (6,5s)
         const spinElapsed = elapsed - BET_MS;
         if (spinningRoundId !== rId) {
           spinningRoundId = rId;
           phase = 'spinning';
           clearHighlight();
 
-          // Verrouille et débite les mises posées par ce joueur avant la fermeture !
           if (bets.length > 0) {
             const cost = total();
             if (cost <= data.balance) {
@@ -520,82 +533,72 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
 
           wheelRef?.setBallSkin?.(data.cosmetics.ballSkin);
           wheelRef?.setLightning?.(data.lightning);
-          wheelRef?.(rInfo.winner, SPIN_MS - 180, spinElapsed, rInfo.angleOffset);
+          wheelRef?.(rInfo.winner, SPIN_MS - 150, spinElapsed, rInfo.angleOffset);
         }
-        const rem = (BET_MS + SPIN_MS - elapsed) / 1000;
+        const rem = Math.max(0, (CYCLE_MS - elapsed) / 1000);
         updateLiveBar(`🔒 Rien ne va plus · Tirage en direct #${rId % 10000}`, `${rem.toFixed(1).replace('.', ',')}s`, (rem / (SPIN_MS / 1000)) * 100, 'locked');
-      } else {
-        // PHASE 3 : RÉSULTAT & PAIEMENT (4s)
-        if (settledRoundId !== rId) {
-          settledRoundId = rId;
-          phase = 'result';
-          const n = rInfo.winner;
-          lastWinner = n;
-
-          if (!liveHistory.some(h => h.roundId === rId)) {
-            liveHistory.unshift({ roundId: rId, n, lmult: rInfo.lightning[n] || 0 });
-            liveHistory = liveHistory.slice(0, 14);
-          }
-          data.fair.roulStats[n] = (data.fair.roulStats[n] || 0) + 1;
-
-          // Si le joueur avait misé sur ce tour en direct, on règle ses gains !
-          if (lockedBets.length > 0) {
-            const paid = lockedBets.reduce((s, b) => s + b.v, 0);
-            const struckMult = data.lightning ? (rInfo.lightning[n] || 0) : 0;
-            let win = 0;
-            let hitStraight = false;
-            for (const b of lockedBets) {
-              const spot = table[b.id];
-              if (spot && spot.hit(n)) {
-                if (spot.nums.length === 1) {
-                  hitStraight = true;
-                  win += b.v * (data.lightning ? (struckMult || 30) : 36);
-                } else {
-                  win += b.v * spot.mult;
-                }
-              }
-            }
-            const colWord = n === 0 ? 'Vert' : REDS.has(n) ? 'Rouge' : 'Noir';
-            store.recordRound({
-              game: 'roulette',
-              bet: paid,
-              win,
-              result: `Direct #${rId % 10000} · N° ${n} ${colWord}`,
-              meta: { n, lmult: struckMult || undefined }
-            });
-
-            if (win > 0) {
-              if (hitStraight) store.unlockAchievement('roul_straight');
-              if (n === 0) store.unlockAchievement('roul_zero');
-              if (hitStraight && struckMult >= 50) store.unlockAchievement('roul_light');
-              if (hitStraight && struckMult >= 200) store.unlockAchievement('roul_500x');
-            }
-            if (activeView) sfx(win > paid ? 'win' : win > 0 ? 'draw' : 'sweep');
-
-            if (activeView && (win >= paid * 12 && win >= 5000)) {
-              celebrateWin({
-                amount: win,
-                mult: paid > 0 ? win / paid : 0,
-                title: struckMult >= 100 ? `LIGHTNING ×${struckMult} !` : '',
-                subtitle: `Tour en direct #${rId % 10000} · N° ${n} ${colWord}`,
-                sfx
-              });
-            }
-            lockedBets = [];
-          } else {
-            save();
-          }
-
-          wheelRef?.snapToNumber?.(n);
-          renderFeltState();
-          onUpdate();
-        }
-        const n = rInfo.winner;
-        const colWord = n === 0 ? 'Vert' : REDS.has(n) ? 'Rouge' : 'Noir';
-        const rem = (CYCLE_MS - elapsed) / 1000;
-        updateLiveBar(`♛ Résultat Direct : N° ${n} ${colWord} · Prochain tour…`, `${rem.toFixed(1).replace('.', ',')}s`, (rem / 4) * 100, 'result');
       }
     }, 100);
+  }
+
+  function settleLiveRound(rId, rInfo) {
+    settledRoundId = rId;
+    const n = rInfo.winner;
+    lastWinner = n;
+
+    if (!liveHistory.some(h => h.roundId === rId)) {
+      liveHistory.unshift({ roundId: rId, n, lmult: rInfo.lightning[n] || 0 });
+      liveHistory = liveHistory.slice(0, 14);
+    }
+    data.fair.roulStats[n] = (data.fair.roulStats[n] || 0) + 1;
+
+    if (lockedBets.length > 0) {
+      const paid = lockedBets.reduce((s, b) => s + b.v, 0);
+      const struckMult = data.lightning ? (rInfo.lightning[n] || 0) : 0;
+      let win = 0;
+      let hitStraight = false;
+      for (const b of lockedBets) {
+        const spot = table[b.id];
+        if (spot && spot.hit(n)) {
+          if (spot.nums.length === 1) {
+            hitStraight = true;
+            win += b.v * (data.lightning ? (struckMult || 30) : 36);
+          } else {
+            win += b.v * spot.mult;
+          }
+        }
+      }
+      const colWord = n === 0 ? 'Vert' : REDS.has(n) ? 'Rouge' : 'Noir';
+      store.recordRound({
+        game: 'roulette',
+        bet: paid,
+        win,
+        result: `Direct #${rId % 10000} · N° ${n} ${colWord}`,
+        meta: { n, lmult: struckMult || undefined }
+      });
+
+      if (win > 0) {
+        if (hitStraight) store.unlockAchievement('roul_straight');
+        if (n === 0) store.unlockAchievement('roul_zero');
+        if (hitStraight && struckMult >= 50) store.unlockAchievement('roul_light');
+        if (hitStraight && struckMult >= 200) store.unlockAchievement('roul_500x');
+      }
+      if (activeView) sfx(win > paid ? 'win' : win > 0 ? 'draw' : 'sweep');
+
+      if (activeView && (win >= paid * 12 && win >= 5000)) {
+        celebrateWin({
+          amount: win,
+          mult: paid > 0 ? win / paid : 0,
+          title: struckMult >= 100 ? `LIGHTNING ×${struckMult} !` : '',
+          subtitle: `Tour en direct #${rId % 10000} · N° ${n} ${colWord}`,
+          sfx
+        });
+      }
+      lockedBets = [];
+    } else {
+      save();
+    }
+    wheelRef?.snapToNumber?.(n);
   }
 
   function updateLiveBar(txt, timerStr, pct, cls) {
@@ -623,7 +626,8 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
       const amt = totals[id] || 0;
       const isSpot = el.classList.contains('spot');
       el.classList.toggle('hasBet', amt > 0);
-      el.disabled = locked;
+      // Ne jamais mettre el.disabled = true pour que le clic déclenche toujours un retour clair !
+      el.classList.toggle('tableLocked', locked);
       const anchor = el.querySelector('.chipAnchor');
       if (anchor) {
         anchor.innerHTML = amt > 0 ? renderStackHTML(amt, skin, { compact: isSpot }) : '';

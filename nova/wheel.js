@@ -243,42 +243,44 @@ export function init(host, onSfx) {
     if (spin) {
       const s = spin;
       const t = Math.min(1, Math.max(0, (now - s.start) / s.duration));
-      const rotorEase = 1 - Math.pow(1 - t, 2.05);
+
+      // Décélération douce et continue du cylindre jusqu'à sa vitesse de croisière
+      const rotorEase = 1 - Math.pow(1 - t, 1.7);
       angle = s.a + s.da * rotorEase;
+      const pocketNow = angle + s.idx * step;
 
-      const ballEase = 1 - Math.pow(1 - t, 2.38);
-      let rawBall = s.b + s.db * ballEase;
+      // Décélération continue et naturelle de la bille (aucun détour ni accélération en fin de course !)
+      const ballEase = 1 - Math.pow(1 - t, 2.35);
+      const rel = s.rel0 + s.relDelta * ballEase;
 
-      if (t < 0.52) {
-        rad = 2.14 - 0.03 * (t / 0.52);
+      if (t < 0.54) {
+        rad = 2.13 - 0.02 * (t / 0.54);
         h = 0.41;
       } else if (t < 0.72) {
-        const u = (t - 0.52) / 0.20;
+        const u = (t - 0.54) / 0.18;
         if (!s.deflectorSounded) {
           s.deflectorSounded = true;
           onSfx?.('deflector');
         }
         rad = 2.11 - 0.78 * (u * u * (3 - 2 * u));
-        h = 0.41 - 0.207 * u + Math.abs(Math.sin(u * Math.PI * 2)) * 0.05;
+        h = 0.41 - 0.207 * u + Math.abs(Math.sin(u * Math.PI * 1.5)) * 0.035;
       } else {
         const u = (t - 0.72) / 0.28;
-        const damp = Math.pow(1 - u, 2.2);
-        const hop = Math.abs(Math.sin(u * 3 * Math.PI)) * damp;
+        const damp = Math.pow(1 - u, 2.5);
+        const hop = Math.abs(Math.sin(u * 2.5 * Math.PI)) * damp;
 
-        const bounceStep = Math.floor(u * 3.1);
+        const bounceStep = Math.floor(u * 2.4);
         if (bounceStep > s.lastBounce && bounceStep <= 2) {
           s.lastBounce = bounceStep;
-          onSfx?.('pocket', 0.85 - bounceStep * 0.25);
+          onSfx?.('pocket', 0.8 - bounceStep * 0.25);
         }
 
-        const pocketNow = angle + s.idx * step;
-        const lockBlend = u * u * (3 - 2 * u);
-        rawBall = rawBall * (1 - lockBlend) + pocketNow * lockBlend;
-        rad = 1.33 + hop * 0.065;
-        h = 0.203 + hop * 0.07;
+        rad = 1.33 + hop * 0.045;
+        h = 0.203 + hop * 0.055;
       }
 
-      ball = rawBall;
+      // Position exacte = angle réel de la case gagnante + angle relatif décroissant jusqu'à 0
+      ball = pocketNow + rel;
 
       if (t >= 1) {
         angle = ((angle % tau) + tau) % tau;
@@ -295,8 +297,8 @@ export function init(host, onSfx) {
       }
       view.draw(angle, ball, rad, h);
     } else {
-      // Rotation classique continue 24h/24 à vitesse constante, bille posée dans sa case !
-      angle = (angle + 0.00032 * dt) % tau;
+      // Rotation classique douce et continue 24h/24, bille posée dans sa case
+      angle = (angle + 0.00028 * dt) % tau;
       if (lockedPocketIdx >= 0) {
         ball = angle + lockedPocketIdx * step;
         rad = 1.33;
@@ -312,24 +314,23 @@ export function init(host, onSfx) {
     if (host.clientWidth) view.draw(angle, ball, rad, h);
   }).observe(host);
 
-  // Permet un tirage synchronisé en direct (avec durée exacte et rattrapage si on rejoint en cours de tour !)
-  const runSpin = (n, durationMs = 6800, alreadyElapsedMs = 0, deterministicAngle = null) => new Promise(resolve => {
+  const runSpin = (n, durationMs = 6200, alreadyElapsedMs = 0, deterministicAngle = null) => new Promise(resolve => {
     const idx = Math.max(0, WHEEL_SEQ.indexOf(n));
     lockedPocketIdx = -1;
     const extra = deterministicAngle !== null ? deterministicAngle : (0.2 + Math.random() * 0.75) * tau;
-    const da = 2 * tau + extra;
-    const finalRotor = angle + da;
-    const finalPocket = finalRotor + idx * step;
-    const delta = ((ball - finalPocket) % tau + tau) % tau;
-    const db = -5 * tau - delta;
+    const da = 1.5 * tau + extra;
+    const startPocket = angle + idx * step;
+    const rel0 = ((ball - startPocket) % tau + tau) % tau;
+    // Exactement 5 tours inverses relatifs pour atterrir pile dans l'alvéole (rel = -5*tau ≡ 0 mod tau)
+    const relDelta = -5 * tau - rel0;
 
     spin = {
       a: angle,
-      b: ball,
       da,
-      db,
       idx,
-      deflectorSounded: alreadyElapsedMs > durationMs * 0.55,
+      rel0,
+      relDelta,
+      deflectorSounded: alreadyElapsedMs > durationMs * 0.56,
       lastBounce: alreadyElapsedMs > durationMs * 0.75 ? 2 : 0,
       start: performance.now() - Math.max(0, alreadyElapsedMs),
       duration: reduced ? 400 : Math.max(800, durationMs),

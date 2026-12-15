@@ -166,9 +166,9 @@ export function studio(data, save, modal, icon) {
         <label class="fieldlabel">Ambiance musicale
           <select id="trackPick">${tracks.map(([k, lbl]) => `<option value="${k}" ${settings.track === k ? 'selected' : ''}>${lbl}</option>`).join('')}</select>
         </label>
-        ${[['music', 'Musique'], ['fx', 'Effets de table']].map(([k, lbl]) => `
+        ${[['music', 'Ambiance'], ['fx', 'Effets de table']].map(([k, lbl]) => `
           <label class="volume"><span>${lbl}</span>
-            <input type="range" min="0" max="100" value="${settings[k]}" id="vol_${k}">
+            <input type="range" class="rgSlider" style="--pct:${settings[k]}%" min="0" max="100" value="${settings[k]}" id="vol_${k}">
             <output>${settings[k]} %</output>
           </label>`).join('')}
         <button class="primary" id="muteBtn">${settings.fx || settings.music ? 'Tout couper' : 'Réactiver le son'}</button>
@@ -182,6 +182,7 @@ export function studio(data, save, modal, icon) {
         const el = document.getElementById('vol_' + k);
         el.oninput = () => {
           settings[k] = +el.value;
+          el.style.setProperty('--pct', el.value + '%');
           el.nextElementSibling.textContent = el.value + ' %';
           mix();
           save();

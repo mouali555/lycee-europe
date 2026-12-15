@@ -1,16 +1,16 @@
 // LE ROYAL GOLD — Orchestrateur Principal : Roulette 3D En Direct 24/7, Blackjack 3D, Slots, Crash, Plinko, Patrimoine & Négoce, Boutique Diamant & Radio/Spotify
-import { studio } from './audio.js?v=rg3';
+import { studio } from './audio.js?v=rg4';
 import {
   createStore, SALONS, COSMETICS, RIVALS, ACHIEVEMENTS,
   fmt, fmtShort, chipLabel
-} from './state.js?v=rg3';
-import { getChipSprite, celebrateWin } from './chips3d.js?v=rg3';
-import { createRouletteController } from './roulette-ui.js?v=rg3';
-import { createBlackjackController } from './blackjack.js?v=rg3';
-import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg3';
-import { createMarketController } from './market.js?v=rg3';
-import { initMusicDock } from './radio.js?v=rg3';
-import { adventure } from './astral.js?v=rg3';
+} from './state.js?v=rg4';
+import { getChipSprite, celebrateWin } from './chips3d.js?v=rg4';
+import { createRouletteController } from './roulette-ui.js?v=rg4';
+import { createBlackjackController } from './blackjack.js?v=rg4';
+import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg4';
+import { createMarketController } from './market.js?v=rg4';
+import { initMusicDock } from './radio.js?v=rg4';
+import { adventure } from './astral.js?v=rg4';
 
 const $ = s => document.querySelector(s);
 const all = s => [...document.querySelectorAll(s)];
@@ -78,7 +78,7 @@ store.onEvent((type, payload) => {
   }
 });
 
-const wheelPromise = import('./wheel.js?v=rg3')
+const wheelPromise = import('./wheel.js?v=rg4')
   .then(m => {
     const run = m.init($('#wheel'), (kind, val) => sfx(kind, val));
     run.setBallSkin(data.cosmetics.ballSkin);

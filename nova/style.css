@@ -266,11 +266,14 @@ small{display:block;color:var(--muted);font-size:12px}
 
 .hotspotsLayer{position:absolute;inset:0;pointer-events:none;z-index:6}
 .hotspotsLayer .spot{
-  position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;
+  position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;
   pointer-events:auto;background:transparent;
 }
+.hotspotsLayer .spot.street{width:18px;height:12px;border-radius:8px}
 .hotspotsLayer .spot:hover{background:radial-gradient(circle,#ffe194b8 25%,transparent 70%)}
 .hotspotsLayer .spot.hasBet{z-index:9}
+.cell.tableLocked{cursor:not-allowed;opacity:.86}
+.cell>span{pointer-events:none}
 
 .dolly3d{
   position:absolute;z-index:12;width:30px;height:40px;pointer-events:none;
@@ -718,10 +721,28 @@ dialog .primary{width:100%;min-width:0}
 .negInputRow input{flex:1;margin:0!important}
 .negInputRow .primary{min-width:165px;height:44px}
 
-/* LECTEUR PERSISTANT RADIO DIRECT 24/7 & SPOTIFY */
+/* Curseur de Volume Royal Gold (remplace les barres HTML par défaut) */
+input[type=range].rgSlider,.volume input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:7px;border-radius:99px;
+  background:linear-gradient(90deg,var(--gold) var(--pct,50%),#262632 var(--pct,50%));
+  outline:none;cursor:pointer;border:1px solid #ffffff1a;margin:0;padding:0;
+}
+input[type=range].rgSlider::-webkit-slider-thumb,.volume input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:17px;height:17px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff6cc,var(--gold) 55%,#9e6c14 100%);
+  border:2px solid #14120b;box-shadow:0 0 10px #ebc47288;cursor:pointer;transition:transform .12s;
+}
+input[type=range].rgSlider::-webkit-slider-thumb:hover,.volume input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+input[type=range].rgSlider::-moz-range-thumb,.volume input[type=range]::-moz-range-thumb{
+  width:17px;height:17px;border-radius:50%;border:2px solid #14120b;
+  background:radial-gradient(circle at 35% 30%,#fff6cc,var(--gold) 55%,#9e6c14 100%);
+  box-shadow:0 0 10px #ebc47288;cursor:pointer;
+}
+
+/* LECTEUR MUSICAL SIMPLIFIÉ & PERSISTANT (NE COUPE JAMAIS QUAND RÉDUIT) */
 .musicDock{
-  position:fixed;right:18px;bottom:16px;z-index:75;width:min(350px,calc(100vw - 24px));
-  background:#121218f2;backdrop-filter:blur(12px);border:1px solid #ebc4724f;
+  position:fixed;right:18px;bottom:16px;z-index:75;width:min(365px,calc(100vw - 24px));
+  background:#121218f5;backdrop-filter:blur(12px);border:1px solid #ebc4724f;
   border-radius:16px;box-shadow:0 16px 42px #000c;overflow:hidden;
 }
 .mdHeader{display:flex;align-items:center;gap:10px;padding:8px 11px}
@@ -735,25 +756,40 @@ dialog .primary{width:100%;min-width:0}
 .mdTitle strong{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mdExpandBtn{width:28px;height:28px;border-radius:8px;background:#ffffff10;font-size:13px}
 
-.mdBody{border-top:1px solid #ffffff16;padding:10px 11px 12px;display:flex;flex-direction:column;gap:9px;max-height:70vh;overflow:auto}
-.mdModeTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.mdModeTabs button{height:31px;border-radius:8px;background:#1b1b24;border:1px solid #ffffff16;font-size:11.5px;font-weight:750}
-.mdModeTabs button.on{background:var(--gold);color:#141209}
-.mdStations{display:flex;flex-direction:column;gap:5px}
-.mdStations button{
-  justify-content:flex-start;padding:7px 10px;border-radius:9px;background:#181820;border:1px solid #ffffff14;
-  font-size:12px;gap:8px;text-align:left;
+/* IMPORTANT : jamais display:none pour que Spotify continue de jouer en arrière-plan quand réduit ! */
+.mdBody{
+  height:0;overflow:hidden;opacity:0;pointer-events:none;padding:0 11px;border-top:0 solid #ffffff16;
+  display:flex;flex-direction:column;gap:9px;transition:opacity .18s ease;
 }
-.mdStations button span{font:800 9.5px Space;color:var(--gold);background:#262014;padding:2px 6px;border-radius:5px}
-.mdStations button.on{border-color:var(--mint);background:#10221a}
-.mdVol{display:flex;flex-direction:column;gap:4px}
-.mdVol input{width:100%;accent-color:var(--gold)}
+.musicDock.expanded .mdBody{
+  height:auto;max-height:72vh;overflow:auto;opacity:1;pointer-events:auto;
+  padding:10px 11px 12px;border-top-width:1px;
+}
 
-.mdSpotPresets{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
-.mdSpotPresets button{height:29px;border-radius:8px;background:#181820;border:1px solid #ffffff16;font-size:11.5px;font-weight:700}
-.mdSpotPresets button.on{border-color:#1db954;background:#102819;color:#8ef0b0}
-.mdSpotCustom{display:flex;gap:6px}
-.mdSpotCustom input{flex:1;background:#0b0b10;border:1px solid #ffffff22;border-radius:8px;padding:6px 9px;color:#fff;font:inherit;font-size:11.5px}
+.mdSearchRow{display:flex;gap:6px}
+.mdSearchRow input{
+  flex:1;min-width:0;background:#0b0b10;border:1px solid #ffffff24;border-radius:9px;
+  padding:7px 10px;color:#fff;font:inherit;font-size:12px;
+}
+.mdQuickActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mdVolWrap{flex:1;display:flex;align-items:center;gap:8px;background:#181822;border:1px solid #ffffff14;border-radius:10px;padding:6px 10px;min-width:155px}
+.mdVolIcon{font-size:13px;line-height:1}
+.mdVolWrap b{font:800 11px Space;color:var(--gold);min-width:32px;text-align:right}
+
+.mdResults{display:flex;flex-direction:column;gap:5px;max-height:210px;overflow:auto}
+.mdSearching{font-size:12px;color:var(--muted);text-align:center;padding:8px}
+.mdTrackItem{
+  display:flex;align-items:center;gap:9px;width:100%;padding:6px 8px;border-radius:10px;
+  background:#181822;border:1px solid #ffffff14;text-align:left;justify-content:space-between;
+}
+.mdTrackItem:hover{border-color:var(--gold);background:#201d15}
+.mdTrackItem img{width:34px;height:34px;border-radius:6px;object-fit:cover;flex:none}
+.mdTrackItem div{flex:1;min-width:0}
+.mdTrackItem b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdTrackItem small{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdTrackItem span{color:var(--gold);font-size:12px;padding:0 4px}
+
+.mdSpotBox{border-radius:12px;overflow:hidden;background:#0b0b10}
 .mdSpotFrame{border-radius:12px;display:block;background:#0b0b10}
 
 .statPills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}

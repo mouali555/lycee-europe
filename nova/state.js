@@ -17,9 +17,9 @@ export const CHIP_META = {
 
 // Salons VIP exigeants : il faut de vraies heures de jeu & de volume pour débloquer les cercles privés !
 export const SALONS = [
-  { id: 'emeraude', name: 'Salon Classique',       sub: 'Mises de 1 à 2 500 jetons · Accès libre',        minVip: 1,  minBet: 1,   maxBet: 2500 },
-  { id: 'ornoir',   name: 'Salon Royal Or',        sub: 'Mises jusqu’à 50 000 jetons · Requis : VIP 8',   minVip: 8,  minBet: 25,  maxBet: 50000 },
-  { id: 'imperial', name: 'Cercle Privé Impérial', sub: 'Mises jusqu’à 2 500 000 jetons · Requis : VIP 20',minVip: 20, minBet: 500, maxBet: 2500000 }
+  { id: 'emeraude', name: 'Salon Classique',       sub: 'Mises de 1 à 10 000 jetons · Accès libre',        minVip: 1,  minBet: 1,   maxBet: 10000 },
+  { id: 'ornoir',   name: 'Salon Royal Or',        sub: 'Mises jusqu’à 150 000 jetons · Requis : VIP 8',  minVip: 8,  minBet: 25,  maxBet: 150000 },
+  { id: 'imperial', name: 'Cercle Privé Impérial', sub: 'Mises jusqu’à 5 000 000 jetons · Requis : VIP 20',minVip: 20, minBet: 500, maxBet: 5000000 }
 ];
 
 export const VIP_TITLES = [
@@ -210,10 +210,9 @@ export function createStore() {
     assets: [], // [{ uid, id, paidPrice, boughtAt, pawnDebt }]
     marketLockouts: {}, // id -> timestamp
     radio: {
-      mode: 'radio', // 'radio' | 'spotify'
-      station: 'metal',
+      mode: 'live', // 'live' | 'search' | 'spotify'
       volume: 45,
-      spotifyUri: 'artist/6ZLTlhejhndI4Rh53vYhrY', // Ozzy Osbourne par défaut !
+      spotifyUri: '',
       open: false
     },
     relics: {},

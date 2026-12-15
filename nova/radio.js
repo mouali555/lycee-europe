@@ -1,29 +1,15 @@
-// LE ROYAL GOLD — Lecteur Musical Persistant : Radio Direct 24/7 (Rock / Hard Rock / Lounge Casino) + Spotify Intégré (Ozzy Osbourne, Black Sabbath, AC/DC, etc.)
-export const LIVE_STATIONS = [
-  { id: 'metal',   name: 'Heavy Metal & Hard Rock Live', url: 'https://ice1.somafm.com/metal-128-mp3',       tag: 'LIVE · METAL' },
-  { id: 'rock',    name: 'Classic Rock & Légendes Live', url: 'https://stream.radioparadise.com/rock-128',   tag: 'LIVE · ROCK' },
-  { id: '70s',     name: 'Rock 70s & Vinyle Live',       url: 'https://ice1.somafm.com/seventies-128-mp3',   tag: 'LIVE · 70s' },
-  { id: 'lounge',  name: 'Casino Espionnage & Jazz Live',url: 'https://ice1.somafm.com/secretagent-128-mp3', tag: 'LIVE · CASINO' }
-];
-
-export const SPOTIFY_PRESETS = [
-  { label: '🦇 Ozzy Osbourne', uri: 'artist/6ZLTlhejhndI4Rh53vYhrY' },
-  { label: '🤘 Black Sabbath', uri: 'artist/5M52tdBnJaKSvOpJGz8mfZ' },
-  { label: '⚡ AC/DC',         uri: 'artist/711MCceyCBcFnzjGY4Q7Un' },
-  { label: '🌹 Guns N’ Roses', uri: 'artist/3qm84nBOXUEQ2vnTfUTTFC' },
-  { label: '🎸 Metallica',     uri: 'artist/2ye2Wgw4gimLv2eAKyk1NB' },
-  { label: '🍸 Frank Sinatra', uri: 'artist/1Mxqyy3pSjf8kZZL4QVxS0' }
-];
+// LE ROYAL GOLD — Lecteur Musical Simplifié & Persistant :
+// - Ne coupe JAMAIS la musique (ni Radio, ni Spotify, ni Recherche) quand on réduit avec la flèche !
+// - Zéro playlist imposée : un champ simple pour écrire ta musique et la jouer sur le site, ou coller un lien Spotify, ou écouter le Direct.
+const LIVE_STREAM_URL = 'https://stream.radioparadise.com/rock-128';
 
 function parseSpotifyInput(raw) {
   const txt = String(raw || '').trim();
   if (!txt) return null;
-  // Supporte https://open.spotify.com/artist/..., /track/..., /playlist/..., /album/... ou spotify:artist:...
   const urlMatch = txt.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(artist|track|album|playlist)\/([a-zA-Z0-9]+)/);
   if (urlMatch) return `${urlMatch[1]}/${urlMatch[2]}`;
   const uriMatch = txt.match(/spotify:(artist|track|album|playlist):([a-zA-Z0-9]+)/);
   if (uriMatch) return `${uriMatch[1]}/${uriMatch[2]}`;
-  if (/^(artist|track|album|playlist)\/[a-zA-Z0-9]+$/.test(txt)) return txt;
   return null;
 }
 
@@ -37,190 +23,245 @@ export function initMusicDock({ store, notify }) {
   audio.volume = Math.max(0, Math.min(1, (rState.volume ?? 45) / 100));
 
   let isPlaying = false;
-  let userWantedLive = true; // Auto-démarre la radio live dès le 1er clic si en mode radio !
+  let currentLabel = 'Musique En Direct';
+  let currentSub = 'RADIO LIVE';
   let hasAutoStarted = false;
+  let userPaused = false;
+  let lastSpotifySrc = '';
 
   const dock = document.createElement('aside');
   dock.id = 'musicDock';
-  dock.className = 'musicDock';
+  dock.className = 'musicDock' + (rState.open ? ' expanded' : '');
+  dock.innerHTML = `
+    <div class="mdHeader">
+      <button id="mdPlayBtn" class="mdPlayBtn" title="Lecture / Pause">▶</button>
+      <div class="mdTitle" id="mdToggleExpand">
+        <small id="mdSubTxt">RADIO LIVE</small>
+        <strong id="mdTitleTxt">Musique En Direct</strong>
+      </div>
+      <button id="mdExpandBtn" class="mdExpandBtn" title="Ouvrir / Réduire">▴</button>
+    </div>
+
+    <div class="mdBody" id="mdBody">
+      <form class="mdSearchRow" id="mdSearchForm">
+        <input id="mdSearchInp" placeholder="Écris une musique ou colle un lien Spotify…" autocomplete="off">
+        <button type="submit" class="qBtn gold">Chercher</button>
+      </form>
+
+      <div class="mdQuickActions">
+        <button type="button" id="mdLiveBtn" class="qBtn on">📻 Radio Direct</button>
+        <div class="mdVolWrap">
+          <span class="mdVolIcon">🔊</span>
+          <input type="range" id="mdVolInp" class="rgSlider" min="0" max="100" value="${rState.volume ?? 45}" aria-label="Volume musique">
+          <b id="mdVolPct">${rState.volume ?? 45}%</b>
+        </div>
+      </div>
+
+      <div id="mdResults" class="mdResults" hidden></div>
+
+      <div id="mdSpotBox" class="mdSpotBox" hidden>
+        <iframe
+          id="mdSpotFrame"
+          class="mdSpotFrame"
+          width="100%"
+          height="152"
+          frameBorder="0"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          loading="lazy">
+        </iframe>
+      </div>
+    </div>
+  `;
   document.body.appendChild(dock);
 
-  function currentStation() {
-    return LIVE_STATIONS.find(s => s.id === rState.station) || LIVE_STATIONS[0];
+  const playBtn = document.getElementById('mdPlayBtn');
+  const subEl = document.getElementById('mdSubTxt');
+  const titleEl = document.getElementById('mdTitleTxt');
+  const expandBtn = document.getElementById('mdExpandBtn');
+  const searchForm = document.getElementById('mdSearchForm');
+  const searchInp = document.getElementById('mdSearchInp');
+  const liveBtn = document.getElementById('mdLiveBtn');
+  const volInp = document.getElementById('mdVolInp');
+  const volPct = document.getElementById('mdVolPct');
+  const resultsEl = document.getElementById('mdResults');
+  const spotBox = document.getElementById('mdSpotBox');
+  const spotFrame = document.getElementById('mdSpotFrame');
+
+  function syncSliderVisual(el) {
+    const val = Number(el.value) || 0;
+    el.style.setProperty('--pct', val + '%');
+  }
+  syncSliderVisual(volInp);
+
+  function syncUI() {
+    dock.classList.toggle('expanded', !!rState.open);
+    expandBtn.textContent = rState.open ? '▾' : '▴';
+
+    if (rState.mode === 'spotify') {
+      playBtn.textContent = '🎵';
+      playBtn.classList.add('playing');
+      subEl.textContent = 'SPOTIFY ACTIF';
+      titleEl.textContent = 'Lecteur Spotify intégré';
+      liveBtn.classList.remove('on');
+      spotBox.hidden = false;
+      resultsEl.hidden = true;
+    } else {
+      playBtn.textContent = isPlaying ? '❚❚' : '▶';
+      playBtn.classList.toggle('playing', isPlaying);
+      subEl.textContent = isPlaying ? currentSub : `${currentSub} · En pause`;
+      titleEl.textContent = currentLabel;
+      liveBtn.classList.toggle('on', rState.mode === 'live');
+      spotBox.hidden = true;
+    }
   }
 
-  function startRadioStream() {
-    const st = currentStation();
-    const targetSrc = st.url;
-    if (audio.src !== targetSrc) {
-      audio.src = targetSrc;
+  function playStream(url, label, sub, loopTrack = false) {
+    rState.mode = loopTrack ? 'track' : 'live';
+    currentLabel = label;
+    currentSub = sub;
+    userPaused = false;
+    save();
+
+    audio.loop = loopTrack;
+    if (audio.src !== url) {
+      audio.src = url;
       audio.load();
     }
     audio.volume = Math.max(0, Math.min(1, (rState.volume ?? 45) / 100));
     audio.play().then(() => {
       isPlaying = true;
-      renderDock();
+      syncUI();
     }).catch(() => {
       isPlaying = false;
-      renderDock();
+      syncUI();
     });
   }
 
-  function stopRadioStream() {
+  function pauseAudio() {
+    userPaused = true;
     audio.pause();
     isPlaying = false;
-    renderDock();
+    syncUI();
   }
 
-  function togglePlay() {
+  function loadSpotify(uri) {
+    pauseAudio();
+    rState.mode = 'spotify';
+    rState.spotifyUri = uri;
+    save();
+    const targetSrc = `https://open.spotify.com/embed/${uri}?utm_source=generator&theme=0`;
+    // On ne recharge l'iframe QUE si l'URI change vraiment — jamais lorsqu'on réduit avec la flèche !
+    if (lastSpotifySrc !== targetSrc) {
+      lastSpotifySrc = targetSrc;
+      spotFrame.src = targetSrc;
+    }
+    syncUI();
+  }
+
+  // Auto-démarrage doux de la musique en direct au premier clic si l'utilisateur n'a pas mis pause
+  document.addEventListener('pointerdown', () => {
+    if (hasAutoStarted) return;
+    hasAutoStarted = true;
+    if (!userPaused && rState.mode === 'live' && !isPlaying) {
+      playStream(LIVE_STREAM_URL, 'Musique En Direct', 'RADIO LIVE', false);
+    }
+  }, { once: true, capture: true, passive: true });
+
+  playBtn.onclick = () => {
     if (rState.mode === 'spotify') {
       rState.open = !rState.open;
       save();
-      renderDock();
+      syncUI();
       return;
     }
-    if (isPlaying) {
-      userWantedLive = false;
-      stopRadioStream();
-    } else {
-      userWantedLive = true;
-      startRadioStream();
-    }
-  }
+    if (isPlaying) pauseAudio();
+    else playStream(audio.src || LIVE_STREAM_URL, currentLabel, currentSub, rState.mode === 'track');
+  };
 
-  // Démarre la radio en direct proprement au premier geste utilisateur sur le casino
-  const firstGesture = () => {
-    if (hasAutoStarted) return;
-    hasAutoStarted = true;
-    if (rState.mode === 'radio' && userWantedLive && !isPlaying) {
-      startRadioStream();
+  expandBtn.onclick = document.getElementById('mdToggleExpand').onclick = () => {
+    rState.open = !rState.open;
+    save();
+    syncUI();
+  };
+
+  liveBtn.onclick = () => {
+    resultsEl.hidden = true;
+    playStream(LIVE_STREAM_URL, 'Musique En Direct', 'RADIO LIVE', false);
+  };
+
+  volInp.oninput = () => {
+    const v = Math.max(0, Math.min(100, Number(volInp.value) || 0));
+    rState.volume = v;
+    audio.volume = v / 100;
+    volPct.textContent = v + '%';
+    syncSliderVisual(volInp);
+    save();
+  };
+
+  // Recherche directe de musique par titre/artiste OU collage d'un lien Spotify
+  searchForm.onsubmit = async e => {
+    e.preventDefault();
+    const q = searchInp.value.trim();
+    if (!q) return;
+
+    const sp = parseSpotifyInput(q);
+    if (sp) {
+      loadSpotify(sp);
+      return;
+    }
+
+    resultsEl.hidden = false;
+    resultsEl.innerHTML = '<div class="mdSearching">Recherche en cours…</div>';
+
+    try {
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=5`);
+      const json = await res.json();
+      const tracks = (json.results || []).filter(t => t.previewUrl);
+
+      if (!tracks.length) {
+        resultsEl.innerHTML = '<div class="mdSearching">Aucun titre trouvé. Essaie un autre nom ou colle un lien Spotify.</div>';
+        return;
+      }
+
+      resultsEl.innerHTML = tracks.map((t, idx) => `
+        <button type="button" class="mdTrackItem" data-tr-idx="${idx}">
+          <img src="${t.artworkUrl60 || ''}" alt="">
+          <div>
+            <b>${escapeHTML(t.trackName)}</b>
+            <small>${escapeHTML(t.artistName)}</small>
+          </div>
+          <span>▶</span>
+        </button>
+      `).join('');
+
+      resultsEl.querySelectorAll('[data-tr-idx]').forEach(btn => {
+        btn.onclick = () => {
+          const t = tracks[+btn.dataset.trIdx];
+          playStream(t.previewUrl, t.trackName, t.artistName.toUpperCase(), true);
+        };
+      });
+    } catch {
+      resultsEl.innerHTML = '<div class="mdSearching">Recherche indisponible · Colle un lien Spotify ou utilise la Radio Direct.</div>';
     }
   };
-  document.addEventListener('pointerdown', firstGesture, { once: true, capture: true, passive: true });
 
-  function renderDock() {
-    const st = currentStation();
-    const isSpotify = rState.mode === 'spotify';
-    dock.classList.toggle('expanded', !!rState.open);
-
-    dock.innerHTML = `
-      <div class="mdHeader">
-        <button id="mdPlayBtn" class="mdPlayBtn ${isPlaying ? 'playing' : ''}" title="${isSpotify ? 'Ouvrir / Fermer Spotify' : (isPlaying ? 'Mettre en pause la radio en direct' : 'Écouter la radio en direct')}">
-          ${isSpotify ? '🎵' : (isPlaying ? '❚❚' : '▶')}
-        </button>
-        <div class="mdTitle" id="mdToggleExpand">
-          <small>${isSpotify ? 'SPOTIFY INTÉGRÉ' : `${st.tag}${isPlaying ? ' ●' : ' (En pause)'}`}</small>
-          <strong>${isSpotify ? (SPOTIFY_PRESETS.find(p => p.uri === rState.spotifyUri)?.label || 'Lecteur Spotify') : st.name}</strong>
-        </div>
-        <button id="mdExpandBtn" class="mdExpandBtn" title="Ouvrir Radio Live & Spotify">${rState.open ? '▾' : '▴'}</button>
-      </div>
-
-      ${rState.open ? `
-        <div class="mdBody">
-          <div class="mdModeTabs">
-            <button id="mdTabRadio" class="${!isSpotify ? 'on' : ''}">📻 Radio Direct 24/7</button>
-            <button id="mdTabSpot" class="${isSpotify ? 'on' : ''}">🎧 Spotify (Ozzy & Rock)</button>
-          </div>
-
-          ${!isSpotify ? `
-            <div class="mdStations">
-              ${LIVE_STATIONS.map(s => `
-                <button data-station="${s.id}" class="${s.id === rState.station ? 'on' : ''}">
-                  <span>${s.tag}</span>
-                  <b>${s.name}</b>
-                </button>
-              `).join('')}
-            </div>
-            <label class="mdVol">
-              <small>Volume Radio (${rState.volume}%)</small>
-              <input type="range" id="mdVolInp" min="0" max="100" value="${rState.volume}">
-            </label>
-          ` : `
-            <div class="mdSpotPresets">
-              ${SPOTIFY_PRESETS.map(p => `
-                <button data-sp-uri="${p.uri}" class="${p.uri === rState.spotifyUri ? 'on' : ''}">${p.label}</button>
-              `).join('')}
-            </div>
-            <div class="mdSpotCustom">
-              <input id="mdSpotInput" placeholder="Coller un lien Spotify (titre, artiste, playlist)…">
-              <button id="mdSpotLoad" class="qBtn gold">Lire</button>
-            </div>
-            <iframe
-              class="mdSpotFrame"
-              src="https://open.spotify.com/embed/${rState.spotifyUri}?utm_source=generator&theme=0"
-              width="100%"
-              height="152"
-              frameBorder="0"
-              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              loading="lazy">
-            </iframe>
-          `}
-        </div>
-      ` : ''}
-    `;
-
-    document.getElementById('mdPlayBtn').onclick = togglePlay;
-    document.getElementById('mdExpandBtn').onclick = document.getElementById('mdToggleExpand').onclick = () => {
-      rState.open = !rState.open;
-      save();
-      renderDock();
-    };
-
-    if (rState.open) {
-      document.getElementById('mdTabRadio').onclick = () => {
-        rState.mode = 'radio';
-        save();
-        startRadioStream();
-      };
-      document.getElementById('mdTabSpot').onclick = () => {
-        rState.mode = 'spotify';
-        save();
-        stopRadioStream();
-      };
-
-      if (!isSpotify) {
-        dock.querySelectorAll('[data-station]').forEach(b => {
-          b.onclick = () => {
-            rState.station = b.dataset.station;
-            save();
-            userWantedLive = true;
-            startRadioStream();
-          };
-        });
-        const vol = document.getElementById('mdVolInp');
-        vol.oninput = () => {
-          rState.volume = +vol.value;
-          audio.volume = rState.volume / 100;
-          vol.previousElementSibling.textContent = `Volume Radio (${rState.volume}%)`;
-          save();
-        };
-      } else {
-        dock.querySelectorAll('[data-sp-uri]').forEach(b => {
-          b.onclick = () => {
-            rState.spotifyUri = b.dataset.spUri;
-            save();
-            renderDock();
-          };
-        });
-        document.getElementById('mdSpotLoad').onclick = () => {
-          const parsed = parseSpotifyInput(document.getElementById('mdSpotInput').value);
-          if (!parsed) return notify('Lien Spotify invalide (colle un lien artiste, titre, album ou playlist Spotify).');
-          rState.spotifyUri = parsed;
-          save();
-          renderDock();
-        };
-      }
-    }
+  // Restaure un lecteur Spotify déjà enregistré sans tout réinitialiser
+  if (rState.mode === 'spotify' && rState.spotifyUri) {
+    loadSpotify(rState.spotifyUri);
+  } else {
+    syncUI();
   }
-
-  renderDock();
 
   return {
-    openPanel(tab = null) {
-      if (tab) rState.mode = tab;
+    openPanel() {
       rState.open = true;
       save();
-      renderDock();
+      syncUI();
+      setTimeout(() => searchInp?.focus(), 60);
     }
   };
+}
+
+function escapeHTML(v) {
+  return String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
