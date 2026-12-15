@@ -3,13 +3,13 @@ import { studio } from './audio.js?v=rg5';
 import {
   createStore, SALONS, COSMETICS, RIVALS, ACHIEVEMENTS,
   fmt, fmtShort, chipLabel
-} from './state.js?v=rg5';
+} from './state.js?v=rg6';
 import { getChipSprite, celebrateWin } from './chips3d.js?v=rg5';
 import { createRouletteController } from './roulette-ui.js?v=rg5';
 import { createBlackjackController } from './blackjack.js?v=rg5';
 import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg5';
 import { createMarketController } from './market.js?v=rg5';
-import { initMusicDock } from './radio.js?v=rg5';
+import { initMusicDock } from './radio.js?v=rg6';
 import { adventure } from './astral.js?v=rg5';
 
 const $ = s => document.querySelector(s);

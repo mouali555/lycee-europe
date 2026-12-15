@@ -175,9 +175,11 @@ export function createStore() {
       paused: false,
       volume: 45,
       spotifyUri: '',
+      trackVideoId: '',
       trackUrl: '',
       trackTitle: '',
       trackArtist: '',
+      trackDuration: 210,
       trackStartedAt: 0,
       open: false
     },

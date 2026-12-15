@@ -789,8 +789,8 @@ input[type=range].rgSlider::-moz-range-thumb,.volume input[type=range]::-moz-ran
 .mdTrackItem small{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mdTrackItem span{color:var(--gold);font-size:12px;padding:0 4px}
 
-.mdSpotBox{border-radius:12px;overflow:hidden;background:#0b0b10}
-.mdSpotFrame{border-radius:12px;display:block;background:#0b0b10}
+.mdSpotBox,.mdYtBox{border-radius:12px;overflow:hidden;background:#0b0b10}
+.mdSpotFrame,#mdYtHost{border-radius:12px;display:block;background:#0b0b10;width:100%}
 
 .statPills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .sPill{padding:10px;border-radius:12px;text-align:center}
