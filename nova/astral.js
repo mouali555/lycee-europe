@@ -1,11 +1,8 @@
-// LE ROYAL GOLD — Campagne RPG Tactique "LES CHRONIQUES & KAËL"
-// Économie réaliste et exigeante (fini les millions gratuits !), anti-farm sur les Boss déjà vaincus, vraie difficulté tactique & impacts visuels clairs
-import { RELICS, fmt, fmtShort } from './state.js?v=rg7';
-import { celebrateWin } from './chips3d.js?v=rg7';
+import { RELICS, fmt } from './state.js?v=rg10';
+import { celebrateWin } from './chips3d.js?v=rg10';
 
 const MILESTONES = [1, 2, 4, 6, 8, 10];
 
-// Récompenses de PREMIÈRE VICTOIRE réalistes et progressives (de 120 jetons au Niv. 1 à 15 000 jetons max au Boss Final Niv. 20 !)
 const ASTRAL_STORY = {
   ranks: ['Vagabond Stellaire', 'Éclaireur des Brumes', 'Mercenaire d’Argent', 'Paladin Runique', 'Seigneur Draconique', 'Parangon Astral'],
   bosses: [
@@ -39,15 +36,18 @@ const PHOENIX_STORY = {
 };
 
 const RUNES = [
-  { id: 'sword',  icon: '⚔️', name: 'Lame',    color: '#ff6b7a', desc: 'Attaque forte' },
-  { id: 'shield', icon: '🛡️', name: 'Garde',   color: '#6ec6ff', desc: 'Armure & soin' },
-  { id: 'magic',  icon: '🔥', name: 'Arcane',  color: '#ffb347', desc: '+1 Énergie & Brûlure' },
-  { id: 'crown',  icon: '👑', name: 'Pillage', color: '#ffe074', desc: 'Attaque + Or bonus' }
+  { id: 'sword',  icon: '⚔️', name: 'Lame',    color: '#ff6b7a', desc: 'Attaque' },
+  { id: 'shield', icon: '🛡️', name: 'Garde',   color: '#6ec6ff', desc: 'Protection' },
+  { id: 'magic',  icon: '🔥', name: 'Arcane',  color: '#ffb347', desc: '+1 énergie' },
+  { id: 'crown',  icon: '👑', name: 'Pillage', color: '#ffe074', desc: 'Butin' }
 ];
 
 function phoenixSprite(i, label) {
   return `<span class="emberArt" style="--column:${i % 3};--row:${Math.floor(i / 3)}" role="img" aria-label="${label}"></span>`;
 }
+
+const activeDuels = new WeakMap();
+const replayReward = chest => Math.min(350, Math.max(20, Math.round(chest * .15)));
 
 export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
   const { data, save, rand } = store;
@@ -58,9 +58,8 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
 
   let tab = (fire && !unlockedPhoenix) ? 'gallery' : 'battle';
   let galleryIdx = Math.max(0, MILESTONES.findLastIndex(n => hero.level >= n));
-  let selectedStage = hero.level;
-
-  let battle = null;
+  let battle = activeDuels.get(hero) || null;
+  let selectedStage = battle?.stage || hero.level;
   let overdriveAnim = null;
 
   sfx('mood', 'boss');
@@ -68,29 +67,28 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
   const globalStage = (st = selectedStage) => st + (fire ? 10 : 0);
   const rankIdx = () => Math.max(0, MILESTONES.findLastIndex(n => hero.level >= n));
 
-  // Coût d'évolution exigeant : il faut vraiment mériter chaque palier (150 au niv. 1 -> 9 500 au niv. 19)
   const upgradeCost = () => {
     const gl = hero.level + (fire ? 10 : 0);
     return Math.round(110 * Math.pow(gl, 1.52));
   };
 
-  function heroMaxHp() {
-    const gl = hero.level + (fire ? 10 : 0);
-    return 100 + gl * 24 + store.relicRank('heroHp') * 25;
+  function heroMaxHp(level = hero.level) {
+    const gl = level + (fire ? 10 : 0);
+    return 100 + gl * 24 + store.relicRank('heroHp') * 35;
   }
 
-  function heroBasePow() {
-    const gl = hero.level + (fire ? 10 : 0);
-    return Math.round((15 + gl * 6.8) * (1 + 0.14 * store.relicRank('fireDmg')));
+  function heroBasePow(level = hero.level) {
+    const gl = level + (fire ? 10 : 0);
+    return Math.round((15 + gl * 6.8) * (1 + 0.18 * store.relicRank('fireDmg')));
   }
 
-  function startBattle(stage = selectedStage) {
+  function startBattle(stage = selectedStage, pending = null) {
     selectedStage = Math.max(1, Math.min(hero.level, stage));
     const bDef = story.bosses[selectedStage - 1];
     const isReplay = selectedStage <= hero.cleared;
     const maxHp = heroMaxHp();
-    const initShield = store.relicRank('heroHp') * 3;
-    const maxRerolls = 1 + store.relicRank('heroReroll');
+    const initShield = store.relicRank('heroHp') * 4;
+    const maxRerolls = 1;
 
     battle = {
       stage: selectedStage,
@@ -106,10 +104,16 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
       phase: 'plan',
       aim: 15,
       aimStart: 0,
-      hitFx: '',
       log: bDef.quote
     };
-    sfx('dice');
+    if (pending) {
+      battle.boss.hp = 0;
+      battle.phase = 'victory';
+      battle.finalChest = pending.chest;
+      battle.shardGain = isReplay ? 0 : (selectedStage % 5 === 0 ? 3 : 2);
+    } else {
+      sfx('dice');
+    }
     render();
   }
 
@@ -117,18 +121,17 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
     const mult = enraged ? 1.25 : 1;
     const atk = Math.round(bDef.atk * mult);
     const roll = (turn + rand(3)) % 4;
-    if (roll === 0) return { kind: 'strike', val: atk, label: `⚔️ Assaut (${atk} dég.)` };
-    if (roll === 1) return { kind: 'heavy', val: Math.round(atk * 1.42), label: `💥 Coup Brise-Garde (${Math.round(atk * 1.42)} dég.)` };
-    if (roll === 2) return { kind: 'guard', val: Math.round(atk * 0.82), shield: Math.round(bDef.maxHp * 0.10), label: `🛡️ Rempart + Coup (${Math.round(atk * 0.82)} dég.)` };
-    return { kind: 'drain', val: Math.round(atk * 0.96), label: `🩸 Drain Vital (${Math.round(atk * 0.96)} dég.)` };
+    if (roll === 0) return { kind: 'strike', val: atk, label: `Assaut · ${atk} dégâts` };
+    if (roll === 1) return { kind: 'heavy', val: Math.round(atk * 1.42), label: `Brise-garde · ${Math.round(atk * 1.42)} dégâts` };
+    if (roll === 2) return { kind: 'guard', val: Math.round(atk * 0.82), shield: Math.round((bDef.maxHp ?? bDef.hp) * 0.10), label: `Rempart · ${Math.round(atk * .82)} dégâts` };
+    return { kind: 'drain', val: Math.round(atk * 0.96), label: `Drain · ${Math.round(atk * .96)} dégâts` };
   }
 
   function evalDiceSynergy(dice) {
     const [a, b, c] = dice;
-    if (a === b && b === c) return { mult: 1.95, label: `TRINITÉ ${RUNES[a].name.toUpperCase()} (×1,95)`, bonusEnergy: 1 };
-    if (a !== b && b !== c && a !== c) return { mult: 1.45, label: 'TRIADE COMPLÈTE (×1,45)', bonusEnergy: 0 };
-    if (a === b || b === c || a === c) return { mult: 1.22, label: 'PAIRE RUNIQUE (×1,22)', bonusEnergy: 0 };
-    return { mult: 1.0, label: 'Combo Simple (×1,0)', bonusEnergy: 0 };
+    if (a === b && b === c) return { mult: 1.95, label: 'Brelan ×1,95', bonusEnergy: 1 };
+    if (a !== b && b !== c && a !== c) return { mult: 1.45, label: 'Trois runes différentes ×1,45', bonusEnergy: 0 };
+    return { mult: 1.22, label: 'Paire ×1,22', bonusEnergy: 0 };
   }
 
   function rerollDice() {
@@ -152,19 +155,19 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
       battle.boss.shield = 0;
       battle.boss.hp = Math.max(0, battle.boss.hp - dmg);
       battle.boss.dot += Math.round(pow * 0.45);
-      battle.hitFx = `-${dmg} 💥`;
-      battle.log = fire ? `🔥 NOVA DU PHÉNIX ! Garde brisée et -${dmg} PV !` : `✦ SUPERNOVA ! Garde brisée et -${dmg} PV !`;
+
+      battle.log = `Garde brisée. Le gardien perd ${dmg} PV.`;
       sfx('crit');
       if (battle.boss.hp <= 0) return handleVictory();
       render();
     } else if (kind === 'heal') {
       if (battle.you.energy < 2) return notify('2 points d’Énergie requis.');
       battle.you.energy -= 2;
-      const heal = Math.round(battle.you.maxHp * 0.24);
+      const heal = Math.min(battle.you.maxHp - battle.you.hp, Math.round(battle.you.maxHp * 0.24));
       const sh = Math.round(pow * 1.05);
       battle.you.hp = Math.min(battle.you.maxHp, battle.you.hp + heal);
       battle.you.shield += sh;
-      battle.log = `🛡️ Bastion : +${heal} PV et +${sh} Armure.`;
+      battle.log = `Bastion · +${heal} PV et +${sh} en armure.`;
       sfx('shield');
       render();
     }
@@ -173,17 +176,19 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
   function launchOverdrive() {
     if (!battle || battle.phase !== 'plan') return;
     battle.phase = 'overdrive';
-    battle.aimStart = performance.now();
+    battle.aimStart = null;
+    battle.aim = 0;
     battle.zoneCenter = 32 + rand(36);
-    // Zone exigeante : demande du vrai timing !
-    battle.zoneHalf = 8.5 + store.relicRank('overdrive') * 1.6;
+
+    battle.zoneHalf = 8.5;
     sfx('chip', 2);
     render();
 
     const speed = (fire ? 780 : 890) - battle.stage * 18;
     function stepAim(now) {
       if (!battle || battle.phase !== 'overdrive') return;
-      const cycle = (now - battle.aimStart) / Math.max(540, speed);
+      battle.aimStart ??= now;
+      const cycle = Math.max(0, now - battle.aimStart) / Math.max(540, speed);
       battle.aim = 100 * (1 - Math.abs(1 - (cycle % 2)));
       const needle = root.querySelector('#odNeedle');
       if (needle) needle.style.left = battle.aim + '%';
@@ -200,10 +205,8 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
     const dist = Math.abs(battle.aim - battle.zoneCenter);
     const isPerfect = dist <= battle.zoneHalf;
     const isOk = dist <= battle.zoneHalf * 2.0;
-    // Raté = ×0.60 (vrai impact du skill du joueur !)
-    const odMult = isPerfect ? 1.75 : isOk ? 1.12 : 0.60;
 
-    if (isPerfect) store.unlockAchievement('rpg_crit');
+    const odMult = isPerfect ? 1.75 : isOk ? 1.12 : 0.60;
 
     const syn = evalDiceSynergy(battle.dice);
     const pow = heroBasePow();
@@ -216,7 +219,7 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
       else if (d === 2) { addEnergy += 1; addDot += pow * 0.36; dmg += pow * 0.48; }
       else if (d === 3) {
         dmg += pow * 0.58;
-        // Pillage strictement plafonné et réaliste (5 à 45 jetons, zéro abus !)
+
         if (!battle.isReplay) pillage += Math.min(45, Math.max(5, Math.round(battle.boss.chest * 0.025)));
       }
     }
@@ -234,14 +237,14 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
     battle.lootBonus += pillage;
 
     let remDmg = dmg + battle.boss.dot;
-    const totalDealt = remDmg;
+    const initialHp = battle.boss.hp;
     if (battle.boss.shield > 0) {
       const absorbed = Math.min(battle.boss.shield, remDmg);
       battle.boss.shield -= absorbed;
       remDmg -= absorbed;
     }
     battle.boss.hp = Math.max(0, battle.boss.hp - remDmg);
-    battle.hitFx = isPerfect ? `CRITIQUE -${totalDealt} !` : isOk ? `-${totalDealt}` : `Éraflé -${totalDealt}`;
+    const totalDealt = initialHp - battle.boss.hp;
 
     sfx(isPerfect ? 'crit' : isOk ? 'sword' : 'miss');
 
@@ -259,7 +262,6 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
     if (intent.shield) battle.boss.shield += intent.shield;
     let incoming = intent.val;
     if (intent.kind === 'heavy' && battle.you.shield > 0) {
-      // Le Coup Brise-Garde ignore 30 % de l'armure !
       const direct = Math.round(incoming * 0.3);
       const rest = incoming - direct;
       const blk = Math.min(battle.you.shield, rest);
@@ -277,14 +279,14 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
 
     if (battle.you.hp <= 0 && !battle.you.revived && store.relicRank('rebirth') > 0) {
       battle.you.revived = true;
-      battle.you.hp = Math.round(battle.you.maxHp * (0.25 * store.relicRank('rebirth')));
+      battle.you.hp = Math.round(battle.you.maxHp * (0.30 * store.relicRank('rebirth')));
       sfx('relic');
-      notify(`🔥 Plume de Vie : survie in extremis avec ${battle.you.hp} PV !`);
+      notify(`Seconde vie · Tu repars avec ${battle.you.hp} PV.`);
     }
 
     if (battle.you.hp <= 0) {
       battle.phase = 'defeat';
-      battle.log = 'Défaite ! Adapte tes Runes (Garde 🛡️ face aux coups lourds) et vise le cœur Overdrive.';
+      battle.log = `Tu as perdu ${incoming} PV.`;
       sfx('lose');
       render();
       return;
@@ -296,46 +298,48 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
     battle.locked = [false, false, false];
     battle.rerolls = battle.maxRerolls;
     battle.boss.intent = nextBossIntent(battle.turn, battle.boss, battle.boss.enraged);
-    const qualTxt = isPerfect ? '💥 IMPACT PARFAIT ! ' : (!isOk ? '⚠️ Timing raté (×0,6) · ' : '');
-    battle.log = `${qualTxt}Tu infliges ${totalDealt} dég. · Le Boss riposte pour -${incoming} PV${battle.boss.enraged ? ' (ENRAGÉ !)' : ''}.`;
+    const qualTxt = isPerfect ? 'Coup parfait' : isOk ? 'Bien joué' : 'Coup affaibli';
+    battle.log = `${qualTxt} · ${totalDealt} dégâts infligés, ${incoming} reçus.`;
     render();
   }
 
   function handleVictory() {
     battle.phase = 'victory';
-    const mult = 1 + 0.1 * store.relicRank('lootMult');
-    // Anti-Farm strict : un Boss déjà battu ne donne que 15 % d'entraînement (max 350 jetons) et 0 éclat !
+    const mult = 1 + 0.15 * store.relicRank('lootMult');
+
     if (battle.isReplay) {
-      battle.finalChest = Math.min(350, Math.max(20, Math.round(battle.boss.chest * 0.15)));
+      battle.finalChest = replayReward(battle.boss.chest);
       battle.shardGain = 0;
     } else {
       battle.finalChest = Math.round((battle.boss.chest + battle.lootBonus) * mult);
       battle.shardGain = (selectedStage % 5 === 0) ? 3 : 2;
     }
+    hero.pendingReward = {stage: battle.stage, chest: battle.finalChest};
+    save();
     sfx('win');
     render();
   }
 
   function claimVictory(tryDouble = false) {
     if (!battle || battle.phase !== 'victory') return;
+    delete hero.pendingReward;
+    battle.phase = 'claimed';
     let chest = battle.finalChest;
     let msg = '';
 
-    // Le Quitte ou Double est un VRAI 50/50 risqué (uniquement sur 1re victoire) : si tu perds, tu perds 80 % du coffre !
     if (tryDouble && !battle.isReplay) {
       const wonDouble = rand(100) < 50;
       if (wonDouble) {
         chest = chest * 2;
-        msg = `🎲 Quitte ou Double GAGNÉ : +${fmt(chest)} jetons !`;
-        store.unlockAchievement('rpg_double');
+        msg = `Coffre doublé, +${fmt(chest)} jetons.`;
         sfx('bigwin');
       } else {
         chest = Math.round(chest * 0.2);
-        msg = `🎲 Quitte ou Double PERDU… Il ne reste que +${fmt(chest)} jetons.`;
+        msg = `Coffre réduit, +${fmt(chest)} jetons.`;
         sfx('lose');
       }
     } else {
-      msg = `Prime de victoire encaissée : +${fmt(chest)} jetons`;
+      msg = `+${fmt(chest)} jetons`;
       sfx('cashout');
     }
 
@@ -346,11 +350,7 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
     }
 
     const gl = globalStage(selectedStage);
-    if (gl >= 1) store.unlockAchievement('boss_1');
-    if (gl >= 5) store.unlockAchievement('boss_5');
     if (gl >= 10) store.unlockAchievement('boss_10');
-    if (gl >= 15) store.unlockAchievement('boss_15');
-    if (gl >= 20) store.unlockAchievement('boss_20');
 
     store.progressQuest('boss', 1);
     store.addXp(battle.isReplay ? 10 : 30 + gl * 10);
@@ -380,7 +380,7 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
     }
     if (hero.level >= 10) return;
     const c = upgradeCost();
-    if (data.balance < c) return notify(`Il te faut ${fmt(c)} jetons (gagne-les sur les tables du Royal Gold !).`);
+    if (data.balance < c) return notify(`Il te manque ${fmt(c - data.balance)} jetons pour ce niveau.`);
     data.balance -= c;
     hero.level++;
     selectedStage = hero.level;
@@ -405,10 +405,7 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
     data.relics[relicId] = curRank + 1;
     save();
     sfx('relic');
-    store.unlockAchievement('relic_1');
-    const totalRanks = Object.values(data.relics).reduce((a, b) => a + b, 0);
-    if (totalRanks >= 5) store.unlockAchievement('relic_5');
-    notify(`Relique améliorée : ${def.name} (${curRank + 1}/${def.max})`);
+    notify(`${def.name} · Rang ${curRank + 1}/${def.max}`);
     onUpdate();
     render();
   }
@@ -417,22 +414,21 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
     return `
       <div class="chapters" aria-label="Chapitres">
         <a href="#aventure" aria-current="${fire ? 'false' : 'page'}">
-          <b>I</b><span>Chapitre I · Tour Astrale<small>Niv. 1–10 · ✦ ${data.hero.stars} cristaux</small></span>
+          <b>I</b><span>Tour astrale<small>Niveaux 1 à 10</small></span>
         </a>
         <a href="#phenix" aria-current="${fire ? 'page' : 'false'}">
-          <b>II</b><span>Chapitre II · Kaël & le Phénix<small>Niv. 11–20 · ✧ ${data.phoenix.stars} braises</small></span>
+          <b>II</b><span>Kaël et le Phénix<small>${unlockedPhoenix ? 'Niveaux 11 à 20' : 'Après le niveau 10'}</small></span>
         </a>
       </div>
-      <div class="rpgSubTabs">
-        <button data-rpgtab="battle" class="${tab === 'battle' ? 'on' : ''}">⚔️ Duels de Gardiens</button>
-        <button data-rpgtab="relics" class="${tab === 'relics' ? 'on' : ''}">🔮 Reliques (${Object.values(data.relics).reduce((a, b) => a + b, 0)})</button>
-        <button data-rpgtab="gallery" class="${tab === 'gallery' ? 'on' : ''}">👑 Formes & Histoire</button>
-      </div>
-    `;
+      <div class="rpgSubTabs" role="group" aria-label="Aventure">
+        ${[['battle', 'Duels'], ['relics', 'Reliques'], ['gallery', 'Héros']].map(([key, name]) =>
+          `<button data-rpgtab="${key}" aria-pressed="${tab === key}" class="${tab === key ? 'on' : ''}" ${key === 'battle' && fire && !unlockedPhoenix ? 'disabled' : ''}>${name}</button>`
+        ).join('')}
+      </div>`;
   }
 
   function portraitHTML(rIdx, preview = false) {
-    const shownLevel = preview ? (fire ? 10 : 0) + MILESTONES[rIdx] : globalStage(hero.level);
+    const level = preview ? MILESTONES[rIdx] : hero.level;
     const art = fire
       ? phoenixSprite(rIdx, `Kaël, ${story.ranks[rIdx]}`)
       : `<img src="/nova/heros/${rIdx + 1}.png" alt="${story.ranks[rIdx]}">`;
@@ -440,280 +436,235 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
       <aside class="portrait">
         ${art}
         <div class="heroname">
-          <small>${fire ? 'KAËL · ' : 'HÉROS · '}PALIER ${shownLevel} / ${fire ? 20 : 10}</small>
+          <small>${fire ? 'Kaël' : 'Héros'} · Niveau ${globalStage(level)}</small>
           <h2>${story.ranks[rIdx]}</h2>
-          <div class="heroStatsMini">
-            <span>❤️ ${heroMaxHp()} PV</span>
-            <span>⚔️ ${heroBasePow()} Attaque</span>
-            <span>${fire ? `✧ ${data.phoenix.stars}` : `✦ ${data.hero.stars}`}</span>
-          </div>
-          <div class="steps">${Array.from({ length: 10 }, (_, i) => `<i class="${hero.level > i ? 'lit' : ''}"></i>`).join('')}</div>
+          <div class="heroStatsMini"><span>${heroMaxHp(level)} PV</span> · <span>${heroBasePow(level)} en attaque</span></div>
         </div>
-      </aside>
-    `;
+      </aside>`;
   }
 
-  function render() {
-    root.classList.toggle('fire', fire);
+  function gallery() {
+    const locked = fire && !unlockedPhoenix;
+    root.innerHTML = chaptersNavHTML() + portraitHTML(galleryIdx, true) + `
+      <section class="quest gallery">
+        <h2>${fire ? 'Kaël, fils des cendres' : 'Les gardiens de la tour'}</h2>
+        <p>${fire
+          ? 'Dans les forges sous le Royal Gold, Kaël affronte les dix maîtres du volcan pour sceller les reliques de cendres.'
+          : 'Ta première victoire contre chaque gardien te rapporte des cristaux. Utilise-les pour forger des reliques et renforcer ton héros.'}</p>
+        <div class="forms">
+          ${MILESTONES.map((n, i) => `
+            <button data-form="${i}" aria-pressed="${galleryIdx === i}" title="${story.ranks[i]}">
+              ${fire ? phoenixSprite(i, story.ranks[i]) : `<img src="/nova/heros/${i + 1}.png" alt="${story.ranks[i]}" class="thumbHero" loading="lazy">`}
+              <b>Niv. ${globalStage(n)}</b>
+            </button>`).join('')}
+        </div>
+        ${locked ? '<div class="unlock">Bats le gardien du niveau 10 pour débloquer Kaël.</div>' : ''}
+        <button class="primary" id="rpgResumeBtn">${locked ? 'Revenir au chapitre I' : 'Voir les duels'}</button>
+      </section>`;
+    root.querySelectorAll('[data-form]').forEach(b => {
+      b.onclick = () => { galleryIdx = +b.dataset.form; sfx('chip'); render(); };
+    });
+    root.querySelector('#rpgResumeBtn').onclick = () => {
+      if (locked) location.hash = 'aventure';
+      else { tab = 'battle'; render(); }
+    };
+  }
 
-    if (tab === 'gallery' || (fire && !unlockedPhoenix && tab === 'battle')) {
-      root.innerHTML = chaptersNavHTML() + portraitHTML(galleryIdx, true) + `
-        <section class="quest gallery">
-          <small>${fire ? 'CHAPITRE II · KAËL, FILS DES CENDRES' : 'CHAPITRE I · LES GARDIENS DU ROYAL GOLD'}</small>
-          <h2>${story.ranks[galleryIdx]}</h2>
-          <p>${fire
-            ? 'Dans les forges secrètes sous le Royal Gold, Kaël affronte les dix Maîtres du Volcan pour sceller les Reliques de Cendres.'
-            : 'Finance ton ascension grâce à tes gains au Casino, bats chaque Gardien une première fois pour obtenir ses Cristaux, et forge des Reliques permanentes.'}</p>
-          <div class="forms">
-            ${MILESTONES.map((n, i) => `
-              <button data-form="${i}" aria-pressed="${galleryIdx === i}" title="${story.ranks[i]}">
-                ${fire ? phoenixSprite(i, story.ranks[i]) : `<img src="/nova/heros/${i + 1}.png" alt="${story.ranks[i]}" class="thumbHero">`}
-                <b>Niv. ${(fire ? 10 : 0) + n}</b>
-              </button>`).join('')}
-          </div>
-          <div class="unlock">${fire && !unlockedPhoenix
-            ? '🔒 Bats l’Archonte du Niveau 10 au Chapitre I pour débloquer Kaël.'
-            : 'Chaque évolution renforce ton héros et débloque des cosmétiques exclusifs dans la Boutique 3D.'}</div>
-          <button class="primary" id="rpgResumeBtn">${fire && !unlockedPhoenix ? 'Revenir au Chapitre I →' : 'Aller aux Duels ⚔️'}</button>
-        </section>
-      `;
-      bindCommonTabs();
-      root.querySelectorAll('[data-form]').forEach(b => {
-        b.onclick = () => { galleryIdx = +b.dataset.form; sfx('chip'); render(); };
-      });
-      root.querySelector('#rpgResumeBtn').onclick = () => {
-        if (fire && !unlockedPhoenix) location.hash = 'aventure';
-        else { tab = 'battle'; render(); }
-      };
-      return;
-    }
-
-    if (tab === 'relics') {
-      root.innerHTML = chaptersNavHTML() + portraitHTML(rankIdx()) + `
-        <section class="quest relicsPane">
-          <div class="relicHead">
-            <div>
-              <small>BONUS PERMANENTS CASINO & COMBAT</small>
-              <h2>Sanctuaire des Reliques</h2>
-            </div>
-            <div class="shardWallet">
-              <span class="swAstral">✦ <b>${data.hero.stars}</b> Cristaux</span>
-              <span class="swFire">✧ <b>${data.phoenix.stars}</b> Braises</span>
-            </div>
-          </div>
-          <div class="relicGrid">
-            ${RELICS.map(r => {
-              const rk = store.relicRank(r.id);
-              const maxed = rk >= r.max;
-              const cost = r.baseCost + rk * 2;
-              const isEmber = r.curr === 'embers';
-              const avail = isEmber ? data.phoenix.stars : data.hero.stars;
-              return `
-                <div class="relicCard ${isEmber ? 'emberRelic' : ''} ${rk > 0 ? 'owned' : ''}">
-                  <div class="rcTop">
-                    <strong>${r.name}</strong>
-                    <span class="rcRank">${rk}/${r.max}</span>
-                  </div>
-                  <p>${r.desc}</p>
-                  <button data-buyrelic="${r.id}" class="qBtn ${!maxed && avail >= cost ? 'gold' : ''}" ${maxed ? 'disabled' : ''}>
-                    ${maxed ? '✓ Max' : `Forger · ${cost} ${isEmber ? '✧' : '✦'}`}
-                  </button>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </section>
-      `;
-      bindCommonTabs();
-      root.querySelectorAll('[data-buyrelic]').forEach(b => {
-        b.onclick = () => buyRelic(b.dataset.buyrelic);
-      });
-      return;
-    }
-
-    const bPreview = story.bosses[selectedStage - 1];
-    const stageCleared = hero.cleared >= selectedStage;
-    const canEvolve = hero.cleared >= hero.level;
-
-    if (!battle) {
-      const mult = 1 + 0.1 * store.relicRank('lootMult');
-      const rewardPreview = stageCleared
-        ? Math.min(350, Math.max(20, Math.round(bPreview.chest * 0.15)))
-        : Math.round(bPreview.chest * mult);
-      const isFinal10 = hero.level === 10;
-
-      root.innerHTML = chaptersNavHTML() + portraitHTML(rankIdx()) + `
-        <section class="quest battleLobby">
-          <div class="stageSelector">
-            <small>PALIERS DÉBLOQUÉS :</small>
-            <div class="stagePills">
-              ${Array.from({ length: 10 }, (_, i) => {
-                const st = i + 1;
-                const locked = st > hero.level;
-                const done = hero.cleared >= st;
-                return `<button data-pickstage="${st}" class="${selectedStage === st ? 'on' : ''} ${done ? 'done' : ''}" ${locked ? 'disabled' : ''}>${globalStage(st)}</button>`;
-              }).join('')}
-            </div>
-          </div>
-
-          <div class="bossDossier">
-            <div class="bossCrest">${bPreview.icon}</div>
-            <small>GARDIEN NIVEAU ${globalStage(selectedStage)} ${stageCleared ? '· ✓ DÉJÀ VAINCU (ENTRAÎNEMENT)' : '· 1re VICTOIRE DISPONIBLE'}</small>
-            <h2>${bPreview.name}</h2>
-            <p class="bossQuote">${bPreview.quote}</p>
-            <div class="bossMetrics">
-              <div><small>PV du Boss</small><strong>❤️ ${fmt(bPreview.hp)}</strong></div>
-              <div><small>Attaque</small><strong>⚔️ ${bPreview.atk}</strong></div>
-              <div><small>${stageCleared ? 'Prime Entraînement' : 'Coffre 1re Victoire'}</small><strong class="goldTxt">🪙 +${fmt(rewardPreview)}</strong></div>
-              <div><small>Éclats Reliques</small><strong>${stageCleared ? '0 (déjà pris)' : `+${selectedStage % 5 === 0 ? 3 : 2} ${fire ? '✧' : '✦'}`}</strong></div>
-            </div>
-          </div>
-
-          <div class="questbuttons">
-            <button class="primary" id="startDuelBtn">⚔️ Affronter ${bPreview.name}</button>
-            ${!(isFinal10 && fire) ? `
-              <button id="evolveHeroBtn" class="${canEvolve ? 'evolveReady' : ''}" ${canEvolve ? '' : 'disabled'}>
-                ${isFinal10 && !fire ? '🔥 Passer à Kaël (Chapitre II) →' : `⬆️ Débloquer Niv. ${globalStage(hero.level) + 1} (${fmt(upgradeCost())} 🪙)`}
-              </button>` : ''}
-          </div>
-          <small class="questnote">Comment jouer : 1) Clique sur les Runes à garder pour former une Paire ou Trinité · 2) Clique sur Frapper puis stoppe le curseur dans l’or !</small>
-        </section>
-      `;
-      bindCommonTabs();
-      root.querySelectorAll('[data-pickstage]').forEach(b => {
-        b.onclick = () => { selectedStage = +b.dataset.pickstage; sfx('chip'); render(); };
-      });
-      root.querySelector('#startDuelBtn').onclick = () => startBattle(selectedStage);
-      const evBtn = root.querySelector('#evolveHeroBtn');
-      if (evBtn) evBtn.onclick = buyEvolution;
-      return;
-    }
-
-    const b = battle.boss, y = battle.you;
-    const syn = evalDiceSynergy(battle.dice);
-    const bossPct = Math.max(0, Math.round((b.hp / b.maxHp) * 100));
-    const youPct = Math.max(0, Math.round((y.hp / y.maxHp) * 100));
-
+  function relics() {
     root.innerHTML = chaptersNavHTML() + portraitHTML(rankIdx()) + `
+      <section class="quest relicsPane">
+        <div class="relicHead">
+          <h2>Reliques</h2>
+          <div class="shardWallet">
+            <span class="swAstral">✦ ${data.hero.stars} cristaux</span>
+            <span class="swFire">✧ ${data.phoenix.stars} braises</span>
+          </div>
+        </div>
+        <div class="relicGrid">
+          ${RELICS.map(r => {
+            const rk = store.relicRank(r.id);
+            const maxed = rk >= r.max;
+            const cost = r.baseCost + rk * 2;
+            const ember = r.curr === 'embers';
+            const available = (ember ? data.phoenix.stars : data.hero.stars) >= cost;
+            return `
+              <div class="relicCard ${ember ? 'emberRelic' : ''} ${rk > 0 ? 'owned' : ''}">
+                <div class="rcTop"><strong>${r.name}</strong><span class="rcRank">${rk}/${r.max}</span></div>
+                <p>${r.desc}</p>
+                <button data-buyrelic="${r.id}" class="qBtn ${!maxed && available ? 'gold' : ''}" ${maxed || !available ? 'disabled' : ''}>
+                  ${maxed ? 'Maximum atteint' : `Forger · ${cost} ${ember ? 'braises' : 'cristaux'}`}
+                </button>
+              </div>`;
+          }).join('')}
+        </div>
+      </section>`;
+    root.querySelectorAll('[data-buyrelic]').forEach(b => {
+      b.onclick = () => buyRelic(b.dataset.buyrelic);
+    });
+  }
+
+  function lobby() {
+    const boss = story.bosses[selectedStage - 1];
+    const replay = hero.cleared >= selectedStage;
+    const canEvolve = hero.cleared >= hero.level && (!fire || hero.level < 10);
+    const mult = 1 + .15 * store.relicRank('lootMult');
+    const reward = replay ? replayReward(boss.chest) : Math.round(boss.chest * mult);
+    const shards = selectedStage % 5 === 0 ? 3 : 2;
+    root.innerHTML = chaptersNavHTML() + portraitHTML(rankIdx()) + `
+      <section class="quest battleLobby">
+        <div class="stagePills" role="group" aria-label="Niveaux">
+          ${Array.from({length: 10}, (_, i) => {
+            const st = i + 1;
+            const done = hero.cleared >= st;
+            return `<button data-pickstage="${st}" aria-label="Niveau ${globalStage(st)}${done ? ', terminé' : ''}" aria-pressed="${selectedStage === st}" class="${selectedStage === st ? 'on' : ''} ${done ? 'done' : ''}" ${st > hero.level ? 'disabled' : ''}>${globalStage(st)}</button>`;
+          }).join('')}
+        </div>
+        <div class="bossDossier">
+          <div class="bossCrest" aria-hidden="true">${boss.icon}</div>
+          <small>Niveau ${globalStage()} · ${replay ? 'Entraînement' : 'Duel'}</small>
+          <h2>${boss.name}</h2>
+          <p class="bossQuote">${boss.quote}</p>
+          <div class="bossMetrics">
+            <div><small>Vie</small><strong>${fmt(boss.hp)} PV</strong></div>
+            <div><small>Attaque</small><strong>${boss.atk}</strong></div>
+            <div><small>Jetons</small><strong class="goldTxt">+${fmt(reward)}</strong></div>
+            ${replay ? '' : `<div><small>${fire ? 'Braises' : 'Cristaux'}</small><strong>+${shards}</strong></div>`}
+          </div>
+        </div>
+        <div class="questbuttons">
+          <button class="${canEvolve ? 'qBtn' : 'primary'}" id="startDuelBtn">${replay ? 'Rejouer le duel' : 'Commencer le duel'}</button>
+          ${canEvolve ? `
+            <button id="evolveHeroBtn" class="primary">${hero.level === 10 ? 'Passer au chapitre II' : `Niveau ${globalStage(hero.level) + 1} · ${fmt(upgradeCost())} jetons`}</button>` : ''}
+        </div>
+        ${fire && hero.cleared === 10 ? '<p class="questnote">Tu as vaincu les vingt gardiens.</p>' : ''}
+      </section>`;
+    root.querySelectorAll('[data-pickstage]').forEach(b => {
+      b.onclick = () => { selectedStage = +b.dataset.pickstage; sfx('chip'); render(); };
+    });
+    root.querySelector('#startDuelBtn').onclick = () => startBattle();
+    if (canEvolve) root.querySelector('#evolveHeroBtn').onclick = buyEvolution;
+  }
+
+  function combat() {
+    const {boss: b, you: y, phase} = battle;
+    const syn = evalDiceSynergy(battle.dice);
+    const hp = (actor, enemy = false) => `
+      <div class="hpBar ${enemy ? 'enemy' : ''}">
+        <i style="width:${Math.max(0, Math.round(actor.hp / actor.maxHp * 100))}%"></i>
+        <span>${actor.hp} / ${actor.maxHp} PV</span>
+      </div>`;
+    root.innerHTML = portraitHTML(rankIdx()) + `
       <section class="quest combatArena">
         <div class="combatHud">
           <div class="fighterBox youBox">
-            <div class="fbTop"><strong>Vous</strong><span>${y.shield ? `🛡️ ${y.shield} · ` : ''}⚡ ${y.energy}/5</span></div>
-            <div class="hpBar"><i style="width:${youPct}%"></i><span>${y.hp} / ${y.maxHp} PV</span></div>
+            <div class="fbTop"><strong>Toi</strong><span>${y.shield ? `${y.shield} armure · ` : ''}${y.energy}/5 énergie</span></div>
+            ${hp(y)}
           </div>
-          <div class="bossAvatarMid ${battle.hitFx ? 'hitShake' : ''}">
-            <span>${b.icon}</span>
-            ${battle.hitFx ? `<em>${battle.hitFx}</em>` : `<small>T${battle.turn}</small>`}
-          </div>
+          <div class="bossAvatarMid"><span>${b.icon}</span><small>Tour ${battle.turn}</small></div>
           <div class="fighterBox bossBox">
-            <div class="fbTop"><strong>${b.name}${b.enraged ? ' 🔥' : ''}</strong><span>${b.shield ? `🛡️ ${b.shield} ` : ''}${b.dot ? `🔥 ${b.dot}/t` : ''}</span></div>
-            <div class="hpBar enemy"><i style="width:${bossPct}%"></i><span>${b.hp} / ${b.maxHp} PV</span></div>
-            <small class="intentTag">Prochain coup : ${b.intent.label}</small>
+            <div class="fbTop"><strong>${b.name}${b.enraged ? ' 🔥' : ''}</strong></div>
+            ${hp(b, true)}
+            ${b.shield || b.dot ? `<small>${b.shield} armure · ${b.dot} brûlure</small>` : ''}
           </div>
         </div>
-
-        <div class="combatLog">${battle.log}</div>
-
-        ${battle.phase === 'victory' ? `
-          <div class="victoryBox">
-            <small>${battle.isReplay ? 'ENTRAÎNEMENT TERMINÉ' : `1re VICTOIRE AU NIVEAU ${globalStage(battle.stage)} !`}</small>
-            <h3>Gain : <span class="goldTxt">+${fmt(battle.finalChest)} jetons</span>${battle.shardGain ? ` & +${battle.shardGain} ${fire ? '✧ Braises' : '✦ Cristaux'}` : ''}</h3>
-            ${!battle.isReplay ? `<p>Tu peux encaisser ce coffre sûr, ou tenter un vrai <b>Quitte ou Double 50/50</b> (double à +${fmt(battle.finalChest * 2)}, ou chute à +${fmt(Math.round(battle.finalChest * 0.2))} si perdu).</p>` : ''}
-            <div class="questbuttons">
-              <button class="primary" id="claimSafeBtn">🪙 Encaisser +${fmt(battle.finalChest)}</button>
-              ${!battle.isReplay ? `<button class="gambleChestBtn" id="claimDoubleBtn">🎲 Risquer le Quitte ou Double (50 %)</button>` : ''}
-            </div>
+        ${phase === 'victory' ? `
+          <div class="victoryBox" role="status">
+            <h2>Victoire au niveau ${globalStage()}</h2>
+            <h3 class="goldTxt">+${fmt(battle.finalChest)} jetons ${battle.shardGain ? `· +${battle.shardGain} ${fire ? 'braises' : 'cristaux'}` : ''}</h3>
+            <button class="primary" id="claimSafeBtn">Encaisser</button>
+            ${battle.isReplay ? '' : `
+              <p>En tentant ta chance, tu as une chance sur deux de recevoir ${fmt(battle.finalChest * 2)} jetons. Sinon, tu en gardes ${fmt(Math.round(battle.finalChest * .2))}.</p>
+              <button class="qBtn" id="claimDoubleBtn">Tenter de doubler</button>`}
           </div>
-        ` : battle.phase === 'defeat' ? `
+        ` : phase === 'defeat' ? `
           <div class="victoryBox defeat">
-            <h3>Défaite au combat</h3>
-            <p>Conseil : garde des Runes <b>🛡️ Garde</b> quand le Boss prépare un Coup Brise-Garde, et ne rate pas la barre dorée !</p>
+            <h2>Duel perdu</h2>
+            <p>Les runes de garde réduisent les dégâts. Vise la zone dorée pour renforcer ton attaque.</p>
             <div class="questbuttons">
-              <button class="primary" id="retryDuelBtn">⚔️ Réessayer</button>
+              <button class="primary" id="retryDuelBtn">Réessayer</button>
               <button id="backLobbyBtn">Retour</button>
             </div>
           </div>
         ` : `
+          <div class="combatLog" role="status">${battle.log}</div>
           <div class="runeForge">
             <div class="synergyHeader">
               <span>${syn.label}</span>
-              ${battle.lootBonus > 0 ? `<b class="goldTxt">🪙 +${fmt(battle.lootBonus)} bonus</b>` : ''}
+              <span class="intentTag">${b.intent.label}</span>
             </div>
             <div class="diceRow">
               ${battle.dice.map((d, idx) => {
                 const r = RUNES[d];
-                const lck = battle.locked[idx];
+                const locked = battle.locked[idx];
                 return `
-                  <button class="runeDie ${lck ? 'locked' : ''}" data-lockdie="${idx}" style="--rc:${r.color}" ${battle.phase !== 'plan' ? 'disabled' : ''}>
-                    <span class="rIcon">${r.icon}</span>
-                    <b>${r.name}</b>
-                    <small>${lck ? '🔒 Verrouillée' : r.desc}</small>
+                  <button class="runeDie ${locked ? 'locked' : ''}" data-lockdie="${idx}" aria-pressed="${locked}" style="--rc:${r.color}" ${phase !== 'plan' ? 'disabled' : ''}>
+                    <span class="rIcon" aria-hidden="true">${r.icon}</span><b>${r.name}</b>
+                    <small>${locked ? '✓ Gardée' : d === 3 && battle.isReplay ? 'Attaque' : r.desc}</small>
                   </button>`;
               }).join('')}
             </div>
-
-            ${battle.phase === 'overdrive' ? `
+            ${phase === 'overdrive' ? `
               <div class="overdriveWrap">
-                <small>⚡ STOPPE LE TRAIT DANS L’OR (ESPACE OU CLIC) — ATTENTION : HORS ZONE = DÉGÂTS RÉDUITS !</small>
+                <small>Frappe quand le trait passe dans la zone dorée.</small>
                 <div class="meter odMeter">
                   <div class="zone" style="left:${battle.zoneCenter - battle.zoneHalf}%;width:${battle.zoneHalf * 2}%"></div>
                   <i id="odNeedle" style="left:${battle.aim}%"></i>
                 </div>
-                <button class="primary" id="impactNowBtn">💥 FRAPPER MAINTENANT !</button>
+                <button class="primary" id="impactNowBtn">Frapper</button>
               </div>
             ` : `
+              <small class="questnote">${battle.rerolls ? 'Sélectionne les runes à garder avant de relancer.' : 'Tes runes sont prêtes. Lance ton attaque.'}</small>
               <div class="skillRow">
-                <button id="rerollBtn" class="qBtn" ${battle.rerolls <= 0 ? 'disabled' : ''}>🎲 Relancer non-gardées (${battle.rerolls})</button>
-                <button id="skillHealBtn" class="qBtn" ${y.energy < 2 ? 'disabled' : ''}>🛡️ Bastion (2⚡)</button>
-                <button id="skillUltBtn" class="qBtn gold" ${y.energy < 3 ? 'disabled' : ''}>${fire ? '🔥 Nova Phénix (3⚡)' : '✦ Supernova (3⚡)'}</button>
+                <button id="rerollBtn" class="qBtn" ${battle.rerolls <= 0 || battle.locked.every(Boolean) ? 'disabled' : ''}>Relancer (${battle.rerolls})</button>
+                <button id="skillHealBtn" class="qBtn" title="Soin et bouclier" ${y.energy < 2 ? 'disabled' : ''}>Soin · 2 ⚡</button>
+                <button id="skillUltBtn" class="qBtn" title="Dégâts et brûlure" ${y.energy < 3 ? 'disabled' : ''}>Nova · 3 ⚡</button>
               </div>
               <div class="questbuttons">
-                <button class="primary" id="strikeBtn">⚔️ Lancer l’Attaque (Espace)</button>
+                <button class="primary" id="strikeBtn">Attaquer</button>
                 <button id="fleeBtn" class="fleeBtn">Quitter</button>
               </div>
             `}
           </div>
         `}
-      </section>
-    `;
+      </section>`;
 
-    bindCommonTabs();
-
-    if (battle.phase === 'victory') {
+    if (phase === 'victory') {
       root.querySelector('#claimSafeBtn').onclick = () => claimVictory(false);
       const dbl = root.querySelector('#claimDoubleBtn');
       if (dbl) dbl.onclick = () => claimVictory(true);
-      return;
-    }
-    if (battle.phase === 'defeat') {
-      root.querySelector('#retryDuelBtn').onclick = () => startBattle(selectedStage);
+    } else if (phase === 'defeat') {
+      root.querySelector('#retryDuelBtn').onclick = () => startBattle();
       root.querySelector('#backLobbyBtn').onclick = () => { battle = null; render(); };
-      return;
-    }
-    if (battle.phase === 'overdrive') {
+    } else if (phase === 'overdrive') {
       root.querySelector('#impactNowBtn').onclick = resolveOverdriveStrike;
-      return;
+    } else {
+      root.querySelectorAll('[data-lockdie]').forEach(button => {
+        button.onclick = () => {
+          const i = +button.dataset.lockdie;
+          const keyboard = button.matches(':focus-visible');
+          battle.locked[i] = !battle.locked[i];
+          sfx('chip');
+          render();
+          if (keyboard) root.querySelector(`[data-lockdie="${i}"]`).focus();
+        };
+      });
+      root.querySelector('#rerollBtn').onclick = rerollDice;
+      root.querySelector('#skillHealBtn').onclick = () => castSkill('heal');
+      root.querySelector('#skillUltBtn').onclick = () => castSkill('ult');
+      root.querySelector('#strikeBtn').onclick = launchOverdrive;
+      root.querySelector('#fleeBtn').onclick = () => { battle = null; sfx('unbet'); render(); };
     }
-
-    root.querySelectorAll('[data-lockdie]').forEach(b => {
-      b.onclick = () => {
-        const idx = +b.dataset.lockdie;
-        battle.locked[idx] = !battle.locked[idx];
-        sfx('chip');
-        render();
-      };
-    });
-    root.querySelector('#rerollBtn').onclick = rerollDice;
-    root.querySelector('#skillHealBtn').onclick = () => castSkill('heal');
-    root.querySelector('#skillUltBtn').onclick = () => castSkill('ult');
-    root.querySelector('#strikeBtn').onclick = launchOverdrive;
-    root.querySelector('#fleeBtn').onclick = () => { battle = null; sfx('unbet'); render(); };
   }
 
-  function bindCommonTabs() {
+  function render() {
+    root.classList.toggle('fire', fire);
+    root.classList.toggle('inDuel', !!battle);
+    if (battle) return combat();
+    if (tab === 'gallery') gallery();
+    else if (tab === 'relics') relics();
+    else lobby();
     root.querySelectorAll('[data-rpgtab]').forEach(b => {
       b.onclick = () => {
-        cancelAnimationFrame(overdriveAnim);
         tab = b.dataset.rpgtab;
         sfx('chip');
         render();
@@ -722,21 +673,32 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
   }
 
   function onKey(e) {
-    if (e.code !== 'Space' || document.querySelector('dialog[open]')) return;
-    if (!battle) return;
+    if (!battle || e.defaultPrevented || e.code !== 'Space' || e.altKey || e.ctrlKey || e.metaKey ||
+        document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (battle.phase === 'overdrive') {
       e.preventDefault();
       if (!e.repeat) resolveOverdriveStrike();
-    } else if (battle.phase === 'plan' && document.activeElement?.tagName !== 'BUTTON') {
+    } else if (battle.phase === 'plan' && !document.activeElement?.matches('button,a')) {
       e.preventDefault();
       if (!e.repeat) launchOverdrive();
     }
   }
 
-  render();
+  // Un changement de jeu suspend le duel. Un coffre non encaissé survit aussi au rechargement.
+  const pending = hero.pendingReward;
+  if (!battle && (!fire || unlockedPhoenix) && pending && Number.isInteger(pending.stage) &&
+      pending.stage >= 1 && pending.stage <= hero.level && Number.isInteger(pending.chest) &&
+      pending.chest >= 1 && pending.chest <= 30000) {
+    startBattle(pending.stage, pending);
+  } else {
+    render();
+  }
   document.addEventListener('keydown', onKey);
   return () => {
     cancelAnimationFrame(overdriveAnim);
+    if (battle?.phase === 'overdrive') battle.phase = 'plan';
+    if (battle) activeDuels.set(hero, battle);
+    else activeDuels.delete(hero);
     document.removeEventListener('keydown', onKey);
     sfx('mood', 'lounge');
   };

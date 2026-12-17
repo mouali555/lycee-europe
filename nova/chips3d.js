@@ -1,9 +1,8 @@
-// LE ROYAL GOLD — Moteur de Vraies Pièces 3D (Sans étiquette flottante : valeur gravée sur le médaillon du jeton supérieur + Maillages 3D Three.js + Fontaine 3D)
-import * as T from './three-core.js';
-import { CHIP_VALUES, CHIP_META, chipLabel, fmt, fmtShort } from './state.js?v=rg7';
+// Jetons, piles de mises et animation des gains importants.
+import { CHIP_VALUES, CHIP_META, chipLabel, fmt, fmtShort } from './state.js?v=rg10';
 
 const spriteCache = new Map();
-const textureCache = new Map();
+
 
 export function drawChipCanvas(value, skin = 'montecarlo', tilt = true, customText = '') {
   const meta = CHIP_META[value] || CHIP_META[100];
@@ -184,39 +183,9 @@ export function getChipSprite(value, skin = 'montecarlo', tilt = true, customTex
   const key = `${value}:${skin}:${tilt ? 'iso' : 'top'}:${customText}`;
   if (spriteCache.has(key)) return spriteCache.get(key);
   const url = drawChipCanvas(value, skin, tilt, customText).toDataURL('image/png');
+  if (spriteCache.size >= 128) spriteCache.delete(spriteCache.keys().next().value);
   spriteCache.set(key, url);
   return url;
-}
-
-// Crée un vrai maillage Three.js 3D cylindrique pour un jeton sur la table de Blackjack 3D !
-export function createThreeChipMesh(value, skin = 'montecarlo') {
-  const key = `tex3d:${value}:${skin}`;
-  let topTex = textureCache.get(key);
-  if (!topTex) {
-    const faceCanvas = drawChipCanvas(value, skin, false);
-    topTex = new T.CanvasTexture(faceCanvas);
-    topTex.colorSpace = T.SRGBColorSpace;
-    topTex.anisotropy = 4;
-    textureCache.set(key, topTex);
-  }
-  const meta = CHIP_META[value] || CHIP_META[100];
-  const sideCanvas = document.createElement('canvas');
-  sideCanvas.width = 256;
-  sideCanvas.height = 32;
-  const sg = sideCanvas.getContext('2d');
-  sg.fillStyle = meta.base;
-  sg.fillRect(0, 0, 256, 32);
-  for (let i = 0; i < 12; i++) {
-    sg.fillStyle = i % 2 === 0 ? meta.rim : meta.metal;
-    sg.fillRect(i * (256 / 12) + 2, 0, 8, 32);
-  }
-  const sideTex = new T.CanvasTexture(sideCanvas);
-  sideTex.colorSpace = T.SRGBColorSpace;
-
-  const sideMat = new T.MeshStandardMaterial({ map: sideTex, metalness: 0.35, roughness: 0.32 });
-  const capMat = new T.MeshStandardMaterial({ map: topTex, metalness: 0.3, roughness: 0.26 });
-  const geo = new T.CylinderGeometry(0.36, 0.36, 0.085, 36);
-  return new T.Mesh(geo, [sideMat, capMat, capMat]);
 }
 
 function shade(hex, pct) {
@@ -264,7 +233,7 @@ export function renderStackHTML(amount, skin = 'montecarlo', opts = {}) {
 }
 
 // Fontaine 3D WebGL Plein Écran pour les vrais gros gains
-let overlayEl = null, coinRenderer = null, coinAnim = null;
+let overlayEl, coinRenderer, currentClose;
 
 export function celebrateWin({ amount, mult = 0, title = '', subtitle = '', sfx }) {
   if (!amount || amount <= 0) return;
@@ -277,32 +246,42 @@ export function celebrateWin({ amount, mult = 0, title = '', subtitle = '', sfx 
 
   sfx?.(mult >= 80 || amount >= 100000 ? 'jackpot' : 'bigwin');
 
+  currentClose?.();
   if (!overlayEl) {
     overlayEl = document.createElement('div');
     overlayEl.id = 'winShow';
+    overlayEl.setAttribute('role','status');
+    overlayEl.hidden = true;
     overlayEl.innerHTML = `
       <canvas id="coinCanvas3d"></canvas>
       <div class="winCard">
         <small id="winSub"></small>
         <h2 id="winTier"></h2>
         <div class="winCounter"><span class="coin"></span><strong id="winCount">0</strong></div>
-        <span class="winDismiss">Cliquer pour continuer</span>
+        <span class="winDismiss">Continuer</span>
       </div>`;
     document.body.appendChild(overlayEl);
   }
 
+  overlayEl.hidden = false;
   overlayEl.classList.add('active');
   document.getElementById('winTier').textContent = tier;
   document.getElementById('winSub').textContent = subtitle || (mult >= 2 ? `Multiplicateur ×${Number(mult.toFixed(1)).toLocaleString('fr-FR')}` : 'Le Royal Gold');
 
   const countEl = document.getElementById('winCount');
   const start = performance.now();
-  const dur = 2000;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dur = reduced ? 1 : 1350;
   let closed = false;
 
   const canvas = document.getElementById('coinCanvas3d');
-  let renderCoins = null;
-  try {
+  let renderCoins, disposeCoins, coinAnim;
+  if (!reduced && canvas.getContext('webgl2', {alpha:true, antialias:true, powerPreference:'low-power'})) {
+    import('./three-core.js').then(T => {
+      if (!closed) makeShower(T);
+    }).catch(() => { /* Le montant reste lisible même si la 3D est indisponible. */ });
+  }
+  function makeShower(T) {
     if (!coinRenderer) {
       coinRenderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
     }
@@ -348,40 +327,47 @@ export function celebrateWin({ amount, mult = 0, title = '', subtitle = '', sfx 
       };
     });
 
-    renderCoins = () => {
+    disposeCoins = () => [geo, ringGeo, goldMat, rimMat, redMat, darkMat].forEach(m => m.dispose());
+    let last = performance.now();
+    renderCoins = now => {
+      const dt = Math.max(0, Math.min(3, (now - last) * .06));
+      last = now;
       for (const c of coins) {
-        c.grp.position.x += c.vx;
-        c.grp.position.y += c.vy;
-        c.grp.position.z += c.vz;
-        c.vy -= 0.0046;
-        c.grp.rotation.x += c.rx;
-        c.grp.rotation.y += c.ry;
+        c.grp.position.x += c.vx * dt;
+        c.grp.position.y += c.vy * dt;
+        c.grp.position.z += c.vz * dt;
+        c.vy -= 0.0046 * dt;
+        c.grp.rotation.x += c.rx * dt;
+        c.grp.rotation.y += c.ry * dt;
         c.grp.rotation.z += c.rz;
       }
       coinRenderer.render(scene, camera);
     };
-  } catch {
-    renderCoins = null;
   }
 
   function close() {
     if (closed) return;
     closed = true;
+    clearTimeout(autoClose);
+    disposeCoins?.();
+    coinRenderer?.clear();
+    overlayEl.hidden = true;
     cancelAnimationFrame(coinAnim);
     overlayEl.classList.remove('active');
   }
 
-  overlayEl.onclick = close;
-  const autoClose = setTimeout(close, 3400);
+  overlayEl.onclick = currentClose = close;
+  const autoClose = setTimeout(close, 2700);
 
   function loop(now) {
-    if (closed) { clearTimeout(autoClose); return; }
+    if (closed) return;
     const p = Math.min(1, (now - start) / dur);
     const eased = 1 - Math.pow(1 - p, 3);
     countEl.textContent = '+' + fmt(Math.round(amount * eased));
-    renderCoins?.();
-    coinAnim = requestAnimationFrame(loop);
+    renderCoins?.(now);
+    if (!reduced || p < 1) coinAnim = requestAnimationFrame(loop);
   }
-  cancelAnimationFrame(coinAnim);
   coinAnim = requestAnimationFrame(loop);
 }
+
+

@@ -1,0 +1,161 @@
+.marketArena, #astral { color:var(--text); font-variant-numeric:tabular-nums }
+.marketArena button, #astral button {white-space:normal; line-height:1.35; min-height:40px}
+.marketArena :is(h3,p), #astral :is(.victoryBox,.relicHead) :is(h2,h3,p) {margin:0}
+.marketArena :is(button,h3), #astral :is(button,h2,h3),.vipCabStats b {font-family:Manrope,sans-serif}
+.marketArena .marketGrid {grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:14px}
+.marketArena .assetCard {min-width:0;gap:16px;padding:18px;border:1px solid var(--line);border-radius:16px;background:#ffffff04}
+.marketArena .assetCard.owned {background:#d7b97408;border-color:#e4c27e38}
+.marketArena .assetCard.pawned {border-color:#e7996c60}
+.marketArena .acHead {align-items:center}
+.marketArena .acHead h3 {margin-top:3px}
+.marketArena .acMetrics {background:none;grid-template-columns:1fr 1.15fr .85fr;gap:8px;padding:0}
+.marketArena .acMetrics>div {display:flex;flex-direction:column;justify-content:space-between}
+.marketArena .acMetrics strong {font:800 13px Manrope,sans-serif;overflow-wrap:anywhere}
+.marketArena .acMetrics small {font-size:11px}
+.marketArena .acActions button {height:auto;padding:10px 8px;min-width:0;font-size:13px;border-radius:10px}
+.marketArena .assetMark {width:32px;height:32px;flex-shrink:0;fill:none;stroke:var(--gold);stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+.marketTabs button:not(.on) {background:#ffffff08}
+.marketArena .toArcade {display:flex;align-items:center;min-height:40px;color:var(--gold);font-size:13px}
+.marketArena .marketStats {gap:8px 26px;color:var(--muted)}
+.marketStats strong {display:inline;color:var(--text);margin-left:5px}
+.marketArena .marketHint,.marketArena .vgIntro, .vipCab #vgHint,.negPatience,#negHelp {font-size:13px;color:var(--muted);line-height:1.5}
+.marketArena .dangerTxt,#negForm:has([aria-invalid]) #negHelp {color:#ff9792}
+#modal .negHeader {grid-template-columns:repeat(2,minmax(0,1fr));background:#ffffff06}
+#modal .negHeader strong {font-size:14px;overflow-wrap:anywhere}
+#negForm label {margin-bottom:5px}
+#negForm .negInputRow input {min-width:0;flex:1;font-size:16px}
+#negForm .negInputRow button {min-width:0;width:auto;flex:none;padding-inline:16px}
+#negHelp {margin:0 0 15px}
+.negPatience {margin:16px 0 6px}
+#confirmPledge {white-space:normal}
+.marketArena .vgIntro {margin-bottom:18px}
+.marketArena .vipGameCard {padding:0;overflow:hidden;gap:14px}
+.marketArena .vgArt {background:radial-gradient(ellipse at 42% 100%, #194039, #0b211e);width:100%;height:112px;display:block}
+.vipGameCard .vgDetails,.vipGameCard .acActions {padding:0 16px}
+.vipGameCard .acActions {padding-bottom:16px}
+.vipGameCard .acActions button[data-vunlock] {flex:1.6}
+.vipGameCard .vgDetails h3 {font-size:17px}
+.vipGameCard .vgDetails p {margin:5px 0;color:var(--muted);font-size:13px}
+.vipGameCard .vgDetails small {color:var(--gold);font-size:12px}
+.marketArena .vipCab {background:transparent;border:none;max-width:760px;margin:auto;padding:0;scroll-margin:80px}
+.marketArena .vipCabTop {display:grid;grid-template-columns:auto 1fr auto;gap:8px;text-align:center}
+.vipCab .vipCabTitle {justify-content:center}
+.vipCab .vipCabStats {color:var(--muted);font-size:13px;flex-wrap:wrap;justify-content:center;gap:8px 18px}
+.vipCab .vipCanvasWrap {max-width:100%;box-shadow:none;background:#071e19;border-color:#ffffff20}
+.vipCab .vipOverlay {background:#071915dc;padding:8px}
+.vipCab .vipOverlay h3 {font:800 clamp(16px,4vw,25px) Manrope,sans-serif;color:var(--gold)}
+.vipCab .vipOverlay p {font-size:13px}
+.vipCab .vipControls:empty {display:none}
+.vipCab .vipControls button {min-height:44px;touch-action:none;user-select:none;-webkit-user-select:none}
+.vipCab #vgHint {text-align:center}
+#vgRestartBtn {flex:none;min-height:42px}
+#vgCanvas:focus-visible {outline:2px solid var(--gold);outline-offset:-2px;border-radius:12px}
+
+#astral {grid-template-columns:minmax(0,33%) minmax(0,1fr);grid-template-rows:auto auto 1fr;min-height:0;background:var(--panel)}
+#astral.inDuel {grid-template-rows:1fr}
+#astral .chapters {background:transparent}
+#astral .chapters a {--accent:var(--gold);--wash:#112923;gap:10px;padding:12px 8px}
+#astral .chapters small {display:block;color:var(--muted)}
+#astral .chapters b {flex-shrink:0;width:32px;height:32px;border-color:#d6b97744;font-size:16px}
+#astral .rpgSubTabs {background:none;padding:6px;gap:4px}
+#astral .rpgSubTabs button {height:38px;min-height:38px}
+#astral .rpgSubTabs .on {color:var(--gold);background:#ecd29112;border:1px solid transparent}
+#astral .portrait {min-height:460px}
+#astral .quest {min-width:0;background:radial-gradient(ellipse at 50% 30%, #ffffff06,transparent),var(--panel);padding:24px 5%}
+#astral .heroname small {text-transform:uppercase}
+#astral .heroname h2 {font-size:clamp(21px,2vw,28px)}
+#astral .bossDossier {background:transparent;padding:16px 0;border:none}
+#astral .bossDossier h2 {font-size:clamp(21px,2.4vw,30px)}
+#astral .bossQuote {color:var(--muted)}
+#astral .bossMetrics {grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:8px;padding-top:16px}
+#astral .bossMetrics small {color:var(--muted);font-family:Manrope,sans-serif;letter-spacing:0}
+#astral .stagePills {display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+#astral .stagePills button {width:auto;min-width:0;min-height:36px;font-size:13px}
+#astral .questbuttons button {height:auto;min-height:46px;padding:9px 14px;flex:auto}
+#astral .fleeBtn {min-width:80px!important}
+#astral .fighterBox,#astral .relicCard,#astral .bossAvatarMid,#astral .victoryBox {background:#ffffff05}
+#astral .fighterBox .fbTop {flex-wrap:wrap;gap:5px}
+#astral .fighterBox .hpBar {background:#050e0d}
+#astral .hpBar i {background:#216948}
+#astral .hpBar.enemy i {background:#a53b3f}
+#astral .combatLog {background:#0002;border-left-width:2px}
+#astral .combatHud {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#astral .synergyHeader {color:var(--text);flex-wrap:wrap;gap:6px;font:700 13px Manrope,sans-serif}
+#astral .intentTag {margin:0;color:var(--gold)}
+#astral .diceRow {grid-template-columns:repeat(3,minmax(0,1fr))}
+#astral .runeDie {padding:12px 4px;gap:4px;box-shadow:none;background:#ffffff04;border:1px solid var(--line)}
+#astral .runeDie.locked {border-color:var(--gold);background:#e8c27811}
+#astral .runeDie:disabled {opacity:.85}
+#astral .questnote {color:var(--muted);font-size:12px}
+#astral .skillRow {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#astral .skillRow button {padding:6px 3px;height:auto;font-size:12px}
+#astral .victoryBox {border-color:var(--line);line-height:1.6;gap:16px}
+#astral .victoryBox p {font-size:13px;color:var(--muted)}
+#astral .relicGrid {grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));max-height:none;overflow:visible;padding:0}
+#astral .relicCard p {font-size:12px;color:var(--muted)}
+#astral .relicCard button {font-size:12px}
+#astral .forms {grid-template-columns:repeat(6,minmax(0,1fr))}
+#astral .forms button {padding:0}
+#astral .gallery button.primary {flex:none;min-height:46px}
+@media(min-width:1000px){
+  .marketArena .marketGrid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:900px){
+  #astral {grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+  #astral .portrait {min-height:0;height:145px}
+  #astral.inDuel .portrait,#astral:has(.relicsPane) .portrait {display:none}
+  #astral .portrait img {width:42%;object-position:center 14%;transform:scale(1.05);mask-image:linear-gradient(to right,#000 65%,transparent)}
+  #astral .portrait .emberArt {width:42%;left:0;transform:none;mask-image:linear-gradient(to right,#000 65%,transparent)}
+  #astral .heroname {left:42%;top:0;padding:14px 12px 14px 4px;background:none;display:flex;flex-direction:column;justify-content:center}
+  #astral .heroname h2 {font-size:18px;margin:6px 0}
+  #astral .heroStatsMini {gap:4px;font-size:11px;margin:0}
+  #astral .quest {padding:20px}
+  #astral .questbuttons button {flex:1}
+}
+@media(max-width:560px){
+  .marketArena {padding:14px 12px;gap:12px}
+  .marketArena .assetCard:not(.vipGameCard) {padding:14px}
+  .marketArena .marketTopBar {gap:7px;flex-wrap:wrap}
+  .marketArena .marketTabs {gap:5px}
+  .marketArena .marketTabs button,.marketArena .toArcade {font-size:12px}
+  .marketArena .marketTabs button {padding:0 10px}
+  .marketArena .acMetrics {display:flex;justify-content:space-between;gap:6px}
+  .marketArena .acMetrics small {font-size:10px}
+  .marketArena .acMetrics strong {font-size:12px}
+  .marketArena .vipCabTop button {padding:0 9px}
+  .marketArena .vipCabTitle {font-size:14px}
+  .marketArena .vipOverlay {gap:6px;padding:5px 9px}
+  .marketArena .vipOverlay p {font-size:12px}
+  .marketArena .vgArt {height:84px}
+  #astral .chapters a {font-size:12px;gap:6px}
+  #astral .chapters b {width:26px;height:26px;font-size:14px}
+  #astral .chapters small {font-size:10px}
+  #astral .rpgSubTabs button {font-size:12px;min-height:36px;padding:0 12px}
+  #astral .quest {gap:14px;padding:16px 12px}
+  #astral .stagePills {grid-template-columns:repeat(5,1fr);gap:4px}
+  #astral .bossDossier {padding:0}
+  #astral .bossMetrics {gap:4px}
+  #astral .bossMetrics strong {font-size:13px}
+  #astral .questbuttons button:not(.fleeBtn) {min-width:115px;padding-inline:10px;font-size:13px}
+  #astral .forms {grid-template-columns:repeat(3,1fr)}
+  #astral .forms button {max-height:120px;width:100%}
+  #astral .bossAvatarMid {display:none}
+  #astral .combatHud {grid-template-columns:1fr;gap:6px}
+  #astral .fighterBox {padding:8px 10px}
+  #astral .runeForge {gap:10px}
+  #astral .runeDie {padding:8px 2px}
+  #astral .runeDie small {font-size:11px}
+  #astral .diceRow,#astral .skillRow {gap:6px}
+  #astral .skillRow button {font-size:11px}
+  #astral .relicGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #astral .relicCard {padding:10px 8px}
+  #astral .relicCard button {font-size:11px;padding:5px}
+  #astral .rcTop {font-size:12px;flex-wrap:wrap}
+  #astral .victoryBox {padding:14px;gap:10px}
+}
+@media(max-width:375px){
+  #astral .chapters b {display:none}
+  #astral .shardWallet {flex-wrap:wrap}
+  #astral .relicGrid {grid-template-columns:minmax(0,1fr)}
+  #astral .runeDie small {font-size:10px}
+}

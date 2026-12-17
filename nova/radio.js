@@ -1,4 +1,4 @@
-// LE ROYAL GOLD — Lecteur Musical Complet & Persistant (Musiques ENTIÈRES, Reprise Direct au Rafraîchissement, Radio Live 24/7 & Spotify)
+// Lecteur facultatif. Aucune requête audio avant une action sur le lecteur.
 const LIVE_STREAM_URL = 'https://stream.radioparadise.com/rock-128';
 const FALLBACK_INVIDIOUS = ['https://yt.chocolatemoo53.com'];
 
@@ -21,15 +21,18 @@ let ytApiPromise = null;
 function loadYouTubeAPI() {
   if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
   if (ytApiPromise) return ytApiPromise;
-  ytApiPromise = new Promise(resolve => {
+  ytApiPromise = new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => { ytApiPromise = null; reject(new Error("YouTube indisponible")); }, 9000);
     const prev = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => {
+      clearTimeout(timeout);
       prev?.();
       resolve(window.YT);
     };
     const s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api';
     s.async = true;
+    s.onerror = () => { clearTimeout(timeout); ytApiPromise = null; reject(new Error('YouTube indisponible')); };
     document.head.appendChild(s);
   });
   return ytApiPromise;
@@ -102,13 +105,14 @@ export function initMusicDock({ store }) {
   audio.volume = Math.max(0, Math.min(1, (rState.volume ?? 45) / 100));
 
   let ytPlayer = null;
-  let ytCandidates = [];
   let isPlaying = false;
-  let hasGestured = false;
+  let request = 0;
+  let playToken = 0;
   let lastSpotifySrc = '';
 
   const dock = document.createElement('aside');
   dock.id = 'musicDock';
+  dock.setAttribute('aria-label','Musique');
   dock.className = 'musicDock' + (rState.open ? ' expanded' : '');
   dock.innerHTML = `
     <div class="mdHeader">
@@ -117,7 +121,7 @@ export function initMusicDock({ store }) {
         <small id="mdSubTxt">EN DIRECT</small>
         <strong id="mdTitleTxt">Radio Casino</strong>
       </div>
-      <button id="mdExpandBtn" class="mdExpandBtn" title="Ouvrir / Réduire">▴</button>
+      <button id="mdExpandBtn" class="mdExpandBtn" title="Fermer le lecteur" aria-label="Fermer le lecteur">×</button>
     </div>
 
     <div class="mdVolBar">
@@ -130,7 +134,7 @@ export function initMusicDock({ store }) {
 
     <div class="mdBody" id="mdBody">
       <form class="mdSearchRow" id="mdSearchForm">
-        <input id="mdSearchInp" placeholder="Écris une musique ou colle un lien YouTube/Spotify…" autocomplete="off">
+        <input id="mdSearchInp" placeholder="Titre ou lien YouTube / Spotify" aria-label="Titre ou lien YouTube ou Spotify" autocomplete="off">
         <button type="submit" class="qBtn gold">OK</button>
       </form>
 
@@ -180,15 +184,15 @@ export function initMusicDock({ store }) {
 
   function syncUI() {
     dock.classList.toggle('expanded', !!rState.open);
-    expandBtn.textContent = rState.open ? '▾' : '▴';
+    dock.inert = !rState.open;
 
     if (rState.mode === 'spotify') {
-      playBtn.textContent = '🎵';
+      playBtn.textContent = lastSpotifySrc ? '■' : '▶';
       playBtn.classList.add('playing');
       subEl.textContent = 'SPOTIFY';
-      titleEl.textContent = 'Spotify en lecture';
+      titleEl.textContent = 'Lecteur Spotify';
       liveBtn.classList.remove('on');
-      spotBox.hidden = false;
+      spotBox.hidden = !lastSpotifySrc;
       resultsEl.hidden = true;
     } else if (rState.mode === 'yt') {
       playBtn.textContent = isPlaying ? '❚❚' : '▶';
@@ -214,7 +218,10 @@ export function initMusicDock({ store }) {
   }
 
   async function playYouTubeTrack(track, fromRestore = false) {
+    const token = ++playToken;
     audio.pause();
+    audio.onloadedmetadata = null;
+    clearSpotify();
     rState.mode = 'yt';
     rState.paused = false;
     rState.trackVideoId = track.id;
@@ -234,6 +241,7 @@ export function initMusicDock({ store }) {
 
     try {
       const YT = await loadYouTubeAPI();
+      if (token !== playToken || rState.mode !== 'yt' || rState.paused) return;
       if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
         ytPlayer.loadVideoById({ videoId: track.id, startSeconds: offsetSec });
         ytPlayer.setVolume(rState.volume ?? 45);
@@ -246,33 +254,46 @@ export function initMusicDock({ store }) {
           events: {
             onReady(ev) {
               ev.target.setVolume(rState.volume ?? 45);
-              if (!rState.paused) ev.target.playVideo();
+              if (rState.mode === 'yt' && !rState.paused) ev.target.playVideo();
+              else ev.target.pauseVideo();
             },
             onStateChange(ev) {
+              if (rState.mode !== 'yt') return;
               if (ev.data === YT.PlayerState.PLAYING) { isPlaying = true; syncUI(); }
               else if (ev.data === YT.PlayerState.PAUSED) { isPlaying = false; syncUI(); }
               else if (ev.data === YT.PlayerState.ENDED) { ev.target.seekTo(0); ev.target.playVideo(); }
             },
             onError() {
-              // Si l'auteur interdit l'intégration sur cette vidéo, passe auto à la suivante !
-              const next = ytCandidates.find(c => c.kind === 'yt' && c.id !== track.id);
-              if (next) {
-                ytCandidates = ytCandidates.filter(c => c.id !== track.id);
-                playYouTubeTrack(next, false);
-              }
+              if (rState.mode === 'yt') unavailable();
             }
           }
         });
       }
     } catch {
-      isPlaying = false;
-      syncUI();
+      if (token === playToken) unavailable();
     }
   }
 
+  function unavailable() {
+    pauseAll();
+    subEl.textContent = 'Lecture indisponible';
+  }
+
+  function clearSpotify() {
+    if (!lastSpotifySrc) return;
+    spotFrame.removeAttribute('src');
+    lastSpotifySrc = '';
+  }
+  audio.addEventListener('error', () => {
+    if (['live', 'track'].includes(rState.mode) && !rState.paused) unavailable();
+  });
+
   function startAudioPlayback(fromUserGesture = false) {
     if (rState.paused && !fromUserGesture) return;
+    const token = ++playToken;
+    clearSpotify();
     stopYT();
+    audio.onloadedmetadata = null;
     audio.volume = Math.max(0, Math.min(1, (rState.volume ?? 45) / 100));
 
     if (rState.mode === 'track' && rState.trackUrl) {
@@ -285,12 +306,12 @@ export function initMusicDock({ store }) {
         const dur = audio.duration && isFinite(audio.duration) ? audio.duration : (rState.trackDuration || 210);
         const elapsed = Math.max(0, (Date.now() - (rState.trackStartedAt || Date.now())) / 1000);
         try { audio.currentTime = elapsed % dur; } catch {}
-        audio.play().then(() => { isPlaying = true; syncUI(); }).catch(() => { isPlaying = false; syncUI(); });
+        audio.play().then(() => { if (token === playToken) { isPlaying = true; syncUI(); } }).catch(() => { if (token === playToken) unavailable(); });
       };
       if (audio.readyState >= 1) seekAndPlay();
       else {
         audio.onloadedmetadata = () => { audio.onloadedmetadata = null; seekAndPlay(); };
-        audio.play().catch(() => {});
+        audio.play().catch(() => { if (token === playToken) unavailable(); });
       }
       return;
     }
@@ -302,10 +323,12 @@ export function initMusicDock({ store }) {
       audio.src = liveUrl;
       audio.load();
     }
-    audio.play().then(() => { isPlaying = true; syncUI(); }).catch(() => { isPlaying = false; syncUI(); });
+    audio.play().then(() => { if (token === playToken) { isPlaying = true; syncUI(); } }).catch(() => { if (token === playToken) unavailable(); });
   }
 
   function pauseAll() {
+    ++playToken;
+    audio.onloadedmetadata = null;
     rState.paused = true;
     save();
     audio.pause();
@@ -315,6 +338,8 @@ export function initMusicDock({ store }) {
   }
 
   function loadSpotify(uri) {
+    ++playToken;
+    audio.onloadedmetadata = null;
     audio.pause();
     stopYT();
     isPlaying = false;
@@ -332,9 +357,12 @@ export function initMusicDock({ store }) {
 
   playBtn.onclick = () => {
     if (rState.mode === 'spotify') {
-      rState.open = !rState.open;
-      save();
-      syncUI();
+      if (!lastSpotifySrc) loadSpotify(rState.spotifyUri);
+      else {
+        clearSpotify();
+        rState.mode = 'live';
+        pauseAll();
+      }
       return;
     }
     if (rState.mode === 'yt') {
@@ -342,7 +370,8 @@ export function initMusicDock({ store }) {
       else {
         rState.paused = false;
         save();
-        try { ytPlayer?.playVideo?.(); isPlaying = true; syncUI(); }
+        if (!ytPlayer?.playVideo) return playYouTubeTrack({ id: rState.trackVideoId, title: rState.trackTitle, artist: rState.trackArtist, duration: rState.trackDuration }, true);
+        try { ytPlayer.playVideo(); isPlaying = true; syncUI(); }
         catch { playYouTubeTrack({ id: rState.trackVideoId, title: rState.trackTitle, artist: rState.trackArtist, duration: rState.trackDuration }, true); }
       }
       return;
@@ -351,13 +380,22 @@ export function initMusicDock({ store }) {
     else { rState.paused = false; save(); startAudioPlayback(true); }
   };
 
-  expandBtn.onclick = document.getElementById('mdToggleExpand').onclick = () => {
-    rState.open = !rState.open;
-    save();
+  function closePanel() {
+    const focused = dock.contains(document.activeElement);
+    rState.open = false;
     syncUI();
-  };
+    if (focused) document.getElementById('menuBtn').focus({preventScroll:true});
+  }
+  expandBtn.onclick = closePanel;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && rState.open) closePanel();
+  });
+  document.addEventListener('pointerdown', e => {
+    if (rState.open && !dock.contains(e.target)) closePanel();
+  }, true);
 
   liveBtn.onclick = () => {
+    request++;
     resultsEl.hidden = true;
     rState.mode = 'live';
     rState.paused = false;
@@ -380,6 +418,7 @@ export function initMusicDock({ store }) {
     const q = searchInp.value.trim();
     if (!q) return;
 
+    const requestId = ++request;
     const sp = parseSpotifyInput(q);
     if (sp) { loadSpotify(sp); return; }
 
@@ -394,7 +433,7 @@ export function initMusicDock({ store }) {
     resultsEl.innerHTML = '<div class="mdSearching">Recherche du titre complet…</div>';
 
     const tracks = await searchFullTracks(q);
-    ytCandidates = tracks;
+    if (requestId !== request) return;
     if (!tracks.length) {
       resultsEl.innerHTML = '<div class="mdSearching">Aucun résultat · Colle un lien YouTube ou Spotify.</div>';
       return;
@@ -405,7 +444,7 @@ export function initMusicDock({ store }) {
       const secs = String((t.duration || 0) % 60).padStart(2, '0');
       return `
         <button type="button" class="mdTrackItem" data-tr-idx="${idx}">
-          <img src="${t.thumb || ''}" alt="">
+          <img src="${escapeHTML(String(t.thumb).startsWith('https://') ? t.thumb : '')}" alt="">
           <div>
             <b>${escapeHTML(t.title)}</b>
             <small>${escapeHTML(t.artist)} · ${mins}:${secs}</small>
@@ -434,44 +473,23 @@ export function initMusicDock({ store }) {
     });
   };
 
-  // Restauration & reprise en direct automatique au chargement !
-  if (rState.mode === 'spotify' && rState.spotifyUri) {
-    loadSpotify(rState.spotifyUri);
-  } else if (rState.mode === 'yt' && rState.trackVideoId) {
-    if (!rState.paused) {
-      playYouTubeTrack({
-        id: rState.trackVideoId,
-        title: rState.trackTitle,
-        artist: rState.trackArtist,
-        duration: rState.trackDuration || 210
-      }, true);
-    } else {
-      syncUI();
-    }
-  } else {
-    syncUI();
-    if (!rState.paused) {
-      startAudioPlayback(false);
-      document.addEventListener('pointerdown', () => {
-        if (hasGestured) return;
-        hasGestured = true;
-        if (!rState.paused && !['spotify', 'yt'].includes(rState.mode) && !isPlaying) {
-          startAudioPlayback(true);
-        }
-      }, { once: true, capture: true, passive: true });
-    }
-  }
+  if (rState.mode === 'spotify' && !/^(artist|track|album|playlist)\/[a-zA-Z0-9]+$/.test(rState.spotifyUri)) rState.mode = 'live';
+  if (rState.mode === 'yt' && !/^[a-zA-Z0-9_-]{11}$/.test(rState.trackVideoId)) rState.mode = 'live';
+  if (rState.mode === 'track' && !String(rState.trackUrl).startsWith('https://')) rState.mode = 'live';
+  syncUI();
 
   return {
+    closePanel,
     openPanel() {
       rState.open = true;
-      save();
       syncUI();
-      setTimeout(() => searchInp?.focus(), 60);
+      searchInp.focus({preventScroll:true});
     }
   };
 }
 
 function escapeHTML(v) {
-  return String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  return String(v ?? '').replaceAll('&', '&amp;').replaceAll('"','&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
+
+

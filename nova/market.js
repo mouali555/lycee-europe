@@ -1,414 +1,303 @@
-// LE ROYAL GOLD — Patrimoine & Négoce de Luxe :
-// Achat de biens prestigieux (3 500 à 28 000 000 🪙), Bourse dynamique, Vraie Négociation Acheteur/Vendeur, Prêt sur Gage & Jeux VIP
-import { LUXURY_ASSETS, VIP_GAMES, fmt, fmtShort } from './state.js?v=rg7';
-import { createVipGamesView } from './vipgames.js?v=rg7';
+import { LUXURY_ASSETS, fmt } from './state.js?v=rg10';
+import { createVipGamesView } from './vipgames.js?v=rg10';
 
-export function createMarketController({ store, sfx, notify, modal, onUpdate }) {
-  const { data, save, rand } = store;
-  let hostEl = null;
-  let tab = 'market'; // 'market' | 'portfolio' | 'arcade'
-  const vipGames = createVipGamesView({ store, sfx, notify, onUpdate });
+const defFor = id => LUXURY_ASSETS.find(a => a.id === id);
+const redeemCost = item => Math.round(item.pawnDebt * 1.15);
+const loanValue = price => Math.round(price * .6);
+const minBid = price => Math.round(price * .55);
+const pct = n => `${n > 0 ? '+' : ''}${n.toLocaleString('fr-FR', {maximumFractionDigits: 1})} %`;
 
-  function isLockedOut(assetId) {
-    const until = data.marketLockouts[assetId] || 0;
-    return Date.now() < until ? Math.ceil((until - Date.now()) / 1000) : 0;
+const MOTIFS = {
+  watch_chrono: 'M8 6l1-4h6l1 4M8 18l1 4h6l1-4 M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0M12 8v4l3 2M19 11h2v2h-2',
+  gold_bar: 'M9 5h6l2 6H7L9 5ZM4 13h6l2 6H2l2-6ZM14 13h6l2 6H12l2-6Z',
+  tourbillon: 'M21 13a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v6l4-2M10 2h4M12 2v2M4 5l2 2M18 7l2-2',
+  gt_car: 'M2 17v-6l3-1 3-5h8l3 5 3 1v6ZM5 10h14M5 13h3M16 13h3M5 17v2M19 17v2',
+  masterpiece: 'M3 3h18v18H3z M6 6h12v12H6z M6 15l4-4 3 3 2-2 3 3M14 9h.1',
+  diamond_raw: 'M6 4h12l4 6-10 11L2 10zM2 10h20M12 21 8 10l3-6M12 21l4-11-3-6',
+  penthouse: 'M2 21h20M4 21V8h6v13M10 21V3h9v18M13 7h3M13 11h3M13 15h3M7 12v1M7 16v1',
+  superyacht: 'M2 12h20l-5 6H6ZM5 12V8h8l4 4M8 8V5h3l2 3M9 5V2M3 21h18',
+  private_jet: 'M12 2c1 0 2 2 2 4v3l8 5v2l-8-2v4l2 2v2l-4-1-4 1v-2l2-2v-4l-8 2v-2l8-5V6c0-2 1-4 2-4Z',
+  private_island: 'M3 21h18M5 18c4-3 10-3 14 0M11 16c2-3 2-6 1-9M12 7c1-5 6-5 8-2-4-1-6 0-8 2-1-5-6-5-8-2 3-1 6 0 8 2ZM12 7c4-1 7 2 6 5-2-3-4-4-6-5-4-1-7 2-6 5 2-3 4-4 6-5Z'
+};
+
+function assetHead(def, caption) {
+  return `<div class="acHead">
+    <svg class="assetMark" viewBox="0 0 24 24" aria-hidden="true"><path d="${MOTIFS[def.id]}"/></svg>
+    <div><small>${caption}</small><h3>${def.name}</h3></div>
+  </div>`;
+}
+
+export function createMarketController({store, sfx, notify, modal, onUpdate}) {
+  const {data, save, rand} = store;
+  const vipGames = createVipGamesView({store, sfx, notify, onUpdate});
+  let hostEl, refreshTimer;
+  let tab = 'market';
+  let lastBalance, lastSlot;
+  const dialog = () => document.getElementById('modal');
+  const lockSeconds = id => Math.max(0, Math.ceil(((data.marketLockouts[id] || 0) - Date.now()) / 1000));
+
+  function mount(host, route = 'market') {
+    stop();
+    hostEl = host;
+    tab = route === 'arcade' ? 'arcade' : 'market';
+    render();
+    refreshTimer = setInterval(refresh, 1000);
   }
 
-  function mount(host) {
-    hostEl = host;
-    render();
+  function stop() {
+    clearInterval(refreshTimer);
+    vipGames.stop();
+    hostEl = null;
+  }
+
+  function refresh() {
+    if (!hostEl || document.hidden || dialog()?.open || hostEl.querySelector('.vipCab')) return;
+    if (lastBalance !== data.balance || (tab !== 'arcade' && lastSlot !== Math.floor(Date.now() / 180000))) {
+      return render();
+    }
+    hostEl.querySelectorAll('[data-lock]').forEach(button => {
+      const remaining = lockSeconds(button.dataset.negBuy);
+      button.textContent = remaining ? `Attendre ${remaining} s` : 'Négocier';
+      if (!remaining) {
+        button.disabled = data.balance < minBid(store.assetMarketPrice(button.dataset.negBuy));
+        delete button.dataset.lock;
+      }
+    });
+  }
+
+  function marketCard(a) {
+    const price = store.assetMarketPrice(a.id);
+    const trend = store.assetTrendPct(a.id);
+    const lock = lockSeconds(a.id);
+    const count = data.assets.filter(x => x.id === a.id).length;
+    return `<article class="assetCard">
+      ${assetHead(a, count ? `${a.cat} · ${count} en stock` : a.cat)}
+      <div class="acMetrics">
+        <div><small>Prix en jetons</small><strong class="goldTxt">${fmt(price)}</strong></div>
+        <div><small>Écart au prix initial</small><strong class="${trend >= 0 ? 'green' : 'dangerTxt'}">${pct(trend)}</strong></div>
+        <div><small>Par minute</small><strong>+${fmt(a.yieldPerMin)}</strong></div>
+      </div>
+      <div class="acActions">
+        <button data-buy-direct="${a.id}" data-price="${price}" class="qBtn gold" ${data.balance < price ? 'disabled' : ''}>Acheter</button>
+        <button data-neg-buy="${a.id}" class="qBtn" ${lock ? 'disabled data-lock' : data.balance < minBid(price) ? 'disabled' : ''}>${lock ? `Attendre ${lock} s` : 'Négocier'}</button>
+      </div>
+    </article>`;
+  }
+
+  function ownedCard(item, index) {
+    const def = defFor(item.id);
+    if (!def) return '';
+    const price = store.assetMarketPrice(item.id);
+    const gain = price - item.paidPrice;
+    const cost = redeemCost(item);
+    return `<article class="assetCard owned ${cost ? 'pawned' : ''}">
+      ${assetHead(def, cost ? 'En gage · Revenus suspendus' : `${def.cat} · Acheté ${fmt(item.paidPrice)}`)}
+      <div class="acMetrics">
+        <div><small>Valeur</small><strong class="goldTxt">${fmt(price)}</strong></div>
+        <div><small>Évolution</small><strong class="${gain >= 0 ? 'green' : 'dangerTxt'}">${item.paidPrice ? pct(gain / item.paidPrice * 100) : '—'}</strong></div>
+        <div><small>${cost ? 'Rachat' : 'Par minute'}</small><strong>${cost ? fmt(cost) : '+' + fmt(def.yieldPerMin)}</strong></div>
+      </div>
+      <div class="acActions">
+        ${cost ? `
+          <button data-redeem="${index}" class="qBtn gold" ${data.balance < cost ? 'disabled' : ''}>Racheter</button>
+          <button data-forfeit="${index}" class="qBtn">Abandonner</button>
+        ` : `
+          <button data-neg-sell="${index}" class="qBtn gold">Vendre</button>
+          <button data-pawn="${index}" class="qBtn">Mettre en gage</button>
+        `}
+      </div>
+    </article>`;
   }
 
   function render() {
     if (!hostEl) return;
-    const netVal = store.assetsNetValue();
-    const totalYield = data.assets.reduce((s, item) => {
-      if (item.pawnDebt) return s;
-      const def = LUXURY_ASSETS.find(a => a.id === item.id);
-      return s + (def ? def.yieldPerMin : 0);
-    }, 0);
+    lastBalance = data.balance;
+    lastSlot = Math.floor(Date.now() / 180000);
+    if (tab === 'arcade') {
+      hostEl.innerHTML = '<div class="marketArena"><div id="marketArcadeHost"></div></div>';
+      vipGames.mount(hostEl.querySelector('#marketArcadeHost'));
+      return;
+    }
 
+    const totalYield = data.assets.reduce((s, item) => s + (item.pawnDebt ? 0 : defFor(item.id)?.yieldPerMin || 0), 0);
+    const held = tab === 'portfolio';
+    const minMarketOffer = minBid(store.assetMarketPrice(LUXURY_ASSETS[0].id));
     hostEl.innerHTML = `
       <div class="marketArena">
         <div class="marketTopBar">
-          <div class="marketStats">
-            <div class="mStatBox">
-              <small>Patrimoine Net Estimé</small>
-              <strong class="goldTxt">${fmt(netVal)} 🪙</strong>
-            </div>
-            <div class="mStatBox">
-              <small>Biens Détenus</small>
-              <strong>${data.assets.length}</strong>
-            </div>
-            <div class="mStatBox">
-              <small>Dividendes Passifs</small>
-              <strong class="green">+${fmt(totalYield)} / min</strong>
-            </div>
+          <div class="marketTabs" role="group" aria-label="Marché">
+            <button data-mtab="market" aria-pressed="${!held}" class="${!held ? 'on' : ''}">Marché</button>
+            <button data-mtab="portfolio" aria-pressed="${held}" class="${held ? 'on' : ''}">Mes biens (${data.assets.length})</button>
           </div>
-          <div class="marketTabs">
-            <button data-mtab="market" class="${tab === 'market' ? 'on' : ''}">🏛️ Enchères & Marché</button>
-            <button data-mtab="portfolio" class="${tab === 'portfolio' ? 'on' : ''}">💼 Patrimoine (${data.assets.length})</button>
-            <button data-mtab="arcade" class="${tab === 'arcade' ? 'on' : ''}">🕹️ Jeux VIP (${data.unlockedGames.length}/${VIP_GAMES.length})</button>
-          </div>
+          <a class="toArcade" href="#arcade">Jeux VIP →</a>
         </div>
-
-        ${tab === 'arcade' ? '<div id="marketArcadeHost"></div>' : tab === 'market' ? `
-          <div class="marketGrid">
-            ${LUXURY_ASSETS.map(a => {
-              const cur = store.assetMarketPrice(a.id);
-              const trend = store.assetTrendPct(a.id);
-              const lockSec = isLockedOut(a.id);
-              const ownedCount = data.assets.filter(x => x.id === a.id).length;
-              return `
-                <div class="assetCard ${ownedCount ? 'owned' : ''}">
-                  <div class="acHead">
-                    <span class="acIcon">${a.icon}</span>
-                    <div>
-                      <small>${a.cat}${ownedCount ? ` · <b>Possédé ×${ownedCount}</b>` : ''}</small>
-                      <h3>${a.name}</h3>
-                    </div>
-                  </div>
-                  <p>${a.desc}</p>
-                  <div class="acMetrics">
-                    <div>
-                      <small>Cote actuelle</small>
-                      <strong class="goldTxt">${fmt(cur)} 🪙</strong>
-                    </div>
-                    <div>
-                      <small>Tendance</small>
-                      <strong class="${trend >= 0 ? 'green' : 'dangerTxt'}">${trend >= 0 ? '▲ +' : '▼ '}${trend.toFixed(1)}%</strong>
-                    </div>
-                    <div>
-                      <small>Revenu passif</small>
-                      <strong>+${fmt(a.yieldPerMin)}/min</strong>
-                    </div>
-                  </div>
-                  <div class="acActions">
-                    <button data-buy-direct="${a.id}" class="qBtn" ${data.balance < cur ? 'disabled' : ''}>Acheter direct</button>
-                    <button data-neg-buy="${a.id}" class="qBtn gold" ${lockSec > 0 ? 'disabled' : ''}>
-                      ${lockSec > 0 ? `Vendeur vexé (${lockSec}s)` : '🤝 Négocier'}
-                    </button>
-                  </div>
-                </div>
-              `;
-            }).join('')}
+        ${held && data.assets.length ? `
+          <div class="marketStats">
+            <span>Valeur nette <strong class="goldTxt">${fmt(store.assetsNetValue())} jetons</strong></span>
+            <span>Revenus <strong>+${fmt(totalYield)} / min</strong></span>
+          </div>` : ''}
+        ${!held ? `<p class="marketHint">${data.balance < minMarketOffer
+          ? `Les offres commencent à ${fmt(minMarketOffer)} jetons. Les prix changent toutes les 3 minutes.`
+          : 'Les prix changent toutes les 3 minutes. Récupère tes revenus dans Mes jetons.'}</p>` : ''}
+        ${held && !data.assets.length ? `
+          <div class="emptyPortfolio">
+            <h3>Tu ne possèdes encore aucun bien.</h3>
+            <button class="primary" data-mtab="market" id="goMarketBtn">Voir le marché</button>
           </div>
-        ` : `
-          ${data.assets.length === 0 ? `
-            <div class="emptyPortfolio">
-              <span>🏛️</span>
-              <h3>Aucun bien de luxe dans votre patrimoine</h3>
-              <p>Gagnez des jetons aux tables du Royal Gold, négociez votre premier bien sur le marché et encaissez des dividendes passifs ou spéculez à la revente !</p>
-              <button class="primary" id="goMarketBtn">Explorer le Marché</button>
-            </div>
-          ` : `
-            <div class="marketGrid">
-              ${data.assets.map(item => {
-                const def = LUXURY_ASSETS.find(a => a.id === item.id);
-                if (!def) return '';
-                const cur = store.assetMarketPrice(item.id);
-                const diff = cur - item.paidPrice;
-                const pct = item.paidPrice > 0 ? (diff / item.paidPrice) * 100 : 0;
-                const pawnLoan = Math.round(cur * 0.60);
-                const redeemCost = item.pawnDebt ? Math.round(item.pawnDebt * 1.15) : 0;
-                return `
-                  <div class="assetCard owned ${item.pawnDebt ? 'pawned' : ''}">
-                    <div class="acHead">
-                      <span class="acIcon">${def.icon}</span>
-                      <div>
-                        <small>${def.cat} · Payé ${fmtShort(item.paidPrice)} 🪙</small>
-                        <h3>${def.name}</h3>
-                      </div>
-                    </div>
-                    <div class="acMetrics">
-                      <div><small>Valeur marché</small><strong class="goldTxt">${fmt(cur)} 🪙</strong></div>
-                      <div><small>Plus-value</small><strong class="${diff >= 0 ? 'green' : 'dangerTxt'}">${diff >= 0 ? '+' : ''}${pct.toFixed(1)}%</strong></div>
-                      <div><small>Statut</small><strong>${item.pawnDebt ? `🔒 Gagée (${fmtShort(redeemCost)})` : `✓ +${fmt(def.yieldPerMin)}/min`}</strong></div>
-                    </div>
-                    <div class="acActions">
-                      ${item.pawnDebt ? `
-                        <button data-redeem="${item.uid}" class="qBtn gold" ${data.balance < redeemCost ? 'disabled' : ''}>Racheter (${fmt(redeemCost)} 🪙)</button>
-                        <button data-forfeit="${item.uid}" class="qBtn">Abandonner</button>
-                      ` : `
-                        <button data-neg-sell="${item.uid}" class="qBtn gold">🤝 Négocier la vente</button>
-                        <button data-pawn="${item.uid}" class="qBtn" title="Recevez 60 % en jetons tout de suite · Coût de rachat +15 %">🏦 Gager (+${fmtShort(pawnLoan)})</button>
-                      `}
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          `}
-        `}
-      </div>
-    `;
-
-    if (tab !== 'arcade') vipGames.stop();
-    const arcadeHost = document.getElementById('marketArcadeHost');
-    if (tab === 'arcade' && arcadeHost) vipGames.mount(arcadeHost);
+        ` : `<div class="marketGrid">${held ? data.assets.map(ownedCard).join('') : LUXURY_ASSETS.map(marketCard).join('')}</div>`}
+      </div>`;
 
     hostEl.querySelectorAll('[data-mtab]').forEach(b => {
       b.onclick = () => { tab = b.dataset.mtab; sfx('chip'); render(); };
     });
-    const goBtn = document.getElementById('goMarketBtn');
-    if (goBtn) goBtn.onclick = () => { tab = 'market'; sfx('chip'); render(); };
-
     hostEl.querySelectorAll('[data-buy-direct]').forEach(b => {
-      b.onclick = () => buyDirect(b.dataset.buyDirect);
+      b.onclick = () => {
+        if (!b.isConnected) return;
+        const id = b.dataset.buyDirect;
+        if (+b.dataset.price === store.assetMarketPrice(id)) return buy(id, +b.dataset.price);
+        render();
+        notify('Le prix vient de changer. Vérifie le nouveau montant.');
+      };
     });
     hostEl.querySelectorAll('[data-neg-buy]').forEach(b => {
-      b.onclick = () => openNegotiateBuy(b.dataset.negBuy);
+      b.onclick = () => negotiate(b.dataset.negBuy);
     });
-    hostEl.querySelectorAll('[data-neg-sell]').forEach(b => {
-      b.onclick = () => openNegotiateSell(b.dataset.negSell);
-    });
-    hostEl.querySelectorAll('[data-pawn]').forEach(b => {
-      b.onclick = () => pawnAsset(b.dataset.pawn);
-    });
-    hostEl.querySelectorAll('[data-redeem]').forEach(b => {
-      b.onclick = () => redeemAsset(b.dataset.redeem);
-    });
-    hostEl.querySelectorAll('[data-forfeit]').forEach(b => {
-      b.onclick = () => forfeitAsset(b.dataset.forfeit);
+    hostEl.querySelectorAll('[data-neg-sell],[data-pawn],[data-redeem],[data-forfeit]').forEach(b => {
+      const action = Object.keys(b.dataset)[0];
+      const item = data.assets[Number(b.dataset[action])];
+      b.onclick = () => {
+        if (!b.isConnected || !data.assets.includes(item)) return;
+        if (action === 'negSell') return negotiate(item.id, item);
+        if (action === 'redeem') return redeem(item);
+        confirmPledge(item, action === 'forfeit');
+      };
     });
   }
 
-  function addOwnedAsset(assetId, paidPrice) {
-    const uid = 'as_' + Date.now().toString(36) + '_' + rand(99999);
-    data.assets.unshift({ uid, id: assetId, paidPrice, boughtAt: Date.now(), pawnDebt: 0 });
-    store.unlockAchievement('market_buy');
-    store.addXp(Math.max(10, Math.round(Math.sqrt(paidPrice) * 1.4)));
-    store.checkWealthAchievements();
+  function finish(msg, sound = 'cashout') {
     save();
+    if (dialog()?.open) dialog().close();
+    sfx(sound);
+    notify(msg);
+    render();
+    onUpdate();
   }
 
-  function buyDirect(assetId) {
-    const def = LUXURY_ASSETS.find(a => a.id === assetId);
-    if (!def) return;
-    const price = store.assetMarketPrice(assetId);
-    if (data.balance < price) return notify('Solde insuffisant.');
+  function buy(id, price) {
+    if (data.balance < price || price <= 0 || !Number.isSafeInteger(price)) return notify('Solde insuffisant.');
     data.balance -= price;
-    addOwnedAsset(assetId, price);
-    sfx('cashout');
-    notify(`Acquisition confirmée : ${def.name} pour ${fmt(price)} jetons !`);
-    render();
-    onUpdate();
+    const uid = 'as_' + Date.now().toString(36) + '_' + rand(99999);
+    data.assets.unshift({uid, id, paidPrice: price, boughtAt: Date.now(), pawnDebt: 0});
+    store.unlockAchievement('market_buy');
+    store.addXp(Math.max(10, Math.round(Math.sqrt(price) * 1.4)));
+    finish(`${defFor(id).name} acheté pour ${fmt(price)} jetons.`);
   }
 
-  // Vraie Négociation Interactive avec un Vendeur (Patience, contre-offres & risque de rupture !)
-  function openNegotiateBuy(assetId) {
-    const def = LUXURY_ASSETS.find(a => a.id === assetId);
-    if (!def) return;
-    const market = store.assetMarketPrice(assetId);
-    let ask = market;
-    let floor = Math.round(market * (0.76 + (rand(9) / 100))); // Prix plancher secret du vendeur (76 % – 84 %)
+  function sell(item, price) {
+    const index = data.assets.indexOf(item);
+    if (index < 0 || item.pawnDebt || price <= 0 || !Number.isSafeInteger(price)) return;
+    data.assets.splice(index, 1);
+    data.balance += price;
+    store.checkWealthAchievements();
+    finish(`Vente conclue pour ${fmt(price)} jetons.`);
+  }
+
+  // La cote de départ reste valable le temps du dialogue.
+  function negotiate(id, item = null) {
+    const selling = Boolean(item);
+    const def = defFor(id);
+    if (!def || item?.pawnDebt || (!selling && lockSeconds(id))) return;
+    const price = store.assetMarketPrice(id);
+    const limit = Math.round(price * (selling ? 1.08 + rand(16) / 100 : .76 + rand(9) / 100));
+    let quote = selling ? Math.round(price * .94) : price;
     let patience = 100;
-    let dialogue = `« Ce ${def.name} vaut ${fmt(market)} jetons sur le marché. Faites-moi une offre sérieuse. »`;
-    let roundNum = 0;
+    let settled = false;
 
-    function drawNeg() {
-      const minOffer = Math.round(market * 0.55);
-      const defaultOffer = Math.round(ask * 0.86);
-      modal(`Négociation — ${def.icon} ${def.name}`, `
-        <div class="negHeader">
-          <div><small>Prix demandé</small><strong class="goldTxt">${fmt(ask)} 🪙</strong></div>
-          <div><small>Votre solde</small><strong>${fmt(data.balance)} 🪙</strong></div>
-          <div><small>Patience du vendeur</small><strong class="${patience <= 35 ? 'dangerTxt' : 'green'}">${patience} %</strong></div>
-        </div>
-        <div class="negPatienceBar"><i style="width:${patience}%;background:${patience > 50 ? '#4ce6a8' : patience > 25 ? '#ebc472' : '#f03e57'}"></i></div>
-        <div class="negBubble">${dialogue}</div>
-        <div class="negQuickRow">
-          ${[0.75, 0.82, 0.88, 0.94].map(r => {
-            const v = Math.round(ask * r);
-            return `<button class="qBtn" data-qoffer="${v}">-${Math.round((1 - r) * 100)}% (${fmtShort(v)})</button>`;
-          }).join('')}
-        </div>
-        <div class="negInputRow">
-          <input type="number" id="negOfferInp" min="${minOffer}" max="${ask}" value="${defaultOffer}" step="${Math.max(10, Math.round(market / 100))}">
-          <button class="primary" id="sendOfferBtn">Proposer cette offre</button>
-        </div>
-        <button class="qBtn fullW" id="acceptAskBtn" ${data.balance < ask ? 'disabled' : ''}>Accepter immédiatement à ${fmt(ask)} 🪙</button>
-      `);
-
-      document.querySelectorAll('[data-qoffer]').forEach(b => {
-        b.onclick = () => {
-          document.getElementById('negOfferInp').value = b.dataset.qoffer;
-          sfx('chip');
-        };
-      });
-
-      document.getElementById('acceptAskBtn').onclick = () => {
-        if (data.balance < ask) return notify('Solde insuffisant.');
-        data.balance -= ask;
-        addOwnedAsset(assetId, ask);
-        if (ask < market) store.unlockAchievement('market_neg');
-        sfx('cashout');
-        document.getElementById('modal').close();
-        notify(`Accord conclu à ${fmt(ask)} jetons (économie : ${fmt(Math.max(0, market - ask))}) !`);
-        render();
-        onUpdate();
-      };
-
-      document.getElementById('sendOfferBtn').onclick = () => {
-        const offer = Math.floor(Number(document.getElementById('negOfferInp').value) || 0);
-        if (offer <= 0) return;
-        if (offer > data.balance) return notify('Vous ne pouvez pas proposer plus que votre solde disponible.');
-        roundNum++;
-
-        if (offer >= floor) {
-          // Affaire conclue au prix proposé par le joueur !
-          data.balance -= offer;
-          addOwnedAsset(assetId, offer);
-          store.unlockAchievement('market_neg');
-          sfx('cashout');
-          document.getElementById('modal').close();
-          notify(`🤝 Négociation réussie ! Acquis pour ${fmt(offer)} jetons (-${Math.round(((market - offer) / market) * 100)} %).`);
-          render();
-          onUpdate();
-          return;
-        }
-
-        // L'offre est trop basse -> le vendeur perd de la patience et fait éventuellement une contre-offre
-        const gapRatio = (floor - offer) / floor;
-        const drop = gapRatio > 0.25 ? 45 : gapRatio > 0.12 ? 28 : 18;
-        patience = Math.max(0, patience - drop);
-
-        if (patience <= 0) {
-          data.marketLockouts[assetId] = Date.now() + 90000;
-          save();
-          sfx('lose');
-          document.getElementById('modal').close();
-          notify(`Le vendeur s’est vexé et a rompu les négociations pendant 90s !`);
-          render();
-          return;
-        }
-
-        // Le vendeur descend légèrement son prix demandé sans dévoiler son vrai plancher
-        const stepDown = Math.max(floor, Math.round((ask + Math.max(offer, floor)) / 2));
-        ask = Math.min(ask, stepDown);
-        sfx(gapRatio > 0.2 ? 'miss' : 'chip');
-        dialogue = gapRatio > 0.22
-          ? `« ${fmt(offer)} jetons ? C’est bien trop bas ! Je peux faire un effort jusqu’à <b>${fmt(ask)} jetons</b>, pas moins. »`
-          : `« On se rapproche… Montez à <b>${fmt(ask)} jetons</b> et c’est à vous. »`;
-        drawNeg();
-      };
+    function agree(amount) {
+      if (settled || !dialog()?.open) return;
+      settled = true;
+      if (selling) sell(item, amount);
+      else buy(id, amount);
     }
-    drawNeg();
-  }
 
-  // Négociation à la REVENTE avec un Acheteur fortuné !
-  function openNegotiateSell(uid) {
-    const item = data.assets.find(x => x.uid === uid);
-    if (!item || item.pawnDebt) return;
-    const def = LUXURY_ASSETS.find(a => a.id === item.id);
-    const market = store.assetMarketPrice(item.id);
-    let buyerOffer = Math.round(market * 0.94);
-    const buyerMax = Math.round(market * (1.08 + rand(16) / 100)); // L'acheteur peut monter jusqu'à +8%..+23%
-    let patience = 100;
-    let dialogue = `« Je vous rachète ce ${def.name} comptant à <b>${fmt(buyerOffer)} jetons</b>. Qu’en dites-vous ? »`;
-
-    function drawSell() {
-      const defaultAsk = Math.round(market * 1.12);
-      modal(`Revendre — ${def.icon} ${def.name}`, `
+    function draw() {
+      const min = selling ? quote : minBid(price);
+      const max = selling ? Math.round(price * 1.6) : Math.min(quote, data.balance);
+      const suggestion = Math.min(max, Math.max(min, Math.round(selling ? price * 1.12 : quote * .86)));
+      modal(`${selling ? 'Vendre' : 'Négocier'} · ${def.name}`, `
         <div class="negHeader">
-          <div><small>Cote du marché</small><strong>${fmt(market)} 🪙</strong></div>
-          <div><small>Offre de l’acheteur</small><strong class="goldTxt">${fmt(buyerOffer)} 🪙</strong></div>
-          <div><small>Patience acheteur</small><strong class="${patience <= 35 ? 'dangerTxt' : 'green'}">${patience} %</strong></div>
+          <div><small>${selling ? 'Prix du marché' : 'Solde'}</small><strong>${fmt(selling ? price : data.balance)}</strong></div>
+          <div><small>${selling ? 'Offre reçue' : 'Prix demandé'}</small><strong class="goldTxt">${fmt(quote)}</strong></div>
         </div>
-        <div class="negPatienceBar"><i style="width:${patience}%;background:${patience > 50 ? '#4ce6a8' : patience > 25 ? '#ebc472' : '#f03e57'}"></i></div>
-        <div class="negBubble">${dialogue}</div>
-        <div class="negInputRow">
-          <input type="number" id="sellAskInp" min="${buyerOffer}" max="${Math.round(market * 1.6)}" value="${defaultAsk}" step="${Math.max(10, Math.round(market / 100))}">
-          <button class="primary" id="askPriceBtn">Exiger ce prix</button>
-        </div>
-        <button class="qBtn gold fullW" id="acceptBuyerBtn">Vendre immédiatement à ${fmt(buyerOffer)} 🪙</button>
-      `);
+        <form id="negForm" novalidate>
+          <label class="fieldlabel" for="${selling ? 'sellAskInp' : 'negOfferInp'}">${selling ? 'Ton prix' : 'Ton offre'} en jetons</label>
+          <div class="negInputRow">
+            <input id="${selling ? 'sellAskInp' : 'negOfferInp'}" required type="number" inputmode="numeric" min="${min}" max="${max}" step="1" value="${suggestion}" aria-describedby="negHelp">
+            <button class="primary" id="${selling ? 'askPriceBtn' : 'sendOfferBtn'}">Proposer</button>
+          </div>
+          <p id="negHelp" role="status">${patience < 100 ? 'Offre refusée. ' : ''}Entre ${fmt(min)} et ${fmt(max)} jetons.</p>
+        </form>
+        <button class="qBtn fullW" id="${selling ? 'acceptBuyerBtn' : 'acceptAskBtn'}" ${!selling && data.balance < quote ? 'disabled' : ''}>
+          ${selling ? 'Vendre' : 'Acheter'} pour ${fmt(quote)} jetons
+        </button>
+        <p class="negPatience">Patience ${selling ? 'de l’acheteur' : 'du vendeur'} · ${patience} %</p>
+        <div class="negPatienceBar"><i style="width:${patience}%;background:var(--gold)"></i></div>`);
 
-      document.getElementById('acceptBuyerBtn').onclick = () => {
-        const idx = data.assets.findIndex(x => x.uid === uid);
-        if (idx >= 0) data.assets.splice(idx, 1);
-        data.balance += buyerOffer;
-        if (buyerOffer > market) store.unlockAchievement('market_neg');
-        store.checkWealthAchievements();
-        save();
-        sfx('cashout');
-        document.getElementById('modal').close();
-        notify(`Vendu à ${fmt(buyerOffer)} jetons !`);
-        render();
-        onUpdate();
-      };
-
-      document.getElementById('askPriceBtn').onclick = () => {
-        const asked = Math.floor(Number(document.getElementById('sellAskInp').value) || 0);
-        if (asked <= buyerMax) {
-          const idx = data.assets.findIndex(x => x.uid === uid);
-          if (idx >= 0) data.assets.splice(idx, 1);
-          data.balance += asked;
-          store.unlockAchievement('market_neg');
-          store.checkWealthAchievements();
-          save();
-          sfx('cashout');
-          document.getElementById('modal').close();
-          notify(`🤝 Vente négociée avec brio : +${fmt(asked)} jetons !`);
-          render();
-          onUpdate();
+      const form = dialog().querySelector('#negForm');
+      const input = form.querySelector('input');
+      dialog().querySelector(selling ? '#acceptBuyerBtn' : '#acceptAskBtn').onclick = () => agree(quote);
+      form.onsubmit = e => {
+        e.preventDefault();
+        if (settled || !form.isConnected) return;
+        const amount = input.valueAsNumber;
+        if (!Number.isSafeInteger(amount) || amount < min || amount > max || (!selling && amount > data.balance)) {
+          form.querySelector('#negHelp').textContent = `Saisis un montant entier entre ${fmt(min)} et ${fmt(max)}.`;
+          input.setAttribute('aria-invalid', 'true');
+          input.focus();
           return;
         }
-        const overRatio = (asked - buyerMax) / buyerMax;
-        patience = Math.max(0, patience - (overRatio > 0.2 ? 45 : 26));
-        if (patience <= 0) {
-          sfx('lose');
-          document.getElementById('modal').close();
-          notify('L’acheteur a trouvé votre prix excessif et a quitté la salle.');
-          return;
+        if (selling ? amount <= limit : amount >= limit) return agree(amount);
+        const gap = Math.abs(limit - amount) / limit;
+        patience = Math.max(0, patience - (selling ? (gap > .2 ? 45 : 26) : (gap > .25 ? 45 : gap > .12 ? 28 : 18)));
+        if (!patience) {
+          settled = true;
+          if (!selling) data.marketLockouts[id] = Date.now() + 90000;
+          return finish(selling ? 'L’acheteur a refusé la vente.' : 'Nouvelle négociation possible dans 90 secondes.', 'lose');
         }
-        buyerOffer = Math.min(buyerMax, Math.round((buyerOffer + buyerMax) / 2));
+        quote = Math.round((quote + limit) / 2);
         sfx('chip');
-        dialogue = `« ${fmt(asked)} jetons est excessif… Mon offre maximale monte à <b>${fmt(buyerOffer)} jetons</b> ! »`;
-        drawSell();
+        draw();
       };
     }
-    drawSell();
+    draw();
   }
 
-  function pawnAsset(uid) {
-    const item = data.assets.find(x => x.uid === uid);
-    if (!item || item.pawnDebt) return;
-    const def = LUXURY_ASSETS.find(a => a.id === item.id);
-    const loan = Math.round(store.assetMarketPrice(item.id) * 0.60);
-    item.pawnDebt = loan;
-    data.balance += loan;
-    save();
-    sfx('cashout');
-    notify(`🏦 ${def.name} mis en gage : +${fmt(loan)} jetons reçus (rachat à ${fmt(Math.round(loan * 1.15))}).`);
-    render();
-    onUpdate();
+  function confirmPledge(item, abandon) {
+    const loan = loanValue(store.assetMarketPrice(item.id));
+    if (abandon !== Boolean(item.pawnDebt)) return;
+    modal(defFor(item.id).name, `
+      <p>${abandon ? 'Si tu abandonnes ce bien, tu ne pourras plus le récupérer.' :
+        `Tu reçois ${fmt(loan)} jetons et les revenus du bien sont suspendus. Son rachat coûte ${fmt(Math.round(loan * 1.15))} jetons, frais de 15 % compris.`}</p>
+      <button id="confirmPledge" class="primary">${abandon ? 'Abandonner définitivement' : 'Mettre en gage'}</button>`);
+    dialog().querySelector('#confirmPledge').onclick = () => {
+      if (!dialog().open || !data.assets.includes(item) || abandon !== Boolean(item.pawnDebt)) return;
+      if (abandon) {
+        data.assets.splice(data.assets.indexOf(item), 1);
+        return finish('Bien cédé au prêteur.', 'unbet');
+      }
+      item.pawnDebt = loan;
+      data.balance += loan;
+      finish(`Bien mis en gage. +${fmt(loan)} jetons.`);
+    };
   }
 
-  function redeemAsset(uid) {
-    const item = data.assets.find(x => x.uid === uid);
-    if (!item || !item.pawnDebt) return;
-    const cost = Math.round(item.pawnDebt * 1.15);
-    if (data.balance < cost) return notify(`Il faut ${fmt(cost)} jetons pour lever le gage.`);
+  function redeem(item) {
+    const cost = redeemCost(item);
+    if (!cost || cost > data.balance) return;
     data.balance -= cost;
     item.pawnDebt = 0;
-    save();
-    sfx('relic');
-    notify('Bien dégagé et restitué dans votre patrimoine !');
-    render();
-    onUpdate();
+    finish('Bien récupéré. Les revenus ont repris.', 'relic');
   }
 
-  function forfeitAsset(uid) {
-    const idx = data.assets.findIndex(x => x.uid === uid);
-    if (idx < 0) return;
-    data.assets.splice(idx, 1);
-    save();
-    sfx('unbet');
-    notify('Bien cédé au prêteur sur gage.');
-    render();
-    onUpdate();
-  }
-
-  return { mount, render, stop: () => vipGames.stop() };
+  return {mount, render, stop};
 }

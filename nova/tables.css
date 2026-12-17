@@ -1,0 +1,282 @@
+/* Tables du salon */
+#bjTable, #roulette {
+  --table-light: color-mix(in srgb, var(--felt) 90%, white);
+  --glass: #ffffff0a;
+  --trim: #ffffff26;
+  --soft: #d3ded7;
+  background: radial-gradient(ellipse at 50% 30%, var(--table-light), var(--felt) 56%, var(--felt2));
+  color: #fffaf0;
+  font-variant-numeric: tabular-nums;
+}
+
+#bjTable {
+  --card: clamp(68px, 9.2vh, 99px);
+  flex: 1;
+  width: 100%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-content: center;
+  place-items: center;
+  gap: clamp(10px, 1.8vh, 22px);
+  text-align: center;
+  padding: clamp(18px, 3.2vh, 40px) 12px 16px;
+}
+#bjTable::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: max(115%, 960px);
+  height: 190%;
+  bottom: 34%;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
+  box-shadow: 0 0 0 8px #ffffff03, 0 0 0 9px color-mix(in srgb, var(--gold) 12%, transparent);
+  pointer-events: none;
+}
+#bjTable small {color: var(--soft);font-size: 13px}
+#bjDealer, .bjHand {display: grid;justify-items: center;align-content: center;gap: 9px}
+#bjDealer {min-height: calc(1.4 * var(--card) + 35px)}
+.bjCards {
+  --spacing: min(calc(.72 * var(--card)), calc((86vw - var(--card)) / max(1, var(--count) - 1)));
+  display: flex;
+  padding-right: calc(var(--card) - var(--spacing));
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  perspective: 700px;
+  pointer-events: none;
+}
+.bjCard {
+  display: block;
+  width: var(--card);
+  margin-right: calc(var(--spacing) - var(--card));
+  position: relative;
+  border-radius: 8%;
+  filter: drop-shadow(0 1px 0 #c9c4b8) drop-shadow(0 4px 5px #0006);
+}
+#bjTable[data-phase="betting"] .bjCard {transform: rotate(-10deg)}
+#bjTable[data-phase="betting"] .bjCard + .bjCard {transform: rotate(9deg) translateX(-8%)}
+.bjDeal, .bjTake {animation: bjArrive .25s ease-out backwards}
+.bjDeal {animation-delay: calc(var(--i) * .19s)}
+#bjDealer .bjDeal {animation-delay: calc(var(--i) * .19s + .09s)}
+.bjTurn {animation: bjTurn .33s ease-out}
+@keyframes bjArrive {
+  from {opacity: 0;transform: translate(120%, -70%) rotate(18deg) rotateY(75deg)}
+}
+@keyframes bjTurn {
+  from {opacity: .3;transform: rotateY(-100deg) translateZ(8px)}
+}
+#bjStatusMsg {display: grid;gap: 4px;align-content: center;min-height: 52px;font-size: clamp(16px, 2vw, 21px)}
+#bjStatusMsg strong, .bjEngraved {color: var(--gold)}
+.bjEngraved {font: 600 clamp(21px, 3vw, 29px) Georgia, serif;letter-spacing: .18em;padding-left: .18em}
+#bjPlayer {display: flex;gap: clamp(12px, 4vw, 64px);justify-content: center;align-items: center;min-height: calc(1.4 * var(--card) + 35px)}
+.bjScore {font-size: 14px;display: flex;align-items: center;justify-content: center;flex-wrap: wrap;gap: 6px}
+.bjScore b {font-weight: 800;font-size: 16px;color: var(--gold);line-height: 26px;padding: 0 8px;background: #0004;border-radius: 6px}
+.bjScore span {font-size: 13px}
+.bjBust b {color: #ffb6aa}
+.bjActive .bjScore b {background: var(--gold);color: #141818}
+.bjHand:not(:only-child) .bjCards {--spacing: min(calc(.64 * var(--card)), calc((42vw - var(--card)) / max(1, var(--count) - 1)))}
+.bjHand:not(:only-child).bjActive .bjCards::before {content: "";position: absolute;inset: -5px;border: 1px solid var(--gold);border-radius: 10px}
+.bjSpots {display: grid;grid-template-columns: 1fr 1.3fr 1fr;gap: clamp(12px, 4vw, 80px);align-items: end}
+.bjSpots button {display: grid;justify-items: center;gap: 2px;padding: 5px 0;border-radius: 12px;font-size: 13px}
+.bjSpots button[data-add="main"] {color: var(--gold);font-size: 15px}
+.bjSpots small {font-size: 12px}
+.bjCircle {
+  display: grid;
+  place-items: center;
+  width: calc(.77 * var(--card));
+  aspect-ratio: 1;
+  margin-bottom: 5px;
+  border: 1px dashed #ffffff70;
+  border-radius: 50%;
+  font-size: 24px;
+  font-weight: 500;
+  background: #041a1450;
+  box-shadow: inset 0 2px 6px #0003;
+}
+.bjSpots button[data-add="main"] .bjCircle {width: calc(1.05 * var(--card));border: 2px solid var(--gold);outline: 1px solid #d5ab6959;outline-offset: 3px}
+.bjSpots button:hover .bjCircle {background: #ffffff14;border-style: solid}
+#bjControls {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--soft);
+}
+#bjControls button, #roulette .rControl {
+  min-height: 39px;
+  padding: 5px 13px;
+  background: var(--glass);
+  border: 1px solid var(--trim);
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fffaf0;
+}
+#bjControls button:hover:enabled, #roulette .rControl:hover:enabled {background: #ffffff15}
+#bjControls #bjInsYes {background: var(--gold);color: #17160f}
+@media (max-width: 550px) {
+  #bjTable {--card: clamp(55px, 16vw, 72px);gap: 13px;padding: 18px 6px 12px}
+  .bjSpots {gap: 6px}
+  .bjSpots button[data-add="main"] {font-size: 13px}
+  .bjScore {font-size: 13px;gap: 4px}
+  .bjScore span {font-size: 11px}
+  .bjHand:not(:only-child) .bjScore span {flex-basis: 100%}
+  #bjControls {gap: 5px}
+  #bjControls button {font-size: 12px;padding: 4px clamp(6px, 2vw, 10px)}
+  .bjCircle .stack3d {width: 36px;height: 31px}
+}
+@media (prefers-reduced-motion: reduce) {
+  #bjTable *, #roulette * {animation: none !important;transition: none !important}
+}
+
+
+/* Roulette européenne */
+#roulette {
+  display: grid;
+  grid-template-columns: minmax(0, 37fr) minmax(0, 63fr);
+  flex: 1;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 34px);
+  padding: clamp(22px, 3.2vw, 46px);
+  background: radial-gradient(ellipse at 28% 42%, var(--table-light), var(--felt) 54%, var(--felt2));
+}
+#roulette .stage {display: grid;justify-items: center;gap: 17px}
+#wheel {width: min(100%, 500px);aspect-ratio: 1.16;filter: drop-shadow(0 11px 15px #0007)}
+#wheel canvas {display: block;width: 100%;height: 100%}
+#recent {display: flex;justify-content: center;gap: 5px}
+#recent b {
+  display: grid;
+  place-items: center;
+  min-width: 29px;
+  height: 29px;
+  padding: 3px;
+  border-radius: 50%;
+  font-size: 13px;
+  color: #fff;
+  border: 1px solid #ffffff24;
+}
+#recent b:first-child {outline: 1px solid var(--gold);outline-offset: 2px;margin-right: 4px}
+#roulette .mat {container-type: inline-size;min-width: 0}
+.rStatus, .rTools, .rBottom, .rOptionsRow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.rStatus {margin-bottom: 20px;font-size: 16px}
+#liveTimerNum {min-width: 38px;text-align: right;color: var(--gold)}
+.rProgress {height: 4px;flex: 1;background: var(--trim);overflow: hidden;border-radius: 5px}
+.rProgress i {height: 100%;display: block;transform-origin: left;background: var(--gold);transition: transform .125s linear}
+.rProgress i[data-phase="spinning"] {background: #e48675}
+.rBoard {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 4px;
+  user-select: none;
+}
+#insideGrid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  grid-template-rows: repeat(3, clamp(42px, 8cqw, 62px));
+  grid-column: span 13;
+  gap: inherit;
+}
+.rCell {
+  position: relative;
+  min-width: 0;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px #ffffff20;
+  font-size: clamp(15px, 2.7cqw, 21px);
+  color: #fff;
+  font-weight: 800;
+}
+.rCell[data-num] {grid-column: var(--column);grid-row: var(--row)}
+.rCell[data-num="0"] {grid-column: 1;grid-row: 1 / span 3}
+#roulette .red {background: linear-gradient(165deg, #c73f50, #af2d40)}
+#roulette .black {background: linear-gradient(165deg, #252b2a, #101615)}
+#roulette .emerald {background: linear-gradient(165deg, #18885e, #13724f)}
+.rBoard .rOutside {background: #ffffff0b}
+.rCell[aria-disabled=true] {cursor: wait}
+.rCell[aria-disabled=false]:hover, .rCell.highlight {box-shadow: inset 0 0 0 1.5px #fff}
+.rCell.winCell {box-shadow: inset 0 0 0 2px var(--gold)}
+.rCell.winCell::after {content: "";position: absolute;bottom: 4px;background: var(--gold);width: 4px;height: 4px;border-radius: 10px}
+.rCell .stack3d, .spot .stack3d {width: clamp(28px, 6cqw, 40px);height: 30px}
+.rCell .stack3d img, .spot .stack3d img {transform: translate(var(--dx),calc(.5 * var(--dy)))}
+.rCell.hasBet .chipAnchor {top: 8px}
+.rCell .boltTag {position: absolute;top: -3px;left: 50%;transform: translateX(-50%);border-radius: 4px;background: var(--gold);color: #161a18;font-size: 11px;font-style: normal;padding: 0 3px;z-index: 5}
+.rColumns, .rDozens, .rSingles {display: grid;gap: inherit}
+.rColumns {grid-template-rows: repeat(3, 1fr)}
+.rColumns .rColName {display: none}
+.rDozens, .rSingles {grid-column: 2 / span 12;grid-template-columns: repeat(3, minmax(0, 1fr));min-height: clamp(39px, 6.7cqw, 50px)}
+.rSingles {grid-template-columns: repeat(6, minmax(0, 1fr))}
+.rCell:not([data-num]) {font-size: clamp(12px, 2.1cqw, 15px);font-weight: 700}
+.hotspotsLayer {position: absolute;inset: -2px;pointer-events: none;z-index: 5}
+.hotspotsLayer .spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  pointer-events: auto;
+}
+.hotspotsLayer .spot:hover {background: #fde3a3b3}
+.hotspotsLayer .spot .chipAnchor {display: flex;align-items: center;justify-content: center}
+.hotspotsLayer .spot .stack3d {flex: none}
+.hotspotsLayer .spot:active {transform: translate(-50%, -50%)}
+#rCombos {font-size: 12px;margin: 12px 0 0;color: var(--gold);text-align: center;overflow-wrap: anywhere}
+.rBottom {margin-top: 16px}
+#odds {font-size: 13px;color: var(--soft);font-weight: 600;overflow-wrap: anywhere}
+.rTools, .rOptionsRow {gap: 6px}
+#roulette .rControl:disabled {opacity: .6}
+#roulette .rControl[aria-pressed=true], #roulette .rControl[aria-expanded=true] {color: var(--gold);border-color: var(--gold)}
+#racetrackWrap {display: grid;gap: 10px;margin-top: 12px;border-top: 1px solid var(--trim);padding-top: 12px}
+.rOptionsRow {justify-content: flex-start;font-size: 13px;color: var(--soft)}
+#fairBtn {margin-left: auto}
+#rCombo {background: var(--felt2);color: #fff;border: 1px solid var(--trim);border-radius: 8px;padding: 8px;font: inherit;flex: 1;min-width: 0;min-height: 39px}
+.rCalls, .rTrack {display: grid;grid-template-columns: repeat(4, minmax(0, 1fr));gap: 5px}
+.rCalls button {flex-direction: column;gap: 1px;white-space: normal}
+.rCalls small {color: var(--soft);font-weight: 500}
+.rTrack {grid-template-columns: repeat(auto-fit, minmax(36px, 1fr));gap: 3px}
+.rTrack button {min-height: 36px;border-radius: 6px;font-size: 13px;border: 1px solid var(--trim)}
+@media (pointer: coarse) {
+  .hotspotsLayer .spot {pointer-events: none}
+}
+@media (max-width: 900px) {
+  #roulette {grid-template-columns: minmax(0, 1fr);padding: 16px;gap: 18px}
+  #roulette .stage {display: flex;align-items: center;justify-content: center;gap: 6vw}
+  #wheel {width: min(37vw, 190px)}
+  #recent {display: grid;grid-template-columns: repeat(3, 1fr)}
+  #recent b:first-child {grid-column: 1 / -1;justify-self: center;margin: 0 0 5px}
+}
+@media (max-width: 540px) {
+  #roulette {padding: 9px 10px 11px;gap: 8px}
+  #wheel {width: clamp(110px, 29vw, 128px)}
+  #recent b {width: 25px;min-width: 0;height: 25px;font-size: 12px}
+  #roulette .stage {gap: 9vw}
+}
+@container (max-width: 493px) {
+  .rStatus {font-size: 14px;margin-bottom: 9px}
+  .rBoard {grid-template-columns: repeat(12, minmax(0, 1fr));gap: 3px;grid-auto-rows: clamp(35px, 10.5cqw, 42px)}
+  #insideGrid {display: contents}
+  .rCell[data-num] {grid-column: span 2;grid-row: auto}
+  .rCell[data-num="0"] {grid-column: 1 / span 3;grid-row: 1}
+  .rColumns, .rDozens, .rSingles {grid-template-columns: repeat(3, minmax(0, 1fr));grid-template-rows: none;grid-column: 1 / -1;min-height: 0}
+  .rColumns {direction: rtl;grid-column: 4 / -1;grid-row: 1}
+  .rSingles {grid-row: span 2}
+  .rColumns button {direction: ltr}
+  .rColumns .rColName {display: inline}
+  .rCell {font-size: 15px}
+  .hotspotsLayer {display: none}
+  .rBottom {margin-top: 8px;gap: 6px}
+  #roulette .rControl {font-size: 12px;padding: 5px 9px;min-height: 36px}
+  .rCalls {grid-template-columns: repeat(2, minmax(0, 1fr))}
+  .rOptionsRow {font-size: 12px;flex-wrap: wrap}
+  #odds {font-size: 12px}
+}

@@ -1,4 +1,5 @@
-// LE ROYAL GOLD — Économie Authentique de Vrai Casino, VIP Exigeant (heures de jeu requises), Salons Privés, Luxe & Négoce, Boutique Diamant & Provably Fair
+// Le Royal Gold — sauvegarde locale, progression et jetons virtuels
+export const WHEEL_SEQ = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
 export const CHIP_VALUES = [1, 5, 10, 25, 100, 500, 1000, 5000, 25000, 100000, 500000];
 
 export const CHIP_META = {
@@ -117,7 +118,7 @@ export const ACHIEVEMENTS = [
   { id: 'bj_nat',       icon: '🃏', name: 'Blackjack Naturel',     desc: 'Fais 21 dès les deux premières cartes.', reward: 200 },
   { id: 'slot_fs',      icon: '🎰', name: 'Slots en Feu',          desc: 'Déclenche les Tours Gratuits ou un Jackpot.', reward: 300 },
   { id: 'crash_10x',    icon: '🚀', name: 'Pilote ×10',            desc: 'Encaisse à ×10 ou plus sur Royal Crash.', reward: 500 },
-  { id: 'plinko_100',   icon: '🟡', name: 'Bille d’Or ×100',       desc: 'Touche un panier ×100 ou ×1000 au Plinko.', reward: 1500 },
+  { id: 'plinko_100',   icon: '🟡', name: 'Bille d’Or ×100',       desc: 'Touche un panier ×100 ou plus au Plinko.', reward: 1500 },
   { id: 'bank_10k',     icon: '🪙', name: 'Dix Mille Jetons',      desc: 'Atteins 10 000 jetons au total.', reward: 400 },
   { id: 'bank_100k',    icon: '💰', name: 'Cent Mille Jetons',     desc: 'Atteins 100 000 jetons au total.', reward: 1500 },
   { id: 'bank_1m',      icon: '💎', name: 'Millionnaire Royal',    desc: 'Atteins 1 000 000 de jetons.', reward: 10000 },
@@ -146,11 +147,14 @@ function randomHex(bytes = 16) {
 }
 
 export function createStore() {
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem('royalgold-v1')); } catch {}
+  let saved = null, lastSnapshot = null;
+  try {
+    lastSnapshot = localStorage.getItem('royalgold-v1');
+    saved = JSON.parse(lastSnapshot);
+  } catch {}
 
   const defaults = {
-    version: 4,
+    version: 5,
     balance: 500,
     vault: 0,
     cashbackPool: 0,
@@ -183,7 +187,7 @@ export function createStore() {
     arcadeBest: {}, // gameId -> meilleur score
     radio: {
       mode: 'live',
-      paused: false,
+      paused: true,
       volume: 45,
       spotifyUri: '',
       trackVideoId: '',
@@ -209,35 +213,82 @@ export function createStore() {
     log: []
   };
 
+  // Conserver les parties des anciennes versions et compléter les champs absents.
   const data = structuredClone(defaults);
-  if (saved) {
-    Object.assign(data, saved);
-    data.balance = Math.max(0, Math.round(data.balance || 0));
-    data.vault = Math.max(0, Math.round(data.vault || 0));
-    data.jackpots = Object.assign({ mini: 500, major: 2500, grand: 25000 }, saved.jackpots);
-    data.cosmetics = Object.assign(defaults.cosmetics, saved.cosmetics);
-    data.radio = Object.assign(defaults.radio, saved.radio);
-    if (!Array.isArray(data.assets)) data.assets = [];
-    if (!data.marketLockouts) data.marketLockouts = {};
-    if (!Array.isArray(data.unlockedGames)) data.unlockedGames = [];
-    if (!data.arcadeBest || typeof data.arcadeBest !== 'object') data.arcadeBest = {};
-    data.fair = Object.assign(defaults.fair, saved.fair);
-    if (!Array.isArray(data.fair.roulStats) || data.fair.roulStats.length !== 37) {
-      data.fair.roulStats = Array(37).fill(0);
+  const object = v => v && typeof v === 'object' && !Array.isArray(v);
+  const integer = (v, fallback = 0, max = Number.MAX_SAFE_INTEGER) =>
+    Number.isSafeInteger(Math.round(Number(v))) ? Math.min(max, Math.max(0, Math.round(Number(v)))) : fallback;
+  if (object(saved)) {
+    for (const [k,v] of Object.entries(defaults)) {
+      if (!Object.hasOwn(saved, k)) continue;
+      const val = saved[k];
+      if (typeof v === 'number') data[k] = integer(val, v);
+      else if (object(v) && object(val)) data[k] = { ...v, ...val };
+      else if (Array.isArray(v) && Array.isArray(val)) data[k] = val;
+      else if (typeof v === 'string' && typeof val === 'string' || typeof v === 'boolean' && typeof val === 'boolean') data[k] = val;
     }
-    data.hero = Object.assign(defaults.hero, saved.hero);
-    data.phoenix = Object.assign(defaults.phoenix, saved.phoenix);
-    data.mix = Object.assign(defaults.mix, saved.mix);
+    for (const k of ['pendingRoulette','pendingBlackjack','slotBonus']) {
+      if (object(saved[k])) data[k] = saved[k];
+    }
   }
-
-  // Vérifie que le salon actif est bien autorisé avec la courbe VIP durcie
+  data.version = defaults.version;
+  data.vip = Math.max(1, Math.min(100, data.vip));
+  data.lastTick = Math.min(Date.now(), data.lastTick);
+  data.lastDaily = Math.min(Date.now(), data.lastDaily);
+  data.mix.fx = integer(data.mix.fx, 70, 100);
+  data.radio.volume = integer(data.radio.volume, 45, 100);
+  data.radio.open = false;
+  data.radio.paused = true;
+  data.fair.nonce = integer(data.fair.nonce);
+  data.fair.roulStats = Array.from({length:37}, (_, i) => integer(data.fair.roulStats?.[i]));
+  for (const key of ['hero', 'phoenix']) {
+    const h = data[key];
+    h.level = Math.max(1, integer(h.level, 1, 10));
+    h.cleared = integer(h.cleared, 0, h.level);
+    h.stars = integer(h.stars);
+    h.best = integer(h.best);
+  }
+  for (const [k,v] of Object.entries(defaults.jackpots)) data.jackpots[k] = Math.max(v,integer(data.jackpots[k],v));
+  data.relics = Object.fromEntries(RELICS.map(r => [r.id,integer(data.relics[r.id],0,r.max)]));
+  data.achievements = ACHIEVEMENTS.filter(a => data.achievements.includes(a.id)).map(a => a.id);
+  data.unlockedGames = VIP_GAMES.filter(g => data.unlockedGames.includes(g.id)).map(g => g.id);
+  data.arcadeBest = Object.fromEntries(VIP_GAMES.map(g => [g.id,integer(data.arcadeBest[g.id])]));
+  const known = new Set();
+  data.assets = data.assets.filter(a => object(a) && LUXURY_ASSETS.some(def => def.id === a.id)).map(a => {
+    let uid = a.uid;
+    if (typeof uid !== 'string' || !/^[a-zA-Z0-9_-]{1,90}$/.test(uid) || known.has(uid)) uid = 'as_' + randomHex(10);
+    known.add(uid);
+    return {uid, id:a.id, boughtAt:integer(a.boughtAt), paidPrice:integer(a.paidPrice), pawnDebt:integer(a.pawnDebt)};
+  });
+  for (const a of LUXURY_ASSETS) data.marketLockouts[a.id] = integer(data.marketLockouts[a.id]);
+  const owned = Array.isArray(data.cosmetics.owned) ? data.cosmetics.owned : [];
+  data.cosmetics.owned = [...new Set([...defaults.cosmetics.owned, ...owned.filter(x => typeof x === 'string')])];
+  for (const key of ['chipSkin','ballSkin','tableSkin','cardBack']) {
+    if (!COSMETICS[key+'s'].some(c => c.id === data.cosmetics[key])) data.cosmetics[key] = defaults.cosmetics[key];
+  }
+  data.quests = data.quests.filter(q => object(q) && Number.isFinite(q.target) && Number.isFinite(q.progress)).slice(0,3);
+  data.log = data.log.filter(o => object(o) && typeof o.g === 'string').slice(0,80).map(o => ({
+    ...o, t:integer(o.t,Date.now(),8640000000000000), bet:integer(o.bet), win:integer(o.win), result:String(o.result ?? '')
+  }));
   const activeSalon = SALONS.find(s => s.id === data.salon);
-  if (!activeSalon || data.vip < activeSalon.minVip) {
-    data.salon = 'emeraude';
-  }
+  if (!activeSalon || data.vip < activeSalon.minVip) data.salon = 'emeraude';
 
+  let failed = false;
   const save = () => {
-    try { localStorage.setItem('royalgold-v1', JSON.stringify(data)); } catch {}
+    try {
+      if (localStorage.getItem('royalgold-v1') !== lastSnapshot) {
+        emit('conflict');
+        return false;
+      }
+      const next = JSON.stringify(data);
+      localStorage.setItem('royalgold-v1', next);
+      lastSnapshot = next;
+      return true;
+    } catch {
+      if (!failed) emit('storageError');
+      failed = true;
+      return false;
+    }
   };
 
   const relicRank = id => data.relics[id] || 0;
@@ -291,7 +342,7 @@ export function createStore() {
     const def = LUXURY_ASSETS.find(a => a.id === assetId);
     if (!def) return 0;
     const slot = Math.floor(Date.now() / 180000);
-    const seed = assetId.split('').reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7);
+    const seed = assetId.split('').reduce((s, ch) => (Math.imul(s, 31) + ch.charCodeAt(0)) >>> 0, 7);
     const wave = Math.sin(slot * 0.7 + seed) * 0.14 + Math.cos(slot * 0.27 + seed * 1.9) * 0.08;
     return Math.max(Math.round(def.basePrice * 0.72), Math.round(def.basePrice * (1 + wave)));
   }
@@ -303,7 +354,7 @@ export function createStore() {
   }
 
   function assetsNetValue() {
-    return data.assets.reduce((s, item) => s + Math.max(0, assetMarketPrice(item.id) - (item.pawnDebt || 0)), 0);
+    return data.assets.reduce((s, item) => s + Math.max(0, assetMarketPrice(item.id) - Math.round(item.pawnDebt * 1.15)), 0);
   }
 
   function totalWealth() {
@@ -316,8 +367,8 @@ export function createStore() {
       { type: 'wager',  target: 250 * scale, title: 'Miser au total sur les tables', reward: 70 + 30 * scale },
       { type: 'wins',   target: 4,           title: 'Remporter 4 manches gagnantes', reward: 80 + 35 * scale },
       { type: 'roul',   target: 5,           title: 'Jouer 5 tours de Roulette En Direct', reward: 70 + 25 * scale },
-      { type: 'bj',     target: 3,           title: 'Gagner 3 mains de Blackjack 3D',reward: 100 + 40 * scale },
-      { type: 'slots',  target: 8,           title: 'Jouer 8 tours de Slots 5×3',     reward: 75 + 25 * scale },
+      { type: 'bj',     target: 3,           title: 'Gagner 3 mains de blackjack',reward: 100 + 40 * scale },
+      { type: 'slots',  target: 8,           title: 'Jouer 8 tours de machine à sous',     reward: 75 + 25 * scale },
       { type: 'modern', target: 5,           title: 'Jouer 5 manches sur Crash ou Plinko', reward: 80 + 30 * scale },
       { type: 'boss',   target: 1,           title: 'Vaincre un Gardien en Aventure', reward: 120 + 45 * scale }
     ];
@@ -350,19 +401,8 @@ export function createStore() {
   const onEvent = fn => listeners.add(fn);
   const emit = (type, payload) => listeners.forEach(fn => fn(type, payload));
 
-  const ACH_ALIAS = {
-    roul_zero: 'roul_straight', roul_light: 'roul_straight', roul_500x: 'roul_straight',
-    bj_side: 'bj_nat', bj_split_win: 'bj_nat', bj_streak3: 'bj_nat',
-    slot_jackpot: 'slot_fs', slot_wild: 'slot_fs',
-    crash_2x: 'crash_10x', crash_50x: 'crash_10x',
-    plinko_10: 'plinko_100',
-    market_neg: 'market_buy',
-    vip_20: 'vip_8',
-    boss_15: 'boss_10', boss_20: 'boss_10'
-  };
-
-  function unlockAchievement(id) {
-    const targetId = ACH_ALIAS[id] || id;
+  // Chaque trophée est accordé uniquement lorsque sa condition est remplie.
+  function unlockAchievement(targetId) {
     if (data.achievements.includes(targetId)) return false;
     const def = ACHIEVEMENTS.find(a => a.id === targetId);
     if (!def) return false;
@@ -418,12 +458,12 @@ export function createStore() {
     if (w > b) {
       data.streak++;
       unlockAchievement('first_win');
-      if (data.streak >= 3) unlockAchievement('streak_3');
-      if (data.streak >= 6) unlockAchievement('streak_6');
+
+
       progressQuest('wins', 1);
       if (game === 'blackjack') {
         data.bjStreak = (data.bjStreak || 0) + 1;
-        if (data.bjStreak >= 3) unlockAchievement('bj_streak3');
+
         progressQuest('bj', 1);
       }
     } else if (w < b) {
@@ -436,7 +476,6 @@ export function createStore() {
     if (game === 'slots') progressQuest('slots', 1);
     if (game === 'crash' || game === 'plinko') progressQuest('modern', 1);
 
-    if (b >= 5000) unlockAchievement('big_bet');
 
     // Progression XP lente & réaliste (heures de jeu requises pour monter VIP 8 / VIP 20)
     addXp(Math.max(1, Math.round(Math.sqrt(Math.max(1, b)) * 0.85 + (w > b ? 4 : 1))));
@@ -453,6 +492,7 @@ export function createStore() {
     const now = Date.now();
     const elapsedMin = Math.min(60, Math.max(0, (now - (data.lastTick || now)) / 60000));
     if (elapsedMin >= 0.5) {
+      if (!data.vault && !data.assets.length && !relicRank('tribute')) { data.lastTick = now; return; }
       data.lastTick = now;
       // Revenus passifs des Reliques + dividendes de vos Biens de Luxe non gagés !
       const tribRank = relicRank('tribute');
@@ -481,14 +521,12 @@ export function createStore() {
   }
 
   function visibleChips() {
-    if (data.chipRack === 'classic') return [1, 5, 10, 25, 100, 500];
-    if (data.chipRack === 'vip') return [25, 100, 500, 1000, 5000, 25000];
-    if (data.chipRack === 'imperial') return [500, 1000, 5000, 25000, 100000, 500000];
+    if (data.chipRack === 'classic' && data.salon === 'emeraude') return [1, 5, 10, 25, 100, 500];
+    if (data.salon === 'imperial') return [500, 1000, 5000, 25000, 100000, 500000];
+    if (data.salon === 'ornoir') return [25, 100, 500, 1000, 5000, 25000];
     const b = Math.max(25, data.balance);
     if (b < 1500) return [1, 5, 10, 25, 100, 500];
-    if (b < 12000) return [5, 10, 25, 100, 500, 1000];
-    if (b < 80000) return [25, 100, 500, 1000, 5000, 25000];
-    return [100, 500, 1000, 5000, 25000, 100000, 500000];
+    return [1, 10, 25, 100, 500, 1000];
   }
 
   return {
@@ -518,3 +556,4 @@ export function createStore() {
     emit
   };
 }
+

@@ -1,20 +1,14 @@
-// LE ROYAL GOLD — Roulette Européenne EN DIRECT 24/7 Synchronisée Universelle
-// Tout le monde voit le même tour en direct (#roundId), le même compte à rebours, le blocage automatique "Rien ne va plus" pendant que la roue tourne, et exactement le même numéro gagnant !
-import { WHEEL_SEQ } from './wheel.js?v=rg7';
-import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg7';
-import { SALONS, fmt } from './state.js?v=rg7';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg10';
+import { SALONS, fmt, WHEEL_SEQ } from './state.js?v=rg10';
 
 export const REDS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 export const numColor = n => n === 0 ? 'emerald' : REDS.has(n) ? 'red' : 'black';
 
-// Cycle universel de 22 secondes basé sur l'horloge mondiale UTC :
-// [0s .. 15.5s] Mises ouvertes ("Faites vos jeux" — on peut poser tout de suite après l'annonce du numéro !)
-// [15.5s .. 22s] Mises verrouillées ("Rien ne va plus · Tirage en direct")
+// Séquence de tirage identique sur les appareils dont l'horloge est à l'heure.
 const CYCLE_MS = 22000;
 const BET_MS   = 15500;
 const SPIN_MS  = 6500;
 
-// Hachage déterministe 64/32-bit sans biais sur l'identifiant universel du tour (37 cases équiprobables 1/37 = RTP 97,30 % exact)
 function mix32(x) {
   let h = (x ^ 0x9e3779b9) >>> 0;
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
@@ -23,57 +17,50 @@ function mix32(x) {
 }
 
 export function universalRoundData(roundId) {
-  // Rejection sampling déterministe pour éliminer 100 % du biais modulo sur 37 !
+
   const lim = 4294967296 - (4294967296 % 37);
   let salt = 0, h = 0;
   do {
-    h = mix32((roundId * 2654435761 + salt * 1013904223) >>> 0);
+    h = mix32((Math.imul(roundId, 2654435761) + salt * 1013904223) >>> 0);
     salt++;
   } while (h >= lim);
   const winner = h % 37;
 
-  // Numéros Lightning universels pour ce tour (1 à 3 numéros, vrai RTP 97,10 % Evolution Gaming)
-  const lCount = 1 + (mix32(roundId ^ 0x517cc1b7) % 3); // 1, 2 ou 3 numéros
+  const lCount = 1 + (mix32(roundId ^ 0x517cc1b7) % 3);
   const multPool = [50, 50, 50, 100, 100, 150, 200, 500];
   const lightning = {};
   let k = 1;
   while (Object.keys(lightning).length < lCount && k < 20) {
-    const num = mix32(roundId * 747796405 + k * 2891336453) % 37;
+    const num = mix32(Math.imul(roundId, 747796405) + k * 2891336453) % 37;
     if (!lightning[num]) {
       lightning[num] = multPool[mix32(roundId ^ (k * 0x27d4eb2d)) % multPool.length];
     }
     k++;
   }
 
-  // Nombre réaliste de joueurs connectés simultanément à la table en direct
-  const onlinePlayers = 18 + (mix32((roundId >>> 2) ^ 0x12345) % 29);
   const angleOffset = ((mix32(roundId ^ 0xabcdef) % 1000) / 1000) * Math.PI * 2;
-  return { roundId, winner, lightning, onlinePlayers, angleOffset };
+  return { roundId, winner, lightning, angleOffset };
 }
 
-export function createRouletteController({ store, sfx, notify, modal, getUnit, setBusyState, onUpdate }) {
+export function createRouletteController({ store, sfx, notify, modal, getUnit, onUpdate }) {
   const { data, save } = store;
-  const table = {};
-  let bets = [];
-  let previous = [];
-  let lockedBets = [];
-  let eraseMode = false;
+  const table = Object.create(null);
+  let bets = [], previous = [];
   let neighborSpan = 2;
-  let showRacetrack = false;
-  let painting = false;
-  let paintedInStroke = new Set();
-
-  // État du flux EN DIRECT 24/7
   let wheelRef = null;
-  let liveHistory = []; // [{ roundId, n, lmult }]
   let currentRoundId = -1;
-  let phase = 'betting'; // 'betting' | 'spinning' | 'result'
-  let spinningRoundId = -1;
-  let settledRoundId = -1;
-  let lastWinner = null;
-  let lightningMap = {};
-  let activeView = true;
-
+  let phase = 'betting';
+  let activeView = false;
+  let result = '';
+  let clock = null;
+  let focusedSpot = null;
+  let nextGroup = 0;
+  let lastWheelRound = -1;
+  const byId = id => document.getElementById(id);
+  const sum = list => list.reduce((s, b) => s + b.v, 0);
+  const salon = () => SALONS.find(s => s.id === data.salon) || SALONS[0];
+  const isLocked = () => phase !== 'betting';
+  const colorName = n => !n ? 'vert' : REDS.has(n) ? 'rouge' : 'noir';
   function registerSpot(id, label, mult, nums) {
     const set = new Set(nums);
     table[id] = { id, label, mult, nums, hit: n => set.has(n) };
@@ -112,7 +99,7 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
   addHotspot([0, 1], 'Cheval', 18, 1, 2.5);
   addHotspot([0, 2, 3], 'Trio', 12, 1, 1, 'spot corner');
   addHotspot([0, 1, 2], 'Trio', 12, 1, 2, 'spot corner');
-  // Premiers Quatre (0,1,2,3) légèrement au-dessus de la bordure pour ne pas gêner les Douzaines
+
   addHotspot([0, 1, 2, 3], 'Premiers Quatre', 9, 1, 2.94, 'spot corner');
 
   for (let c = 0; c < 12; c++) {
@@ -134,571 +121,398 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, s
     }
   }
 
-  function salonMaxBet() {
-    return (SALONS.find(s => s.id === data.salon) || SALONS[0]).maxBet;
-  }
 
-  function total() {
-    return bets.reduce((s, b) => s + b.v, 0);
-  }
+  const calls = {
+    voisins: ['Voisins du zéro', ['sp_0_2_3', 'sp_0_2_3', 'sp_4_7', 'sp_12_15', 'sp_18_21', 'sp_19_22', 'sp_25_26_28_29', 'sp_25_26_28_29', 'sp_32_35']],
+    tiers: ['Tiers du cylindre', ['sp_5_8', 'sp_10_11', 'sp_13_16', 'sp_23_24', 'sp_27_30', 'sp_33_36']],
+    orphelins: ['Orphelins', ['1', 'sp_6_9', 'sp_14_17', 'sp_17_20', 'sp_31_34']],
+    jeuzero: ['Jeu zéro', ['sp_0_3', 'sp_12_15', '26', 'sp_32_35']]
+  };
 
-  function totalsById(source) {
-    const map = {};
-    for (const b of source) map[b.id] = (map[b.id] || 0) + b.v;
-    return map;
-  }
-
-  const isLocked = () => phase !== 'betting';
-
-  function placeSpot(id, customUnit = null, silent = false) {
-    if (!table[id]) return false;
+  function allowed() {
+    tick();
+    if (!activeView) return false;
     if (isLocked()) {
-      if (!silent) notify('Rien ne va plus ! Attends la fin du tour en direct pour miser.');
+      notify('Le tirage est en cours. Les mises rouvrent dans quelques secondes.');
       return false;
     }
-    if (eraseMode) return removeOneFromSpot(id);
-    const u = customUnit ?? getUnit();
-    const maxLim = salonMaxBet();
-    if (total() + u > maxLim) {
-      if (!silent) notify(`Plafond du salon atteint (${fmt(maxLim)} jetons max · monte en VIP pour débloquer les salons supérieurs).`);
-      return false;
-    }
-    if (total() + u > data.balance) {
-      if (!silent) notify('Solde insuffisant.');
-      return false;
-    }
-    bets.push({ id, v: u });
-    if (!silent) sfx('chip', Math.min(10, bets.filter(b => b.id === id).length));
-    renderFeltState();
-    onUpdate();
     return true;
   }
 
-  function removeOneFromSpot(id) {
-    if (isLocked()) return false;
-    for (let i = bets.length - 1; i >= 0; i--) {
-      if (bets[i].id === id) {
-        bets.splice(i, 1);
-        sfx('unbet');
-        renderFeltState();
-        onUpdate();
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function placeCallBet(kind, centerNum = 0) {
-    if (isLocked()) return notify('Rien ne va plus · Tour en direct en cours.');
-    const u = getUnit();
-    let plan = [];
-    if (kind === 'voisins') {
-      plan = [['sp_0_2_3', 2], ['sp_4_7', 1], ['sp_12_15', 1], ['sp_18_21', 1], ['sp_19_22', 1], ['sp_25_26_28_29', 2], ['sp_32_35', 1]];
-    } else if (kind === 'tiers') {
-      plan = [['sp_5_8', 1], ['sp_10_11', 1], ['sp_13_16', 1], ['sp_23_24', 1], ['sp_27_30', 1], ['sp_33_36', 1]];
-    } else if (kind === 'orphelins') {
-      plan = [['1', 1], ['sp_6_9', 1], ['sp_14_17', 1], ['sp_17_20', 1], ['sp_31_34', 1]];
-    } else if (kind === 'jeuzero') {
-      plan = [['sp_0_3', 1], ['sp_12_15', 1], ['26', 1], ['sp_32_35', 1]];
-    } else if (kind === 'neighbors') {
-      const idx = WHEEL_SEQ.indexOf(centerNum);
-      for (let d = -neighborSpan; d <= neighborSpan; d++) {
-        plan.push([String(WHEEL_SEQ[(idx + d + 37) % 37]), 1]);
-      }
-    }
-    const cost = plan.reduce((s, [, c]) => s + c * u, 0);
-    if (total() + cost > salonMaxBet()) return notify(`Dépasse la limite de ce salon (${fmt(salonMaxBet())} max).`);
-    if (total() + cost > data.balance) return notify(`Il faut ${fmt(cost)} jetons disponibles.`);
-    for (const [id, count] of plan) {
-      for (let k = 0; k < count; k++) bets.push({ id, v: u });
-    }
-    sfx('chip', 5);
+  function changeBets(list, sound = 'chip') {
+    const cost = sum(list);
+    if (cost > salon().maxBet) return notify(`Maximum de la table · ${fmt(salon().maxBet)} jetons`);
+    if (cost > data.balance) return notify('Solde insuffisant.');
+    bets = list;
+    if (sound) sfx(sound, 3);
     renderFeltState();
     onUpdate();
   }
 
-  function highlightNums(nums, labelText = '') {
-    if (isLocked()) return;
-    const set = new Set(nums);
-    document.querySelectorAll('#grid [data-num]').forEach(el => {
-      el.classList.toggle('highlight', set.has(+el.dataset.num));
+  function add(ids) {
+    if (!allowed()) return;
+    const group = ++nextGroup;
+    const unit = getUnit();
+    changeBets([...bets, ...ids.map(id => ({ id, v: unit, group }))]);
+  }
+
+  function neighbors(n) {
+    const i = WHEEL_SEQ.indexOf(n);
+    return Array.from({ length: 1 + 2 * neighborSpan }, (_, k) => String(WHEEL_SEQ[(i + 37 - neighborSpan + k) % 37]));
+  }
+
+  function highlight(spot) {
+    focusedSpot = isLocked() ? null : spot;
+    byId('grid').querySelectorAll('[data-num]').forEach(el => {
+      el.classList.toggle('highlight', !!focusedSpot?.hit(+el.dataset.num));
     });
-    const oddsEl = document.querySelector('#odds');
-    if (oddsEl) oddsEl.textContent = labelText;
+    renderOdds();
   }
 
-  function clearHighlight() {
-    document.querySelectorAll('#grid .highlight').forEach(el => el.classList.remove('highlight'));
-    const oddsEl = document.querySelector('#odds');
-    if (oddsEl) oddsEl.textContent = '';
-  }
-
-  // Pré-remplit les 10 derniers numéros universels tombés pendant que le joueur n'était pas encore là !
-  function seedUniversalHistory() {
-    const nowRound = Math.floor(Date.now() / CYCLE_MS);
-    liveHistory = [];
-    for (let r = nowRound - 1; r >= nowRound - 10; r--) {
-      const d = universalRoundData(r);
-      liveHistory.push({ roundId: r, n: d.winner, lmult: d.lightning[d.winner] || 0 });
-    }
-    if (liveHistory.length) lastWinner = liveHistory[0].n;
+  function renderOdds() {
+    const spot = focusedSpot;
+    const el = byId('odds');
+    const text = spot && !isLocked()
+      ? `${spot.label} · ${data.lightning && spot.nums.length === 1 ? '×30 à ×500' : '×' + spot.mult}`
+      : isLocked() ? 'Mises fermées' : bets.length ? 'Mise enregistrée' : 'Choisis une case';
+    if (el.textContent !== text) el.textContent = text;
   }
 
   function mount(gridHost, matHeadHost, wheelPromise) {
-    seedUniversalHistory();
-    wheelPromise?.then(w => {
-      wheelRef = w;
-      if (lastWinner !== null && phase !== 'spinning') w?.snapToNumber?.(lastWinner);
-    });
-
     matHeadHost.innerHTML = `
-      <div class="liveBar">
-        <div class="liveLeft">
-          <span class="liveBadge"><i></i>EN DIRECT</span>
-          <strong id="livePhaseTxt">Faites vos jeux</strong>
-          <span class="livePlayers" id="livePlayers">👥 28 à table</span>
-        </div>
-        <div class="liveCountdownWrap">
-          <b id="liveTimerNum">15,0s</b>
-          <div class="liveProgress"><i id="liveProgressFill"></i></div>
-        </div>
-      </div>
-      <div class="matheadTop">
-        <span id="odds"></span>
-        <div class="matTools">
-          <button id="toggleLightning" class="pillBtn ${data.lightning ? 'activeBolt' : ''}" title="Mode Royal Lightning (×50 à ×500)">
-            ⚡ ×500 ${data.lightning ? 'ON' : ''}
-          </button>
-          <button id="toggleRace" class="pillBtn">◎ Voisins</button>
-          <button id="fairBtn" class="pillBtn" title="Statistiques & Audit">📊</button>
-        </div>
-      </div>
-      <div id="racetrackWrap" class="racetrackWrap" hidden>
-        <div class="raceCalls">
-          <button data-call="voisins"><b>Voisins du Zéro</b><small>9 jetons</small></button>
-          <button data-call="tiers"><b>Tiers du Cylindre</b><small>6 jetons</small></button>
-          <button data-call="orphelins"><b>Orphelins</b><small>5 jetons</small></button>
-          <button data-call="jeuzero"><b>Jeu Zéro</b><small>4 jetons</small></button>
-          <div class="neiCtrl">
-            <span>Voisins :</span>
-            ${[1, 2, 3].map(k => `<button data-nei="${k}" class="${neighborSpan === k ? 'on' : ''}">±${k}</button>`).join('')}
-          </div>
-        </div>
-        <div class="raceOval" id="raceOval">
-          ${WHEEL_SEQ.map(n => `<button data-racenum="${n}" class="rnum ${numColor(n)}">${n}</button>`).join('')}
-        </div>
-      </div>
-    `;
-
+      <div class="rStatus">
+        <strong id="livePhaseTxt" role="status">Mises ouvertes</strong>
+        <div class="rProgress"><i id="liveProgressFill"></i></div>
+        <b id="liveTimerNum" role="timer"></b>
+      </div>`;
+    const spotButton = (id, label, cls, attrs = '') =>
+      `<button class="rCell ${cls}" data-spot="${id}" ${attrs}><span>${label}</span><span class="chipAnchor"></span>${table[id].nums.length === 1 ? '<em class="boltTag" hidden></em>' : ''}</button>`;
     gridHost.innerHTML = `
-      <div class="feltLayout">
-        <div class="insideRow">
-          <div class="insideGrid" id="insideGrid">
-            <button class="cell number emerald zeroCell" data-spot="0" data-num="0"><span>0</span><div class="chipAnchor"></div><em class="boltTag" hidden></em></button>
-            ${Array.from({ length: 36 }, (_, idx) => {
-              const n = idx + 1;
-              const col = 2 + Math.floor((n - 1) / 3);
-              const row = 3 - ((n - 1) % 3);
-              return `<button class="cell number ${numColor(n)}" style="grid-column:${col};grid-row:${row}" data-spot="${n}" data-num="${n}"><span>${n}</span><div class="chipAnchor"></div><em class="boltTag" hidden></em></button>`;
-            }).join('')}
-            <div class="hotspotsLayer" id="hotspotsLayer">
-              ${hotspots.map(h => `<button type="button" class="${h.cls}" data-spot="${h.id}" style="left:${h.xPct}%;top:${h.yPct}%" aria-label="${table[h.id].label}"><div class="chipAnchor"></div></button>`).join('')}
-            </div>
-            <div id="dolly3d" class="dolly3d" hidden title="Numéro gagnant"><span>♛</span></div>
-          </div>
-          <div class="colBets">
-            ${[0, 1, 2].map(i => `<button class="cell column" data-spot="c${i}"><span>2:1</span><div class="chipAnchor"></div></button>`).join('')}
+      <div class="rBoard">
+        <div id="insideGrid">
+          ${spotButton('0', '0', 'emerald zeroCell', 'data-num="0"')}
+          ${Array.from({ length: 36 }, (_, i) => spotButton(i + 1, i + 1, numColor(i + 1),
+            `data-num="${i + 1}" style="--column:${2 + Math.floor(i / 3)};--row:${3 - i % 3}"`)).join('')}
+          <div class="hotspotsLayer">
+            ${hotspots.map(h => `<button class="${h.cls}" tabindex="-1" data-spot="${h.id}" style="left:${h.xPct}%;top:${h.yPct}%"><span class="chipAnchor"></span></button>`).join('')}
           </div>
         </div>
-        <div class="dozensRow">
-          <span class="gridSpacer"></span>
-          ${['1re 12 (1–12)', '2e 12 (13–24)', '3e 12 (25–36)'].map((lbl, i) => `<button class="cell outside dozCell" data-spot="d${i}"><span>${lbl}</span><div class="chipAnchor"></div></button>`).join('')}
-          <span class="gridSpacer"></span>
+        <div class="rColumns">
+          ${[0, 1, 2].map(i => spotButton('c' + i, `<span class="rColName">Col. ${3 - i} </span>×3`, 'rOutside')).join('')}
         </div>
-        <div class="simplesRow">
-          <span class="gridSpacer"></span>
-          ${[['s0','1 – 18',''],['s1','Pair',''],['s2','Rouge','red'],['s3','Noir','black'],['s4','Impair',''],['s5','19 – 36','']].map(([id, lbl, cls]) => `<button class="cell outside simpCell ${cls}" data-spot="${id}"><span>${lbl}</span><div class="chipAnchor"></div></button>`).join('')}
-          <span class="gridSpacer"></span>
+        <div class="rDozens">
+          ${['1 – 12', '13 – 24', '25 – 36'].map((lbl, i) => spotButton('d' + i, lbl, 'rOutside')).join('')}
         </div>
-        <div class="feltFooterBar">
-          <div class="quickMults">
-            <button id="halfBets" class="qBtn">÷2</button>
-            <button id="doubleBets" class="qBtn">×2</button>
-          </div>
+        <div class="rSingles">
+          ${['1 – 18','Pair','Rouge','Noir','Impair','19 – 36'].map((lbl, i) => spotButton('s' + i, lbl, i === 2 ? 'red' : i === 3 ? 'black' : 'rOutside')).join('')}
         </div>
       </div>
-    `;
-
-    const stopPaint = () => { painting = false; paintedInStroke.clear(); };
-    window.addEventListener('pointerup', stopPaint);
+      <div id="rCombos" hidden></div>
+      <div class="rBottom">
+        <span id="odds"></span>
+        <div class="rTools">
+          <button id="halfBets" class="rControl" title="Diviser les mises par deux" aria-label="Diviser les mises par deux">÷2</button>
+          <button id="doubleBets" class="rControl" title="Doubler les mises" aria-label="Doubler les mises">×2</button>
+          <button id="toggleRace" class="rControl" aria-expanded="false" aria-controls="racetrackWrap">Options</button>
+        </div>
+      </div>
+      <div id="racetrackWrap" hidden>
+        <div class="rOptionsRow">
+          <button id="toggleLightning" class="rControl" aria-pressed="false">Éclair</button>
+          <span>Plein ×30 ou ×50 à ×500</span>
+          <button id="fairBtn" class="rControl">Statistiques</button>
+        </div>
+        <div class="rOptionsRow">
+          <select id="rCombo" aria-label="Combinaison de numéros">
+            ${hotspots.map(({ id }) => `<option value="${id}">${table[id].label} · ×${table[id].mult}</option>`).join('')}
+          </select>
+          <button class="rControl" id="rComboAdd">Ajouter</button>
+        </div>
+        <div class="rCalls">
+          ${Object.entries(calls).map(([id, [label, ids]]) => `<button class="rControl" data-call="${id}">${label}<small>${ids.length} jetons</small></button>`).join('')}
+        </div>
+        <div class="rOptionsRow">
+          <span>Voisins sur la roue</span>
+          ${[1, 2, 3].map(k => `<button class="rControl" data-nei="${k}" aria-pressed="${k === neighborSpan}">±${k}</button>`).join('')}
+        </div>
+        <div class="rTrack">
+          ${WHEEL_SEQ.map(n => `<button data-racenum="${n}" class="${numColor(n)}">${n}</button>`).join('')}
+        </div>
+      </div>`;
 
     gridHost.querySelectorAll('[data-spot]').forEach(btn => {
       const id = btn.dataset.spot;
       const spot = table[id];
-      btn.onmouseenter = () => {
-        const mult = (data.lightning && spot.nums.length === 1) ? (lightningMap[spot.nums[0]] || 30) : spot.mult;
-        const suffix = (data.lightning && spot.nums.length === 1) ? `Plein ×30 (⚡ jusqu’à ×500)` : `×${mult}`;
-        highlightNums(spot.nums, `${spot.label} · ${suffix}`);
-        if (painting && !paintedInStroke.has(id)) {
-          paintedInStroke.add(id);
-          placeSpot(id, null, false);
-        }
-      };
-      btn.onmouseleave = clearHighlight;
-      btn.onpointerdown = e => {
-        if (e.button === 2) return;
-        e.preventDefault();
-        painting = true;
-        paintedInStroke.clear();
-        paintedInStroke.add(id);
-        placeSpot(id);
-      };
+      btn.onmouseenter = btn.onfocus = () => highlight(spot);
+      btn.onmouseleave = btn.onblur = () => highlight(null);
+      btn.onclick = () => add([id]);
       btn.oncontextmenu = e => {
         e.preventDefault();
-        removeOneFromSpot(id);
+        if (!allowed()) return;
+        const i = bets.map(b => b.id).lastIndexOf(id);
+        if (i >= 0) changeBets(bets.filter((_, j) => i !== j), 'unbet');
       };
     });
-
-    document.getElementById('toggleLightning').onclick = () => {
-      if (isLocked()) return notify('Attends la prochaine fenêtre de mise pour changer de mode.');
+    gridHost.querySelectorAll('[data-call]').forEach(btn => {
+      btn.onclick = () => add(calls[btn.dataset.call][1]);
+    });
+    gridHost.querySelectorAll('[data-nei]').forEach(btn => {
+      btn.onclick = () => {
+        neighborSpan = +btn.dataset.nei;
+        gridHost.querySelectorAll('[data-nei]').forEach(b => b.setAttribute('aria-pressed', b === btn));
+      };
+    });
+    gridHost.querySelectorAll('[data-racenum]').forEach(btn => {
+      const num = +btn.dataset.racenum;
+      btn.onclick = () => add(neighbors(num));
+      btn.onmouseenter = btn.onfocus = () => {
+        const ids = neighbors(num);
+        highlight({ label: `${num} et ±${neighborSpan} voisins`, mult: 36, nums: ids, hit: n => ids.includes(String(n)) });
+      };
+      btn.onmouseleave = btn.onblur = () => highlight(null);
+    });
+    byId('rComboAdd').onclick = () => add([byId('rCombo').value]);
+    byId('rCombo').onchange = e => highlight(table[e.target.value]);
+    byId('rCombo').onblur = () => highlight(null);
+    byId('toggleRace').onclick = () => {
+      const box = byId('racetrackWrap');
+      box.hidden = !box.hidden;
+      byId('toggleRace').setAttribute('aria-expanded', !box.hidden);
+    };
+    byId('toggleLightning').onclick = () => {
+      if (!allowed()) return;
       data.lightning = !data.lightning;
       save();
-      sfx('chip');
       wheelRef?.setLightning?.(data.lightning);
-      document.getElementById('toggleLightning').classList.toggle('activeBolt', data.lightning);
-      document.getElementById('toggleLightning').innerHTML = `⚡ ×500 ${data.lightning ? 'ON' : ''}`;
       renderFeltState();
     };
-
-    document.getElementById('toggleRace').onclick = () => {
-      showRacetrack = !showRacetrack;
-      document.getElementById('racetrackWrap').hidden = !showRacetrack;
-      document.getElementById('toggleRace').classList.toggle('on', showRacetrack);
-      sfx('chip');
+    byId('fairBtn').onclick = openLiveStatsModal;
+    byId('halfBets').onclick = () => {
+      if (!allowed() || !bets.length) return;
+      changeBets(bets.map(b => ({ ...b, v: Math.max(1, Math.floor(b.v / 2)) })), 'unbet');
+    };
+    byId('doubleBets').onclick = () => {
+      if (!allowed() || !bets.length) return;
+      changeBets(bets.map(b => ({ ...b, v: b.v * 2 })));
     };
 
-    document.getElementById('fairBtn').onclick = openLiveStatsModal;
-
-    matHeadHost.querySelectorAll('[data-call]').forEach(b => { b.onclick = () => placeCallBet(b.dataset.call); });
-    matHeadHost.querySelectorAll('[data-nei]').forEach(b => {
-      b.onclick = () => {
-        neighborSpan = +b.dataset.nei;
-        matHeadHost.querySelectorAll('[data-nei]').forEach(x => x.classList.toggle('on', +x.dataset.nei === neighborSpan));
-        sfx('chip');
-      };
+    wheelPromise?.then(w => {
+      wheelRef = w;
+      syncWheel();
     });
-    matHeadHost.querySelectorAll('[data-racenum]').forEach(b => {
-      const n = +b.dataset.racenum;
-      b.onmouseenter = () => {
-        const idx = WHEEL_SEQ.indexOf(n);
-        const nums = [];
-        for (let d = -neighborSpan; d <= neighborSpan; d++) nums.push(WHEEL_SEQ[(idx + d + 37) % 37]);
-        highlightNums(nums, `${n} et ±${neighborSpan} voisins`);
-      };
-      b.onmouseleave = clearHighlight;
-      b.onclick = () => placeCallBet('neighbors', n);
-    });
-
-    document.getElementById('doubleBets').onclick = () => {
-      if (isLocked() || !bets.length) return;
-      const cur = total();
-      if (cur * 2 > salonMaxBet()) return notify(`Plafond du salon : ${fmt(salonMaxBet())} jetons.`);
-      if (cur * 2 > data.balance) return notify('Solde insuffisant pour doubler.');
-      bets = bets.map(b => ({ id: b.id, v: b.v * 2 }));
-      sfx('chip', 6);
-      renderFeltState();
-      onUpdate();
-    };
-    document.getElementById('halfBets').onclick = () => {
-      if (isLocked() || !bets.length) return;
-      bets = bets.map(b => ({ id: b.id, v: Math.max(1, Math.floor(b.v / 2)) }));
-      sfx('unbet');
-      renderFeltState();
-      onUpdate();
-    };
-
-    renderFeltState();
-    startUniversalLiveClock();
-  }
-
-  // Horloge universelle 24/7 synchronisée sur Date.now()
-  function startUniversalLiveClock() {
-    setInterval(() => {
-      const now = Date.now();
-      const rId = Math.floor(now / CYCLE_MS);
-      const elapsed = now % CYCLE_MS;
-      const rInfo = universalRoundData(rId);
-
-      if (rId !== currentRoundId) {
-        currentRoundId = rId;
-        lightningMap = {};
-      }
-
-      const plEl = document.getElementById('livePlayers');
-      if (plEl) plEl.textContent = `👥 ${rInfo.onlinePlayers} en direct`;
-
-      if (elapsed < BET_MS) {
-        // PHASE 1 : MISES OUVERTES (15,5s) — Si on arrive juste après un tour, on règle le tour précédent puis on ouvre immédiatement !
-        const prevR = rId - 1;
-        if (spinningRoundId === prevR && settledRoundId !== prevR) {
-          settleLiveRound(prevR, universalRoundData(prevR));
-        }
-        if (phase !== 'betting') {
-          phase = 'betting';
-          lockedBets = [];
-          lightningMap = {};
-          setBusyState(false);
-          renderFeltState();
-          onUpdate();
-        }
-        // Cache le Dolly passé les 4 premières secondes ou dès qu'on commence à miser
-        if (elapsed > 4000 || bets.length > 0) {
-          if (lastWinner !== null && bets.length > 0) {
-            lastWinner = null;
-            renderFeltState();
-          }
-        }
-        const rem = (BET_MS - elapsed) / 1000;
-        const winBanner = (elapsed < 3800 && liveHistory[0])
-          ? `♛ Sorti : ${liveHistory[0].n} ${liveHistory[0].n === 0 ? 'Vert' : REDS.has(liveHistory[0].n) ? 'Rouge' : 'Noir'} · Faites vos jeux !`
-          : `Tour #${rId % 10000} · Faites vos jeux`;
-        updateLiveBar(winBanner, `${rem.toFixed(1).replace('.', ',')}s`, (rem / (BET_MS / 1000)) * 100, 'open');
+    if (data.pendingRoulette) {
+      const { roundId, list } = data.pendingRoulette;
+      if (Number.isSafeInteger(roundId) && roundId > 0 && Array.isArray(list) && list.length &&
+          list.every(b => b && table[b.id] && Number.isSafeInteger(b.v) && b.v > 0) && sum(list) <= 5_000_000) {
+        previous = list;
+        queueMicrotask(tick);
       } else {
-        // PHASE 2 : RIEN NE VA PLUS — LA ROUE TOURNE EN DIRECT POUR TOUT LE MONDE (6,5s)
-        const spinElapsed = elapsed - BET_MS;
-        if (spinningRoundId !== rId) {
-          spinningRoundId = rId;
-          phase = 'spinning';
-          clearHighlight();
-
-          if (bets.length > 0) {
-            const cost = total();
-            if (cost <= data.balance) {
-              data.balance -= cost;
-              lockedBets = bets.map(b => ({ ...b }));
-              previous = bets.map(b => ({ ...b }));
-            }
-            bets = [];
-          } else {
-            lockedBets = [];
-          }
-
-          lastWinner = null;
-          lightningMap = data.lightning ? rInfo.lightning : {};
-          if (activeView) {
-            if (data.lightning && Object.keys(lightningMap).length) sfx('lightning');
-            sfx('wheel');
-          }
-
-          setBusyState(true);
-          renderFeltState();
-          onUpdate();
-
-          wheelRef?.setBallSkin?.(data.cosmetics.ballSkin);
-          wheelRef?.setLightning?.(data.lightning);
-          wheelRef?.(rInfo.winner, SPIN_MS - 150, spinElapsed, rInfo.angleOffset);
-        }
-        const rem = Math.max(0, (CYCLE_MS - elapsed) / 1000);
-        updateLiveBar(`🔒 Rien ne va plus · Tirage en direct #${rId % 10000}`, `${rem.toFixed(1).replace('.', ',')}s`, (rem / (SPIN_MS / 1000)) * 100, 'locked');
+        delete data.pendingRoulette;
+        save();
       }
-    }, 100);
+    }
+    document.addEventListener('visibilitychange', tick);
   }
 
-  function settleLiveRound(rId, rInfo) {
-    settledRoundId = rId;
-    const n = rInfo.winner;
-    lastWinner = n;
-
-    if (!liveHistory.some(h => h.roundId === rId)) {
-      liveHistory.unshift({ roundId: rId, n, lmult: rInfo.lightning[n] || 0 });
-      liveHistory = liveHistory.slice(0, 14);
-    }
-    data.fair.roulStats[n] = (data.fair.roulStats[n] || 0) + 1;
-
-    if (lockedBets.length > 0) {
-      const paid = lockedBets.reduce((s, b) => s + b.v, 0);
-      const struckMult = data.lightning ? (rInfo.lightning[n] || 0) : 0;
-      let win = 0;
-      let hitStraight = false;
-      for (const b of lockedBets) {
-        const spot = table[b.id];
-        if (spot && spot.hit(n)) {
-          if (spot.nums.length === 1) {
-            hitStraight = true;
-            win += b.v * (data.lightning ? (struckMult || 30) : 36);
-          } else {
-            win += b.v * spot.mult;
-          }
-        }
-      }
-      const colWord = n === 0 ? 'Vert' : REDS.has(n) ? 'Rouge' : 'Noir';
-      store.recordRound({
-        game: 'roulette',
-        bet: paid,
-        win,
-        result: `Direct #${rId % 10000} · N° ${n} ${colWord}`,
-        meta: { n, lmult: struckMult || undefined }
-      });
-
-      if (win > 0) {
-        if (hitStraight) store.unlockAchievement('roul_straight');
-        if (n === 0) store.unlockAchievement('roul_zero');
-        if (hitStraight && struckMult >= 50) store.unlockAchievement('roul_light');
-        if (hitStraight && struckMult >= 200) store.unlockAchievement('roul_500x');
-      }
-      if (activeView) sfx(win > paid ? 'win' : win > 0 ? 'draw' : 'sweep');
-
-      if (activeView && (win >= paid * 12 && win >= 5000)) {
-        celebrateWin({
-          amount: win,
-          mult: paid > 0 ? win / paid : 0,
-          title: struckMult >= 100 ? `LIGHTNING ×${struckMult} !` : '',
-          subtitle: `Tour en direct #${rId % 10000} · N° ${n} ${colWord}`,
-          sfx
-        });
-      }
-      lockedBets = [];
-    } else {
+  // Un tour est identifié par son horodatage, indépendamment de la cadence des
+  // animations. Même après une mise en veille, sa mise n'est réglée qu'une fois.
+  function lock(roundId) {
+    if (!bets.length || data.pendingRoulette) return;
+    const cost = sum(bets);
+    if (cost >= salon().minBet && cost <= salon().maxBet && cost <= data.balance) {
+      previous = bets;
+      data.balance -= cost;
+      data.pendingRoulette = { roundId, list: bets, lightning: !!data.lightning };
       save();
-    }
-    wheelRef?.snapToNumber?.(n);
+    } else notify('Mise annulée. Vérifie ton solde et les limites de la table.');
+    bets = [];
   }
 
-  function updateLiveBar(txt, timerStr, pct, cls) {
-    const tEl = document.getElementById('livePhaseTxt');
-    const nEl = document.getElementById('liveTimerNum');
-    const fEl = document.getElementById('liveProgressFill');
-    if (tEl) tEl.textContent = txt;
-    if (nEl) nEl.textContent = timerStr;
-    if (fEl) {
-      fEl.style.width = Math.max(0, Math.min(100, pct)) + '%';
-      fEl.dataset.phase = cls;
+  function settle() {
+    const { roundId, list, lightning } = data.pendingRoulette;
+    const { winner: n, lightning: map } = universalRoundData(roundId);
+    const paid = sum(list);
+    const bonus = lightning ? map[n] || 0 : 0;
+    let win = 0, straight = false;
+    for (const { id, v } of list) {
+      const spot = table[id];
+      if (!spot.hit(n)) continue;
+      if (spot.nums.length === 1) straight = true;
+      win += v * (lightning && spot.nums.length === 1 ? bonus || 30 : spot.mult);
     }
+    delete data.pendingRoulette;
+    data.fair.roulStats[n] = (data.fair.roulStats[n] || 0) + 1;
+    store.recordRound({
+      game: 'roulette', bet: paid, win, result: `${n} ${colorName(n)}`,
+      meta: { n, lmult: bonus || undefined }
+    });
+    if (straight) store.unlockAchievement('roul_straight');
+    if (activeView) {
+      sfx(win > paid ? 'win' : win === paid ? 'draw' : 'sweep');
+      const net = win - paid;
+      result = `${n} ${colorName(n)} · ${net > 0 ? '+' : net < 0 ? '−' : ''}${fmt(Math.abs(net))}`;
+      if (win >= paid * 12 && win >= 5000) celebrateWin({
+        amount: win, mult: win / paid, title: bonus >= 100 && straight ? `Éclair ×${bonus}` : '',
+        subtitle: `${n} ${colorName(n)}`, sfx
+      });
+    }
+  }
+
+  function syncWheel() {
+    if (!wheelRef || !activeView || currentRoundId < 0 || lastWheelRound === currentRoundId) return;
+    wheelRef.setBallSkin?.(data.cosmetics.ballSkin);
+    wheelRef.setLightning?.(data.lightning);
+    if (isLocked()) {
+      const info = universalRoundData(currentRoundId);
+      wheelRef(info.winner, SPIN_MS - 120, Date.now() % CYCLE_MS - BET_MS, info.angleOffset);
+    } else wheelRef.snapToNumber?.(universalRoundData(currentRoundId - 1).winner);
+    lastWheelRound = currentRoundId;
+  }
+
+  function tick() {
+    clearTimeout(clock);
+    if (!activeView && !data.pendingRoulette) return;
+    const now = Date.now();
+    const id = Math.floor(now / CYCLE_MS);
+    const ms = now % CYCLE_MS;
+    const spinning = ms >= BET_MS;
+    const changed = currentRoundId !== id || isLocked() !== spinning;
+    let settled = false;
+    if (currentRoundId >= 0 && currentRoundId < id && !isLocked()) lock(currentRoundId);
+    if (data.pendingRoulette && data.pendingRoulette.roundId !== id) {
+      settle();
+      settled = true;
+    }
+    if (changed) {
+      if (spinning) {
+        lock(id);
+        result = '';
+        if (activeView) sfx('wheel');
+      }
+      phase = spinning ? 'spinning' : 'betting';
+      currentRoundId = id;
+      lastWheelRound = -1;
+      highlight(null);
+      syncWheel();
+      if (activeView) renderFeltState();
+    }
+    if (changed || settled) onUpdate();
+    const remaining = (spinning ? CYCLE_MS : BET_MS) - ms;
+    if (activeView) {
+      const text = spinning ? 'Tirage en cours' : result && ms < 5000 ? result : 'Mises ouvertes';
+      const status = byId('livePhaseTxt');
+      if (status.textContent !== text) status.textContent = text;
+      byId('liveTimerNum').textContent = Math.ceil(remaining / 1000) + ' s';
+      const progress = byId('liveProgressFill');
+      progress.style.transform = `scaleX(${remaining / (spinning ? SPIN_MS : BET_MS)})`;
+      progress.dataset.phase = phase;
+    }
+    if (activeView || data.pendingRoulette) clock = setTimeout(tick, activeView ? Math.min(125, remaining) : CYCLE_MS - ms);
   }
 
   function renderFeltState() {
-    const grid = document.getElementById('insideGrid');
-    if (!grid) return;
-    const activeList = phase === 'betting' ? bets : lockedBets;
-    const totals = totalsById(activeList);
-    const skin = data.cosmetics.chipSkin;
+    const grid = byId('grid');
+    if (!grid || !byId('insideGrid') || currentRoundId < 0) return;
     const locked = isLocked();
-
-    document.querySelectorAll('#grid [data-spot]').forEach(el => {
+    const list = locked ? data.pendingRoulette?.list || [] : bets;
+    const totals = {};
+    for (const { id, v } of list) totals[id] = (totals[id] || 0) + v;
+    const previousWinner = universalRoundData(currentRoundId - 1).winner;
+    const bolts = locked && data.lightning ? universalRoundData(currentRoundId).lightning : {};
+    const skin = data.cosmetics.chipSkin;
+    grid.querySelectorAll('[data-spot]').forEach(el => {
       const id = el.dataset.spot;
+      const spot = table[id];
       const amt = totals[id] || 0;
-      const isSpot = el.classList.contains('spot');
-      el.classList.toggle('hasBet', amt > 0);
-      // Ne jamais mettre el.disabled = true pour que le clic déclenche toujours un retour clair !
-      el.classList.toggle('tableLocked', locked);
+      const num = +el.dataset.num;
+      const bolt = bolts[num];
       const anchor = el.querySelector('.chipAnchor');
-      if (anchor) {
-        anchor.innerHTML = amt > 0 ? renderStackHTML(amt, skin, { compact: isSpot }) : '';
+      const key = `${amt}:${skin}`;
+      if (anchor.dataset.key !== key) {
+        anchor.dataset.key = key;
+        anchor.innerHTML = amt ? renderStackHTML(amt, skin, { compact: true }) : '';
       }
+      el.classList.toggle('hasBet', amt > 0);
+      el.classList.toggle('winCell', !locked && !bets.length && previousWinner === num);
+      el.setAttribute('aria-disabled', locked);
+      const label = `${spot.label} · ×${data.lightning && spot.nums.length === 1 ? bolt || 30 : spot.mult}`;
+      el.setAttribute('aria-label', label + (amt ? `, ${fmt(amt)} jetons` : ''));
       if (el.dataset.num !== undefined) {
-        const num = +el.dataset.num;
-        const bolt = el.querySelector('.boltTag');
-        const lm = lightningMap[num];
-        if (bolt) {
-          bolt.hidden = !lm;
-          if (lm) bolt.textContent = `⚡×${lm}`;
-        }
-        el.classList.toggle('struck', !!lm);
-        el.classList.toggle('winCell', lastWinner === num && phase !== 'spinning');
+        const tag = el.querySelector('.boltTag');
+        tag.hidden = !bolt;
+        if (bolt) tag.textContent = '×' + bolt;
       }
     });
-
-    const dolly = document.getElementById('dolly3d');
-    if (dolly) {
-      if (lastWinner !== null && phase !== 'spinning') {
-        const targetCell = grid.querySelector(`[data-num="${lastWinner}"]`);
-        if (targetCell) {
-          dolly.hidden = false;
-          dolly.style.left = (targetCell.offsetLeft + targetCell.offsetWidth * 0.24) + 'px';
-          dolly.style.top = (targetCell.offsetTop + targetCell.offsetHeight * 0.2) + 'px';
-        }
-      } else {
-        dolly.hidden = true;
-      }
-    }
-
-    document.querySelectorAll('[data-fav]').forEach(b => {
-      const f = data.favBets[+b.dataset.fav];
-      b.classList.toggle('filled', !!(f && f.length));
-    });
-
-    const rec = document.getElementById('recent');
-    if (rec) {
-      rec.innerHTML = '<small>Direct :</small>' + liveHistory.slice(0, 10).map(o =>
-        `<b class="${numColor(Number(o.n))}" title="Tour #${o.roundId % 10000}">${o.n}${o.lmult && data.lightning ? '<i>⚡</i>' : ''}</b>`
-      ).join('');
-    }
+    const combos = Object.keys(totals).filter(id => id.startsWith('sp_'));
+    byId('rCombos').hidden = !combos.length;
+    byId('rCombos').textContent = combos.map(id => `${table[id].label} (${fmt(totals[id])})`).join(' · ');
+    byId('doubleBets').disabled = locked || !bets.length;
+    byId('halfBets').disabled = locked || !bets.some(b => b.v > 1);
+    byId('toggleLightning').disabled = locked;
+    byId('toggleLightning').setAttribute('aria-pressed', !!data.lightning);
+    byId('toggleLightning').textContent = data.lightning ? 'Éclair activé' : 'Éclair';
+    byId('toggleRace').textContent = data.lightning ? 'Options · Éclair' : 'Options';
+    grid.querySelectorAll('[data-call], [data-racenum], #rComboAdd').forEach(el => el.disabled = locked);
+    byId('recent').innerHTML = Array.from({ length: 7 }, (_, i) => {
+      const d = universalRoundData(currentRoundId - i - 1);
+      return `<b class="${numColor(d.winner)}" aria-label="${i === 0 ? 'Dernier numéro, ' : ''}${d.winner} ${colorName(d.winner)}">${d.winner}</b>`;
+    }).join('');
+    renderOdds();
   }
 
   function openLiveStatsModal() {
-    // Statistiques basées sur les 200 derniers tours universels en direct !
-    const nowR = Math.floor(Date.now() / CYCLE_MS);
+    const id = Math.floor(Date.now() / CYCLE_MS);
     const counts = Array(37).fill(0);
-    for (let r = nowR - 1; r >= nowR - 200; r--) {
-      counts[universalRoundData(r).winner]++;
-    }
-    const ranked = Array.from({ length: 37 }, (_, n) => ({ n, c: counts[n] })).sort((a, b) => b.c - a.c);
-    const hot = ranked.slice(0, 5);
-    const cold = [...ranked].reverse().slice(0, 5);
-
-    let reds = 0, blacks = 0, zeros = counts[0];
-    for (let n = 1; n <= 36; n++) {
-      if (REDS.has(n)) reds += counts[n];
-      else blacks += counts[n];
-    }
-
-    modal('Table En Direct 24/7 & Statistiques Officielles (200 derniers tours)', `
-      <p>La roue tourne <b>en direct universel 24h/24</b> (cycle de 26 s synchronisé sur l’horloge UTC : tous les joueurs connectés voient exactement le même tour et le même numéro au même instant). Avantage maison officiel : <b>2,70 %</b> (1 zéro vert sur 37).</p>
+    for (let r = id - 1; r >= id - 200; r--) counts[universalRoundData(r).winner]++;
+    const ranked = counts.map((c, n) => ({ n, c })).sort((a, b) => b.c - a.c);
+    const reds = counts.reduce((sum, c, n) => sum + (REDS.has(n) ? c : 0), 0);
+    const zeros = counts[0];
+    const group = list => list.map(({ n, c }) => `<b class="${numColor(n)}">${n}<i>${c}</i></b>`).join('');
+    modal('200 derniers tours', `
+      <p>Un tirage simulé toutes les 22 secondes, synchronisé sur l’horloge de ton appareil.</p>
       <div class="statPills">
-        <div class="sPill red"><b>${(reds / 2).toFixed(1)} %</b><small>Rouge (${reds}/200)</small></div>
-        <div class="sPill black"><b>${(blacks / 2).toFixed(1)} %</b><small>Noir (${blacks}/200)</small></div>
-        <div class="sPill emerald"><b>${(zeros / 2).toFixed(1)} %</b><small>Zéro (${zeros}/200)</small></div>
+        ${[['Rouge', reds, 'red'], ['Noir', 200 - reds - zeros, 'black'], ['Zéro', zeros, 'emerald']].map(([label, amount, cls]) =>
+          `<div class="sPill ${cls}"><b>${(amount / 2).toLocaleString('fr-FR')} %</b><small>${label} (${amount})</small></div>`).join('')}
       </div>
       <div class="hotColdGrid">
-        <div><small>🔥 Plus fréquents (200 tours)</small><div class="hcRow">${hot.map(x => `<b class="${numColor(x.n)}">${x.n}<i>${x.c}</i></b>`).join('')}</div></div>
-        <div><small>❄️ Plus rares (200 tours)</small><div class="hcRow">${cold.map(x => `<b class="${numColor(x.n)}">${x.n}<i>${x.c}</i></b>`).join('')}</div></div>
+        <div><small>Plus fréquents</small><div class="hcRow">${group(ranked.slice(0, 5))}</div></div>
+        <div><small>Plus rares</small><div class="hcRow">${group(ranked.slice(-5).reverse())}</div></div>
       </div>
+      <p>Le petit chiffre indique le nombre de sorties. Ces fréquences ne prédisent pas le prochain résultat.</p>
     `);
   }
 
   return {
-    mount,
-    setActiveView(v) { activeView = v; },
-    isLocked,
+    mount, isLocked, renderFeltState,
+    setActiveView(v) {
+      if (activeView === v) return;
+      if (activeView) tick();
+      activeView = v;
+      lastWheelRound = -1;
+      if (!v) {
+        bets = [];
+        result = '';
+      }
+      tick();
+      syncWheel();
+    },
     phase: () => phase,
-    renderFeltState,
-    total: () => phase === 'betting' ? total() : lockedBets.reduce((s, b) => s + b.v, 0),
+    total: () => sum(isLocked() ? data.pendingRoulette?.list || [] : bets),
     hasBets: () => bets.length > 0,
     hasPrevious: () => previous.length > 0,
     undo() {
-      if (isLocked() || !bets.length) return;
-      bets.pop();
-      sfx('unbet');
-      renderFeltState();
-      onUpdate();
+      if (!allowed() || !bets.length) return;
+      const group = bets[bets.length - 1].group;
+      changeBets(bets.filter(b => b.group !== group), 'unbet');
     },
     clear(silent = false) {
-      if (isLocked() || !bets.length) return;
-      bets = [];
-      if (!silent) sfx('sweep');
-      renderFeltState();
-      onUpdate();
+      if (!allowed() || !bets.length) return;
+      changeBets([], silent ? '' : 'sweep');
     },
     replay(mult = 1) {
-      if (isLocked()) return notify('Rien ne va plus · Attends la prochaine ouverture des mises.');
-      if (!previous.length) return;
-      const cost = previous.reduce((s, b) => s + b.v * mult, 0);
-      if (cost > salonMaxBet()) return notify(`Plafond du salon : ${fmt(salonMaxBet())} jetons.`);
-      if (cost > data.balance) return notify(`Il faut ${fmt(cost)} jetons disponibles.`);
-      bets = previous.map(b => ({ id: b.id, v: b.v * mult }));
-      sfx('chip', 5);
-      renderFeltState();
-      onUpdate();
+      if (!allowed() || !previous.length || bets.length) return;
+      const group = ++nextGroup;
+      changeBets(previous.map(({ id, v }) => ({ id, v: v * mult, group })));
     }
   };
 }

@@ -1,7 +1,7 @@
 // LE ROYAL GOLD — Roue Européenne 3D Classique Fixe (Zéro mouvement de caméra, rotation fluide 24/7, synchronisation Direct & 7 Billes 3D de Prestige)
 import * as T from './three-core.js';
 
-export const WHEEL_SEQ = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+import { WHEEL_SEQ } from './state.js?v=rg10';
 const tau = 2 * Math.PI, step = tau / 37;
 const make = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
@@ -94,7 +94,9 @@ function makeBallShadowTexture() {
 }
 
 function render3d(host, texture, canvas) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+  const context = canvas.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'low-power' });
+  if (!context) throw new Error('WebGL indisponible');
+  const renderer = new T.WebGLRenderer({ canvas, context, antialias: true, alpha: true, powerPreference: 'low-power' });
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 0.1, 80);
   // Caméra 100 % FIXE et CLASSIQUE : ne bouge jamais, ne zoome jamais, zéro tremblement !
   camera.position.set(0, 9.7, 6.7);
@@ -200,9 +202,14 @@ function render3d(host, texture, canvas) {
     camera.updateProjectionMatrix();
   }
   resize();
-  new ResizeObserver(resize).observe(host);
+  const observer = new ResizeObserver(resize);
+  observer.observe(host);
 
   return {
+    dispose() {
+      observer.disconnect();
+      renderer.dispose();
+    },
     draw(a, b, r, y) {
       rotor.rotation.y = -a;
       const bx = r * Math.sin(b), bz = -r * Math.cos(b);
@@ -231,6 +238,7 @@ function render3d(host, texture, canvas) {
 
 function fallback(host, t, c) {
   const g = c.getContext('2d');
+  let material = BALL_MATERIALS.ivory, lightning = false;
   c.width = 1200;
   c.height = 1000;
   const disk = (r, k) => { g.fillStyle = k; g.beginPath(); g.arc(0, 0, r, 0, tau); g.fill(); };
@@ -242,27 +250,53 @@ function fallback(host, t, c) {
       g.translate(600, 474);
       g.scale(1, 0.82);
       const brass = grad('#945322', '#ffeda9', '#9b5729', '#fff6ce', '#dda050', '#fff3c9', '#854121');
-      const ink = grad('#1a1025', '#444444', '#222222', '#555555', '#100c21');
+      const ink = grad('#131e1a', '#434945', '#222826', '#36413c', '#0b1210');
       g.translate(0, 56); disk(566, ink); g.translate(0, -29); disk(566, '#cba668'); g.translate(0, -27);
-      for (const [n, k] of [[566, brass], [555, ink], [513, brass], [501, '#171323'], [455, brass]]) disk(n, k);
+      for (const [n, k] of [[566, brass], [555, ink], [534, brass], [531, ink], [513, brass], [501, '#151519'], [455, brass]]) disk(n, k);
+      for (let i = 0; i < 8; i++) {
+        g.save();
+        g.rotate(i * Math.PI / 4);
+        g.translate(0, -477);
+        g.scale(1.7, .8);
+        g.rotate(Math.PI / 4);
+        g.fillStyle = lightning ? '#bcefff' : brass;
+        g.fillRect(-8, -8, 16, 16);
+        g.restore();
+      }
       g.save();
       g.rotate(a);
       g.drawImage(t, -450, -450, 900, 900);
+      g.save();
+      g.rotate(step / 2);
+      g.fillStyle = brass;
+      for (let i = 0; i < 37; i++) {
+        g.fillRect(-2, -344, 4, 88);
+        g.rotate(step);
+      }
+      g.restore();
       disk(256, brass); disk(243, ink); disk(198, brass); disk(194, ink); disk(102, brass); disk(87, ink); disk(66, brass);
       for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.fillStyle = '#ffce83'; g.fillRect(0, -8, 143, 16); g.translate(142, 0); disk(18, '#ffdea6'); g.translate(-142, 0); }
       disk(35, brass);
       g.restore();
       g.translate(Math.sin(b) * 225 * r, -Math.cos(b) * 225 * r);
-      disk(22, '#fffdfa');
+      g.translate(4, 6);
+      disk(23, '#0009');
+      g.translate(-4, -6);
+      const light = g.createRadialGradient(-7, -9, 1, 0, 0, 23);
+      light.addColorStop(0, material.sheen);
+      light.addColorStop(.4, '#' + material.c.toString(16).padStart(6, '0'));
+      light.addColorStop(1, '#625a4b');
+      disk(22, light);
     },
-    setBallSkin() {},
-    setLightning() {}
+    setBallSkin(skin) { material = BALL_MATERIALS[skin] || BALL_MATERIALS.ivory; },
+    setLightning(on) { lightning = on; }
   };
 }
 
 export function init(host, onSfx) {
   const tex = dial();
   let canvas = make(100), view;
+  let currentSkin = 'ivory', currentLightning = false;
   try {
     view = render3d(host, tex, canvas);
     host.dataset.mode = '3d';
@@ -279,10 +313,17 @@ export function init(host, onSfx) {
   let lockedPocketIdx = 0;
   let spin = null, prev = performance.now();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let frameId, lastDraw = 0;
+  const schedule = () => {
+    if (!frameId && host.clientWidth && !document.hidden && !reduced) frameId = requestAnimationFrame(frame);
+  };
 
   function frame(now) {
-    requestAnimationFrame(frame);
+    frameId = null;
     if (!host.clientWidth || document.hidden) { prev = now; return; }
+    schedule();
+    if (now - lastDraw < (spin ? 15 : 32)) return;
+    lastDraw = now;
     const dt = Math.min(60, Math.max(1, now - prev));
 
     if (spin) {
@@ -354,12 +395,30 @@ export function init(host, onSfx) {
     prev = now;
   }
 
-  requestAnimationFrame(frame);
-  new ResizeObserver(() => {
+  function refresh() {
     if (host.clientWidth) view.draw(angle, ball, rad, h);
-  }).observe(host);
+    schedule();
+  }
+  if (host.dataset.mode === '3d') {
+    canvas.addEventListener('webglcontextlost', () => {
+      view.dispose();
+      const backup = make(100);
+      view = fallback(host, tex, backup);
+      view.setBallSkin(currentSkin);
+      view.setLightning(currentLightning);
+      canvas.replaceWith(backup);
+      canvas = backup;
+      host.dataset.mode = '2d';
+      refresh();
+    }, { once: true });
+  }
+  new ResizeObserver(refresh).observe(host);
+  document.addEventListener('visibilitychange', refresh);
 
   const runSpin = (n, durationMs = 6200, alreadyElapsedMs = 0, deterministicAngle = null) => new Promise(resolve => {
+    if (reduced) return resolve();
+    spin?.resolve();
+    schedule();
     const idx = Math.max(0, WHEEL_SEQ.indexOf(n));
     lockedPocketIdx = -1;
     const extra = deterministicAngle !== null ? deterministicAngle : (0.2 + Math.random() * 0.75) * tau;
@@ -378,18 +437,20 @@ export function init(host, onSfx) {
       deflectorSounded: alreadyElapsedMs > durationMs * 0.56,
       lastBounce: alreadyElapsedMs > durationMs * 0.75 ? 2 : 0,
       start: performance.now() - Math.max(0, alreadyElapsedMs),
-      duration: reduced ? 400 : Math.max(800, durationMs),
+      duration: Math.max(800, durationMs),
       resolve
     };
   });
 
-  runSpin.setBallSkin = s => view.setBallSkin(s);
-  runSpin.setLightning = on => view.setLightning(on);
+  runSpin.setBallSkin = s => { currentSkin = s; view.setBallSkin(s); if (reduced) refresh(); };
+  runSpin.setLightning = on => { currentLightning = on; view.setLightning(on); if (reduced) refresh(); };
   runSpin.snapToNumber = n => {
+    spin?.resolve();
+    spin = null;
     lockedPocketIdx = Math.max(0, WHEEL_SEQ.indexOf(n));
     ball = angle + lockedPocketIdx * step;
     rad = 1.33; h = 0.203;
-    view.draw(angle, ball, rad, h);
+    refresh();
   };
   return runSpin;
 }

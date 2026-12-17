@@ -1,0 +1,366 @@
+/* Même espace de jeu, mêmes commandes sur les trois tables. */
+.rgArcade {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(18px, 3.2vh, 36px) clamp(12px, 2.8vw, 36px);
+  gap: clamp(14px, 2vh, 24px);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.rgArcade .arcStatus {
+  text-align: center;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: clamp(13px, 1.4vw, 15px);
+  line-height: 1.5;
+}
+.rgArcade button {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 6px clamp(10px, 1.5vw, 18px);
+  background: #ffffff08;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.rgArcade button[aria-pressed=true],
+.rgArcade #slotConfirmBuy,
+.rgArcade .cpAction:enabled {
+  background: var(--gold);
+  border-color: transparent;
+  color: #17201a;
+}
+.rgArcade button:enabled:hover { border-color: var(--gold); }
+
+/* Machine à sous */
+.rgArcade .jackpotTicker {
+  display: grid;
+  width: min(100%, 620px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  text-align: center;
+}
+.rgArcade .jpBox {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0 2px;
+}
+.rgArcade .jpBox + .jpBox { border-left: 1px solid var(--line); }
+.rgArcade .jpBox small {
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+.rgArcade .jpBox strong {
+  display: block;
+  color: var(--gold);
+  font: inherit;
+  font-size: clamp(15px, 2.1vw, 22px);
+  font-weight: 800;
+  margin-top: 2px;
+}
+.rgArcade .slotCabinet {
+  position: relative;
+  width: min(100%, 760px);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.rgArcade .reels5x3 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+}
+.rgArcade .slotCol {
+  display: grid;
+  grid-template-rows: repeat(3, clamp(55px, min(18vw, 12vh), 110px));
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  gap: 0;
+  background: none;
+  box-shadow: none;
+}
+.rgArcade .slotCell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  margin: clamp(2px, .4vw, 4px);
+  background: linear-gradient(155deg, #ffffff0b, #ffffff03), var(--felt2, #0b1c19);
+  box-shadow: inset 0 0 0 1px #ffffff0c;
+  border-radius: clamp(6px, .85vw, 12px);
+  overflow: hidden;
+}
+.rgArcade .slotCell svg {
+  display: block;
+  width: 82%;
+  height: 82%;
+  min-height: 0;
+  filter: drop-shadow(0 3px 4px #0005);
+}
+.rgArcade .slotCell.winSym {
+  box-shadow: inset 0 0 0 2px var(--gold);
+  background: #d3b56521;
+  animation: none;
+}
+.rgArcade .expandedWild .slotCell { background-color: #9c502652; }
+.rgArcade .spinningCol svg { animation: reelSlide .14s linear infinite; }
+@keyframes reelSlide {
+  0% { transform: translateY(-90%); opacity: .25; }
+  50% { opacity: .85; }
+  100% { transform: translateY(90%); opacity: .25; }
+}
+#paylineSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--gold);
+  opacity: .72;
+  pointer-events: none;
+}
+.rgArcade .slotCtrls, .slotConfirm {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.slotConfirm { text-align: center; }
+#slotCost { color: var(--gold); }
+
+/* Crash */
+.rgArcade .crashStage {
+  width: min(100%, 940px);
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.rgArcade #crashCanvas {
+  width: 100%;
+  display: block;
+  height: clamp(200px, 34vh, 340px);
+}
+.rgArcade .crashOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-shadow: 0 2px 6px #000;
+}
+.rgArcade #crashReadout {
+  font: inherit;
+  font-size: clamp(44px, 8.5vw, 84px);
+  font-weight: 800;
+  letter-spacing: -.05em;
+  color: var(--text);
+}
+.rgArcade #crashReadout.high { color: var(--gold); }
+.rgArcade #crashReadout.crashedTxt { color: #ff958d; }
+#crashHist {
+  display: flex;
+  gap: clamp(12px, 2vw, 24px);
+  justify-content: center;
+  flex-wrap: wrap;
+  position: absolute;
+  top: 0;
+  width: 100%;
+  font-size: 12px;
+  color: var(--muted);
+}
+#crashHist .good { color: var(--gold); }
+.rgArcade .crashPanels {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+}
+.rgArcade .cPanel {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  background: none;
+  border: 0;
+  gap: 10px 24px;
+  padding: 0;
+  font-size: 13px;
+}
+.rgArcade .cpHeading, .rgArcade .cpAuto, .rgArcade .cpAuto label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#cpFirst { font-weight: 800; color: var(--gold); }
+.rgArcade .cpAuto label { min-height: 40px; cursor: pointer; }
+.rgArcade .cpAuto input[type=checkbox] {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--gold);
+}
+.rgArcade input[type=number] {
+  width: 74px;
+  height: 40px;
+  font: inherit;
+  color: var(--text);
+  text-align: center;
+  background: var(--felt2, #0b1c19);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 4px 5px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.rgArcade input[type=number]::-webkit-inner-spin-button { appearance: none; }
+.rgArcade input[type=number]:focus { outline: 2px solid var(--gold); }
+.rgArcade #cpSecond { width: 90px; }
+.rgArcade .cpDouble { flex-direction: column; }
+.rgArcade .cpDouble #cpToggle { background: none; border: 0; color: var(--muted); }
+.rgArcade .cpAction { opacity: 1; min-width: 150px; height: auto; }
+.rgArcade .cpAction:disabled { color: var(--gold); }
+.rgArcade .cpDouble .cPanel {
+  width: min(100%, 590px);
+  display: grid;
+  grid-template-columns: 152px auto;
+  justify-content: center;
+}
+.rgArcade .cpDouble.cpFlying .cPanel { grid-template-columns: 152px auto 155px; }
+
+/* Plinko */
+.rgArcade .plinkoToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 32px;
+  flex-wrap: wrap;
+}
+.rgArcade .pGroup { display: flex; align-items: center; gap: 4px; }
+.rgArcade .pGroup span { margin-right: 6px; color: var(--muted); font-size: 13px; }
+.rgArcade .pGroup button {
+  height: auto;
+  min-width: 42px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  color: var(--text);
+  background: #ffffff08;
+  border: 1px solid var(--line);
+}
+.rgArcade .pGroup button[aria-pressed=true] {
+  color: #13261f;
+  background: var(--gold);
+  border-color: transparent;
+  opacity: 1;
+}
+.rgArcade .pGroup button:enabled:hover { border-color: var(--gold); }
+.plinkoBoard {
+  width: min(100%, calc(var(--cols) * 52px));
+  container-type: inline-size;
+}
+.rgArcade #plinkoCanvas {
+  width: 100%;
+  height: auto;
+  max-height: clamp(210px, 40vh, 440px);
+  display: block;
+}
+#plinkoBuckets {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+}
+#plinkoBuckets span {
+  display: grid;
+  place-items: center;
+  margin-inline: 1px;
+  min-height: 32px;
+  font-size: clamp(11px, calc(26cqw / var(--cols)), 13px);
+  font-weight: 800;
+  border-radius: 6px;
+  color: #14251e;
+  background: #a7cfbb;
+}
+#plinkoBuckets [data-tier=top] { background: #fad889; }
+#plinkoBuckets [data-tier=high] { background: #d1dcb3; }
+#plinkoBuckets [data-tier=low] { background: #24423a; color: #e0eee6; }
+#plinkoBuckets b { font: inherit; white-space: nowrap; line-height: 1; }
+
+@container (max-width: 660px) {
+  #plinkoBuckets span {
+    font-size: clamp(10px, calc(47cqw / var(--cols)), 13px);
+    min-height: 48px;
+    border-radius: 4px;
+  }
+  #plinkoBuckets b {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+}
+@container (min-width: 342px) {
+  #plinkoBuckets[data-rows="8"] span { min-height: 34px; font-size: clamp(10px, 2.8cqw, 13px); }
+  #plinkoBuckets[data-rows="8"] b { writing-mode: horizontal-tb; transform: none; }
+}
+@container (min-width: 506px) {
+  #plinkoBuckets[data-rows="12"] span { min-height: 34px; font-size: clamp(10px, 2cqw, 13px); }
+  #plinkoBuckets[data-rows="12"] b { writing-mode: horizontal-tb; transform: none; }
+}
+@media (max-width: 700px) {
+  .rgArcade { padding: 18px 10px; }
+  .rgArcade .cpDouble .cPanel, .rgArcade .cpDouble.cpFlying .cPanel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+    width: min(100%, 358px);
+  }
+  .rgArcade .cpDouble:not(.cpFlying) .cPanel { grid-template-columns: minmax(0, 1fr) auto; }
+  .rgArcade .cpDouble.cpFlying .cpAuto { display: none; }
+  .rgArcade .cpDouble #cpSecond { width: min(60%, 85px); }
+  .rgArcade .cpAction { min-width: 0; padding: 4px; }
+  .rgArcade .cPanel { gap: 4px 12px; }
+  .rgArcade input[type=number] { font-size: 16px; }
+  .rgArcade #crashCanvas { height: clamp(180px, 28vh, 240px); }
+  #crashHist span:nth-child(n+5) { display: none; }
+  .rgArcade .pGroup { width: 100%; flex-wrap: nowrap; justify-content: center; }
+  .rgArcade .pGroup span { min-width: 62px; }
+  .rgArcade .pGroup button { padding: 6px 8px; flex: 1; max-width: 80px; }
+  .rgArcade .plinkoToolbar { width: 100%; }
+}
+@media (max-width: 380px) {
+  .rgArcade .pGroup span { min-width: 55px; margin-right: 0; font-size: 12px; }
+  .rgArcade .pGroup button, .rgArcade button { font-size: 12px; padding: 6px 7px; }
+  .rgArcade .cPanel { font-size: 12px; }
+  .rgArcade .cpHeading, .rgArcade .cpAuto, .rgArcade .cpAuto label { gap: 5px; }
+  .rgArcade .cpAuto input[type=number] { width: 58px; }
+  .rgArcade .slotCtrls { gap: 5px; }
+  .rgArcade .slotCol { grid-template-rows: repeat(3, 18vw); }
+}
+@media (max-height: 700px) {
+  .rgArcade { padding-block: 10px; gap: 10px; }
+  .rgArcade #crashCanvas { height: 155px; }
+  .rgArcade #plinkoCanvas { max-height: 156px; }
+}
+@media (min-width: 651px) and (max-height: 800px) {
+  .rgArcade { padding-block: 16px; gap: 12px; }
+  .rgArcade #plinkoCanvas { max-height: 36vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rgArcade .spinningCol svg { animation: none; }
+}
