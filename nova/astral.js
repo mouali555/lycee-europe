@@ -1,5 +1,5 @@
-import { RELICS, fmt } from './state.js?v=rg13';
-import { celebrateWin } from './chips3d.js?v=rg13';
+import { RELICS, fmt } from './state.js?v=rg11';
+import { celebrateWin } from './chips3d.js?v=rg11';
 
 const MILESTONES = [1, 2, 4, 6, 8, 10];
 
@@ -610,7 +610,7 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
                 const locked = battle.locked[idx];
                 return `
                   <button class="runeDie ${locked ? 'locked' : ''}" data-lockdie="${idx}" aria-pressed="${locked}" style="--rc:${r.color}" ${phase !== 'plan' ? 'disabled' : ''}>
-                    <span class="rIcon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg13#${['sword','guard','zap','crown'][d]}"/></svg></span><b>${r.name}</b>
+                    <span class="rIcon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg11#${['sword','guard','zap','crown'][d]}"/></svg></span><b>${r.name}</b>
                     <small>${locked ? '✓ Gardée' : d === 3 && battle.isReplay ? 'Attaque' : r.desc}</small>
                   </button>`;
               }).join('')}

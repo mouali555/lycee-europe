@@ -1,5 +1,5 @@
-import { LUXURY_ASSETS, fmt } from './state.js?v=rg13';
-import { createVipGamesView } from './vipgames.js?v=rg13';
+import { LUXURY_ASSETS, fmt } from './state.js?v=rg11';
+import { createVipGamesView } from './vipgames.js?v=rg11';
 
 const defFor = id => LUXURY_ASSETS.find(a => a.id === id);
 const redeemCost = item => Math.round(item.pawnDebt * 1.15);
