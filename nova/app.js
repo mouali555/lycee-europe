@@ -1,20 +1,20 @@
 // Le Royal Gold — navigation, commandes communes et profil local
-import { studio } from './audio.js?v=rg12';
+import { studio } from './audio.js?v=rg13';
 import {
   createStore, SALONS, COSMETICS, RIVALS, ACHIEVEMENTS,
   fmt, fmtShort
-} from './state.js?v=rg12';
-import { getChipSprite, celebrateWin } from './chips3d.js?v=rg12';
-import { createRouletteController } from './roulette-ui.js?v=rg12';
-import { createBlackjackController, getCardBackTexture, getCardFrontTexture } from './blackjack.js?v=rg12';
-import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg12';
-import { createMarketController } from './market.js?v=rg12';
-import { initMusicDock } from './radio.js?v=rg12';
-import { adventure } from './astral.js?v=rg12';
+} from './state.js?v=rg13';
+import { getChipSprite, celebrateWin } from './chips3d.js?v=rg13';
+import { createRouletteController } from './roulette-ui.js?v=rg13';
+import { createBlackjackController, getCardBackTexture, getCardFrontTexture } from './blackjack.js?v=rg13';
+import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg13';
+import { createMarketController } from './market.js?v=rg13';
+import { initMusicDock } from './radio.js?v=rg13';
+import { adventure } from './astral.js?v=rg13';
 
 const $ = s => document.querySelector(s);
 const all = s => [...document.querySelectorAll(s)];
-const icon = n => `<svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg12#${n}"/></svg>`;
+const icon = n => `<svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg13#${n}"/></svg>`;
 const escapeHTML = v => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 all('[data-i]').forEach(e => { e.outerHTML = icon(e.dataset.i); });
@@ -138,7 +138,7 @@ const currentSalon = () => SALONS.find(s => s.id === data.salon) || SALONS[0];
 
 function setupWheel() {
   if (wheelPromise) return;
-  wheelPromise = import('./wheel.js?v=rg12').then(m => {
+  wheelPromise = import('./wheel.js?v=rg13').then(m => {
     const run = m.init($('#wheel'), (...args) => { if (game === 'roulette') sfx(...args); });
     run.setBallSkin(data.cosmetics.ballSkin);
     run.setLightning(data.lightning);
@@ -294,8 +294,8 @@ function showGame(next) {
   const firstView = !game;
   const fromLobby = game === 'jeux';
   if (fromLobby) lobbyScroll = window.scrollY;
-  const launch = fromLobby && next === 'crash' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const prior = launch && $('.hero .rocket').getBoundingClientRect();
+  const launch = false;
+  const prior = null;
   if (modalEl.open) modalEl.close();
   musicDock?.closePanel();
   games[game]?.stop?.();
@@ -496,7 +496,7 @@ function scenePreview(prefix, item) {
   const chip = getChipSprite(25,prefix === 'chip' ? item.id : equipped.chipSkin,true);
   const card = getCardBackTexture(prefix === 'card' ? item.id : equipped.cardBack);
   return `<div class="sampleScene" style="background:radial-gradient(ellipse at 50% 30%,${table.c1},${table.c2});--accent:${table.accent}" aria-hidden="true">
-     ${prefix === 'ball' ? `<img class="miniWheel" src="/nova/roulette.webp" alt="">${renderShopPreview(prefix,item)}` :
+     ${prefix === 'ball' ? `<img class="miniWheel" src="/nova/cover-roulette.jpg?v=rg13" alt="">${renderShopPreview(prefix,item)}` :
      `<img class="face" alt="" src="${getCardFrontTexture(0)}"><img class="deck" alt="" src="${card}">
        <img class="miniChip" alt="" src="${chip}"><img class="miniChip second" alt="" src="${chip}">`}
     </div>`;

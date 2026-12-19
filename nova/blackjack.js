@@ -1,5 +1,5 @@
-import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg12';
-import { SALONS, fmt } from './state.js?v=rg12';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg13';
+import { SALONS, fmt } from './state.js?v=rg13';
 
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R'];
@@ -230,6 +230,13 @@ export function createBlackjackController({ store, sfx, notify, getUnit, setBusy
   function mount(host) {
     host.innerHTML = `
       <section id="bjTable" aria-label="Table de blackjack">
+        <div class="bjShoe" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="bjFeltSeal" aria-hidden="true">
+          <strong>ROYAL GOLD</strong>
+          <span>BLACKJACK PAYE 3 POUR 2</span>
+          <small>Le croupier s’arrête à 17 · Assurance paie 2 pour 1</small>
+        </div>
+        <div class="bjDiscard" aria-hidden="true"></div>
         <div id="bjDealer"></div>
         <div id="bjStatusMsg" role="status"></div>
         <div id="bjPlayer"></div>
@@ -336,7 +343,7 @@ export function createBlackjackController({ store, sfx, notify, getUnit, setBusy
         </button>`;
       };
       dealer.innerHTML = cards([null, null]);
-      status.innerHTML = `<span class="bjDealerTag">Croupier</span><small>Paie 3 contre 2 &nbsp; · &nbsp; Le croupier reste à 17</small>`;
+      status.innerHTML = `<span class="bjDealerTag">Placez vos mises</span>`;
       player.innerHTML = `<div class="bjSpots">
           ${spot('pp', 'Paires', 'Tes deux cartes doivent avoir le même rang.')}
           ${spot('main', 'Mise principale', 'Ajoute un jeton à ta mise principale.')}
@@ -380,14 +387,18 @@ export function createBlackjackController({ store, sfx, notify, getUnit, setBusy
         }
       } else msg = 'Tour du croupier';
       if (timer !== null && animation === 'deal') msg = 'Distribution…';
-      status.innerHTML = `<strong>${msg}</strong>${side.win ? `<small>${side.text}</small>` : ''}`;
+      status.innerHTML = `<strong class="${phase === 'finished' ? (round.returned > round.totalStaked ? 'isWin' : round.returned < round.totalStaked ? 'isLoss' : 'isPush') : ''}">${msg}</strong>${side.win ? `<small class="sideWinTag">${side.text}</small>` : ''}`;
       player.innerHTML = hands.map((h, i) => {
         const sc = scoreHand(h.cards);
         const current = i === idx && phase === 'playing';
-        return `<div class="bjHand ${current ? 'bjActive' : ''}">
+        const outcomeCls = phase === 'finished'
+          ? (h.tag === 'Blackjack' ? 'bjBlack' : h.tag === 'Gagné' ? 'bjWin' : h.tag === 'Égalité' ? 'bjPush' : 'bjLose')
+          : '';
+        return `<div class="bjHand ${current ? 'bjActive' : ''} ${outcomeCls}">
           ${cards(h.cards, false, animation === 'deal' ? 'deal' : animation === 'split' || (animation === 'hit' && i === idx) ? 'hit' : '')}
           <div class="bjScore ${sc > 21 ? 'bjBust' : ''}">${hands.length === 1 ? 'Toi' : 'Main ' + (i + 1)} <b>${sc}</b>
-            ${phase === 'finished' ? `<span>${h.tag}</span>` : h.doubled ? '<span>×2</span>' : ''}</div>
+            ${phase === 'finished' ? `<span class="bjTag">${h.tag}</span>` : h.doubled ? '<span class="bjTag">×2</span>' : ''}</div>
+          <div class="bjHandStake">${renderStackHTML(h.bet, data.cosmetics.chipSkin, { compact: true })}</div>
         </div>`;
       }).join('');
     }

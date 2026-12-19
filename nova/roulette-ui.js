@@ -1,5 +1,5 @@
-import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg12';
-import { SALONS, fmt, WHEEL_SEQ } from './state.js?v=rg12';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg13';
+import { SALONS, fmt, WHEEL_SEQ } from './state.js?v=rg13';
 
 export const REDS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 export const numColor = n => n === 0 ? 'emerald' : REDS.has(n) ? 'red' : 'black';
@@ -181,6 +181,7 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, o
   function mount(gridHost, matHeadHost, wheelPromise) {
     matHeadHost.innerHTML = `
       <div class="rStatus">
+        <span class="liveDot">DIRECT</span>
         <strong id="livePhaseTxt" role="status">Mises ouvertes</strong>
         <div class="rProgress"><i id="liveProgressFill"></i></div>
         <b id="liveTimerNum" role="timer"></b>
