@@ -1,20 +1,20 @@
 // Le Royal Gold — navigation, commandes communes et profil local
-import { studio } from './audio.js?v=rg11';
+import { studio } from './audio.js?v=rg12';
 import {
   createStore, SALONS, COSMETICS, RIVALS, ACHIEVEMENTS,
   fmt, fmtShort
-} from './state.js?v=rg11';
-import { getChipSprite, celebrateWin } from './chips3d.js?v=rg11';
-import { createRouletteController } from './roulette-ui.js?v=rg11';
-import { createBlackjackController, getCardBackTexture, getCardFrontTexture } from './blackjack.js?v=rg11';
-import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg11';
-import { createMarketController } from './market.js?v=rg11';
-import { initMusicDock } from './radio.js?v=rg11';
-import { adventure } from './astral.js?v=rg11';
+} from './state.js?v=rg12';
+import { getChipSprite, celebrateWin } from './chips3d.js?v=rg12';
+import { createRouletteController } from './roulette-ui.js?v=rg12';
+import { createBlackjackController, getCardBackTexture, getCardFrontTexture } from './blackjack.js?v=rg12';
+import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg12';
+import { createMarketController } from './market.js?v=rg12';
+import { initMusicDock } from './radio.js?v=rg12';
+import { adventure } from './astral.js?v=rg12';
 
 const $ = s => document.querySelector(s);
 const all = s => [...document.querySelectorAll(s)];
-const icon = n => `<svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg11#${n}"/></svg>`;
+const icon = n => `<svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg12#${n}"/></svg>`;
 const escapeHTML = v => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 all('[data-i]').forEach(e => { e.outerHTML = icon(e.dataset.i); });
@@ -138,7 +138,7 @@ const currentSalon = () => SALONS.find(s => s.id === data.salon) || SALONS[0];
 
 function setupWheel() {
   if (wheelPromise) return;
-  wheelPromise = import('./wheel.js?v=rg11').then(m => {
+  wheelPromise = import('./wheel.js?v=rg12').then(m => {
     const run = m.init($('#wheel'), (...args) => { if (game === 'roulette') sfx(...args); });
     run.setBallSkin(data.cosmetics.ballSkin);
     run.setLightning(data.lightning);
@@ -198,6 +198,12 @@ function updateUI() {
   const balance = availableBalance();
   $('#bank').textContent = fmtShort(balance);
   $('#wallet').setAttribute('aria-label', `Mes jetons, ${fmt(balance)} disponibles`);
+  const vipNum = $('#vipNum');
+  if (vipNum) {
+    vipNum.textContent = data.vip;
+    $('#vipPill').setAttribute('aria-label', `Niveau VIP ${data.vip}, ${store.vipTitle()}`);
+    $('#vipPill').title = `VIP ${data.vip} · ${store.vipTitle()}`;
+  }
   if (!isTable()) return;
   const stake = currentStake();
   $('#stake').textContent = fmt(stake);
@@ -419,6 +425,7 @@ function openWalletModal() {
   });
 }
 $('#wallet').onclick = openWalletModal;
+$('#vipPill')?.addEventListener('click', () => openEmpireModal());
 
 function openEmpireModal(initialTab = 'trophies') {
   let activeTab = initialTab;
@@ -711,14 +718,49 @@ document.addEventListener('keydown', e => {
           <label class="fieldlabel">Jetons à créditer<input type="number" step="1" min="1" max="1000000000" required id="adminAmt" value="5000"></label>
           <button class="primary">Créditer</button>
         </form>
-        <div class="adminQuickGrid">
-          <button class="qBtn" id="admReset500">Réinitialiser à 500</button>
-          <button class="qBtn gold" id="admShards">+15 Cristaux & Braises</button>
-          <button class="qBtn" id="admUnlockBoss">Débloquer Niveaux 1–20</button>
-          <button class="qBtn" id="admTestShow">Fontaine 3D</button>
+        <div class="adminSection">
+          <h3>Niveau VIP (actuel : ${data.vip} · ${escapeHTML(store.vipTitle())})</h3>
+          <form id="adminVipForm" class="adminVipRow">
+            <input type="number" step="1" min="1" max="100" required id="adminVipAmt" value="${Math.min(100, data.vip + 1)}" aria-label="Niveau VIP cible">
+            <button class="qBtn gold" type="submit">Définir niveau</button>
+          </form>
+          <div class="adminVipBtns">
+            <button class="qBtn" type="button" data-vipadd="1">+1 niv.</button>
+            <button class="qBtn" type="button" data-vipadd="5">+5 niv.</button>
+            <button class="qBtn" type="button" data-vipadd="10">+10 niv.</button>
+            <button class="qBtn gold" type="button" id="admVipMax">VIP MAX (100)</button>
+          </div>
+        </div>
+        <div class="adminSection">
+          <div class="adminQuickGrid">
+            <button class="qBtn" id="admReset500">Réinitialiser à 500</button>
+            <button class="qBtn gold" id="admShards">+15 Cristaux & Braises</button>
+            <button class="qBtn" id="admUnlockBoss">Débloquer Niveaux 1–20</button>
+            <button class="qBtn" id="admTestShow">Fontaine 3D</button>
+          </div>
         </div>
       `);
       $('#adminAmt').select();
+      const applyVipLevel = nextLvl => {
+        const clamped = Math.max(1, Math.min(100, Math.floor(Number(nextLvl) || 1)));
+        const increased = clamped > data.vip;
+        data.vip = clamped;
+        data.xp = 0;
+        if (data.vip >= 8) store.unlockAchievement('vip_8');
+        save();
+        updateUI();
+        sfx(increased ? 'levelup' : 'chip');
+        showBanner(`Niveau VIP ${data.vip}`, store.vipTitle(), increased ? 'Niveau augmenté' : 'Niveau défini');
+        $('#modal').close();
+      };
+      $('#adminVipForm').onsubmit = ev => {
+        ev.preventDefault();
+        applyVipLevel($('#adminVipAmt').value);
+      };
+      all('[data-vipadd]').forEach(btn => {
+        btn.onclick = () => applyVipLevel(data.vip + Number(btn.dataset.vipadd));
+      });
+      $('#admVipMax').onclick = () => applyVipLevel(100);
       $('#adminCreditForm').onsubmit = ev => {
         ev.preventDefault();
         const n = Math.floor(Number($('#adminAmt').value));

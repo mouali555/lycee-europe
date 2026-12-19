@@ -1,6 +1,6 @@
 // Jetons virtuels, montants entiers. Les seuils de Crash sont stockés en centièmes.
-import { celebrateWin } from './chips3d.js?v=rg11';
-import { SALONS, fmt, fmtShort } from './state.js?v=rg11';
+import { celebrateWin } from './chips3d.js?v=rg12';
+import { SALONS, fmt, fmtShort } from './state.js?v=rg12';
 
 const $ = id => document.getElementById(id);
 
@@ -125,6 +125,7 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
         <div class="slotCabinet">
           <div class="reels5x3" id="reels5x3" role="img"></div>
           <svg id="paylineSvg" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div id="slotWinFlash" class="slotWinFlash" hidden aria-live="polite"></div>
         </div>
         <div class="arcStatus" id="slotStatus" role="status">Aligne trois symboles depuis la gauche.</div>
         <div class="slotCtrls">
@@ -197,6 +198,7 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
     }).join('');
   }
 
+  const LINE_COLORS = ['#ffcb66', '#4ce6a8', '#78d8ff', '#ff82a8', '#d7a8ff', '#ffa654', '#ffe994', '#72f0dc'];
   function renderGrid(hits = new Set(), wins = [], expanded = new Set()) {
     const reels = $('reels5x3');
     if (!reels) return;
@@ -204,10 +206,11 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
       `<div class="slotCol ${expanded.has(c) ? 'expandedWild' : ''}">${column(c)}</div>`).join('');
     for (const n of hits) reels.children[n % 5].children[Math.floor(n / 5)].classList.add('winSym');
     reels.setAttribute('aria-label', grid.map(row => row.map(i => SLOT_SYMBOLS[i].name).join(', ')).join('. '));
-    // Un seul tracé suffit lorsque plusieurs lignes se croisent. Toutes les cases restent surlignées.
-    $('paylineSvg').innerHTML = wins.slice(0, 1).map(({ line, count }) => {
+    // Afficher toutes les lignes gagnantes (jusqu'à 8) avec des tracés distincts et lumineux
+    $('paylineSvg').innerHTML = wins.slice(0, 8).map(({ line, count }, idx) => {
+      const col = LINE_COLORS[idx % LINE_COLORS.length];
       const pts = line.slice(0, count).map((r, c) => `${c * 100 + 50},${r * 100 + 50}`).join(' ');
-      return `<polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+      return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.28"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>`;
     }).join('');
   }
 
@@ -240,6 +243,8 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
     data.balance -= cost;
     setBusyState(true);
     $('slotConfirm').hidden = true;
+    const winFlash = $('slotWinFlash');
+    if (winFlash) winFlash.hidden = true;
     $('slotStatus').textContent = free ? bonusLabel() : 'Les rouleaux tournent…';
     $('paylineSvg').innerHTML = '';
     updateControls();
@@ -280,6 +285,12 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
       const net = total - cost;
       const bilan = `Net ${net>0?'+':net<0?'−':''}${fmt(Math.abs(net))}`;
       $('slotStatus').textContent = [bonus && bonusLabel(), summary, calculation, prize && '+'+fmt(prize.value), bilan].filter(Boolean).join(' · ');
+      const wf = $('slotWinFlash');
+      if (wf && !leaving && (total > cost || scatters >= 3 || prize)) {
+        wf.innerHTML = `<small>${prize ? 'JACKPOT' : scatters >= 3 ? 'BONUS' : 'GAIN'}</small><strong>+${fmt(total)}</strong>`;
+        wf.hidden = false;
+        setTimeout(() => { if (wf && !busy) wf.hidden = true; }, turbo ? 700 : 1200);
+      }
       if (!leaving) {
         sfx(total > cost ? (scatters >= 3 ? 'scatter' : 'win') : total === cost ? 'draw' : 'lose');
         if (total > cost && (prize || total >= Math.max(15 * bet, 10000))) {
@@ -352,8 +363,31 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     host.innerHTML = `
       <div class="crashArena rgArcade">
         <div class="crashStage">
+          <svg class="crashGridSvg" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="60" y1="60" x2="960" y2="60"/>
+            <line x1="60" y1="145" x2="960" y2="145"/>
+            <line x1="60" y1="230" x2="960" y2="230"/>
+            <line x1="60" y1="313" x2="960" y2="313"/>
+            <line x1="220" y1="40" x2="220" y2="313"/>
+            <line x1="420" y1="40" x2="420" y2="313"/>
+            <line x1="620" y1="40" x2="620" y2="313"/>
+            <line x1="820" y1="40" x2="820" y2="313"/>
+          </svg>
           <img class="launchPad" src="/nova/pad.svg" alt="">
-          <svg class="orbitTrail" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true"><path id="flightPath" vector-effect="non-scaling-stroke" /></svg>
+          <svg class="orbitTrail" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="crashAreaGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f5c96b" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#f5c96b" stop-opacity="0.02"/>
+              </linearGradient>
+              <linearGradient id="crashAreaRed" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f04a5a" stop-opacity="0.38"/>
+                <stop offset="100%" stop-color="#f04a5a" stop-opacity="0.02"/>
+              </linearGradient>
+            </defs>
+            <path id="flightFill" fill="url(#crashAreaGold)" />
+            <path id="flightPath" vector-effect="non-scaling-stroke" />
+          </svg>
           <div id="vessel" aria-hidden="true"><img src="/nova/rest.svg" alt=""><img src="/nova/rocket.svg" alt=""></div>
           <div class="crashOverlay">
             <strong id="crashReadout">1,00×</strong>
@@ -416,9 +450,12 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
   }
 
   function renderHistory() {
-    const history = data.log.filter(item => item.g === 'crash' && Number.isInteger(item.crashCents)).slice(0, 6);
-    $('crashHist').innerHTML = history.map(item =>
-      `<span class="${item.crashCents >= 200 ? 'good' : ''}">${multiplierText(item.crashCents)}</span>`).join('');
+    const history = data.log.filter(item => item.g === 'crash' && Number.isInteger(item.crashCents)).slice(0, 8);
+    $('crashHist').innerHTML = history.map(item => {
+      const c = item.crashCents;
+      const tier = c >= 1000 ? 'mega' : c >= 500 ? 'high' : c >= 200 ? 'good' : 'low';
+      return `<span class="${tier}">${multiplierText(c)}</span>`;
+    }).join('');
   }
 
   function refresh() {
@@ -568,14 +605,26 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const t = !launched || reduced ? 0 : 1 - Math.pow(cents / 100, -1.32);
     const narrow = matchMedia('(max-width: 650px)').matches;
-    const rise = narrow ? 32 : 53;
-    const x = 68 + (narrow ? 14 : 17) * t * t, y = 87 - rise * t;
+    const rise = narrow ? 46 : 64;
+    const startX = narrow ? 10 : 8, startY = 87;
+    const x = startX + (narrow ? 76 : 80) * t;
+    const y = startY - rise * Math.pow(t, 1.35);
     const ship = $('vessel');
     ship.style.left = x + '%';
     ship.style.top = y + '%';
-    ship.style.setProperty('--tilt', (-54 + 43 * t) + 'deg');
-    ship.style.setProperty('--zoom', 1 - .65 * t);
-    $('flightPath').setAttribute('d', t ? `M680 313 Q680 ${313-1.8*rise*t} ${x*10} ${y*3.6}` : '');
+    ship.style.setProperty('--tilt', (-28 - 22 * Math.min(1, t * 1.4)) + 'deg');
+    ship.style.setProperty('--zoom', 1 - 0.35 * t);
+    const px = x * 10, py = y * 3.6;
+    const sx = startX * 10, sy = startY * 3.6;
+    const cpx = sx + (px - sx) * 0.62;
+    const cpy = sy;
+    const d = t ? `M${sx} ${sy} Q${cpx} ${cpy} ${px} ${py}` : '';
+    $('flightPath').setAttribute('d', d);
+    const fill = $('flightFill');
+    if (fill) {
+      fill.setAttribute('d', t ? `${d} L${px} ${sy} Z` : '');
+      fill.setAttribute('fill', lost ? 'url(#crashAreaRed)' : 'url(#crashAreaGold)');
+    }
   }
 
   function updateCashout() {
@@ -780,15 +829,30 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
   function draw(now) {
     const g = canvas.getContext('2d');
     if (!g) return;
-    const w = canvas.width, h = canvas.height;
-    const dx = w / (rows + 1), dy = h / (rows + 1);
-    const ratio = Math.sqrt((canvas.clientWidth || w) / w / ((canvas.clientHeight || h) / h));
-    const x = (r, pos) => Math.min(w - 6, Math.max(6, w / 2 + (pos - r / 2) * dx));
-    const y = r => (r + 1) * dy;
+    const cssW = canvas.clientWidth || 720;
+    const cssH = canvas.clientHeight || 380;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetW = Math.round(cssW * dpr), targetH = Math.round(cssH * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = cssW, h = cssH;
+    const padX = Math.max(14, w * 0.03);
+    const padTop = Math.max(18, h * 0.06);
+    const padBot = Math.max(12, h * 0.04);
+    const dx = (w - padX * 2) / (rows + 0.5);
+    const dy = (h - padTop - padBot) / rows;
+    const x = (r, pos) => w / 2 + (pos - r / 2) * dx;
+    const y = r => padTop + r * dy;
+    const pegR = Math.max(3, Math.min(5.5, dx * 0.14));
+    const ballR = Math.max(5.5, Math.min(10, dx * 0.25));
+
     g.clearRect(0, 0, w, h);
-    for (const [k, t] of flashes) if (now - t > 220) flashes.delete(k);
+    for (const [k, t] of flashes) if (now - t > 260) flashes.delete(k);
     for (const b of balls) {
-      if (now < b.start || b.step===14) break;
+      if (now < b.start || b.step === 14) break;
       const r = Math.min(rows - 1, Math.floor((now - b.start) / b.step));
       if (b.last === r) continue;
       b.last = r;
@@ -800,51 +864,65 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
     }
     for (let r = 0; r < rows; r++) {
       for (let i = -1; i <= r + 1; i++) {
+        const px = x(r, i), py = y(r);
         const t = flashes.get(r * 32 + i);
-        const glow = t == null ? 0 : 1 - (now - t) / 220;
-        if (glow) {
-          g.fillStyle = `rgba(246,203,115,${0.38 * glow})`;
+        const glow = t == null ? 0 : Math.max(0, 1 - (now - t) / 260);
+        if (glow > 0) {
+          g.fillStyle = `rgba(246, 203, 115, ${0.42 * glow})`;
           g.beginPath();
-          g.arc(x(r, i), y(r), 6 + 12 * glow, 0, Math.PI * 2);
+          g.arc(px, py, pegR + 9 * glow, 0, Math.PI * 2);
           g.fill();
         }
-        g.fillStyle = glow ? '#ffebaf' : '#97f7f5';
-        g.shadowColor = '#18cfcc';
-        g.shadowBlur = glow ? 18 : 6;
+        const pegGrad = g.createRadialGradient(px - pegR * 0.3, py - pegR * 0.35, 0.4, px, py, pegR);
+        if (glow > 0) {
+          pegGrad.addColorStop(0, '#fffdf0');
+          pegGrad.addColorStop(0.55, '#ffd478');
+          pegGrad.addColorStop(1, '#c98824');
+        } else {
+          pegGrad.addColorStop(0, '#f4efe2');
+          pegGrad.addColorStop(0.55, '#b6bcc8');
+          pegGrad.addColorStop(1, '#586070');
+        }
+        g.fillStyle = pegGrad;
         g.beginPath();
-        g.ellipse(x(r, i), y(r), 5.4 / ratio, 5.4 * ratio, 0, 0, Math.PI * 2);
-        g.fill(); g.shadowBlur=0; g.fillStyle='#edffff'; g.beginPath();
-        g.ellipse(x(r,i)-1,y(r)-2,2/ratio,1.8*ratio,0,0,Math.PI*2);
+        g.arc(px, py, pegR, 0, Math.PI * 2);
         g.fill();
       }
     }
     for (const b of balls) {
-      if (now < b.start || b.step===14) break;
+      if (now < b.start || b.step === 14) break;
       const progress = (now - b.start) / b.step;
       const r = Math.min(rows - 1, Math.floor(progress));
       const t = progress - r;
       const x0 = x(r, b.path[r]), x1 = x(r + 1, b.path[r + 1]);
       const bx = x0 + (x1 - x0) * t;
-      const by = y(r) - 12 + dy * (1.65 * t * t - 0.65 * t);
+      const by = y(r) - ballR * 0.9 + dy * (1.65 * t * t - 0.65 * t);
       if (b === balls[0] && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        g.beginPath(); g.strokeStyle='#ffcb66'; g.lineWidth=2;
-        for (let k=Math.max(0,r-2);k<=r;k++) {
-          const u=k===r?t:1;
-          const sx=x(k,b.path[k]), ex=x(k+1,b.path[k+1]);
-          if (k===Math.max(0,r-2)) g.moveTo(sx,y(k)-12);
-          g.quadraticCurveTo(sx+(ex-sx)*u/2, y(k)-12-.325*u*dy, sx+(ex-sx)*u,y(k)-12+dy*(1.65*u*u-.65*u));
+        g.beginPath();
+        g.strokeStyle = 'rgba(255, 208, 108, 0.72)';
+        g.lineWidth = Math.max(1.8, ballR * 0.3);
+        g.lineCap = 'round';
+        for (let k = Math.max(0, r - 3); k <= r; k++) {
+          const u = k === r ? t : 1;
+          const sx = x(k, b.path[k]), ex = x(k + 1, b.path[k + 1]);
+          if (k === Math.max(0, r - 3)) g.moveTo(sx, y(k) - ballR * 0.9);
+          g.quadraticCurveTo(sx + (ex - sx) * u / 2, y(k) - ballR * 0.9 - 0.32 * u * dy, sx + (ex - sx) * u, y(k) - ballR * 0.9 + dy * (1.65 * u * u - 0.65 * u));
         }
         g.stroke();
       }
-      g.shadowColor='#03081a';g.shadowBlur=7;g.shadowOffsetY=6;
-      const gradient = g.createRadialGradient(bx - 3, by - 3, 0, bx, by, 11);
-      gradient.addColorStop(0, '#fffdee');
-      gradient.addColorStop(0.5, '#ff9933');
-      gradient.addColorStop(1, '#e34d0b');
+      g.save();
+      g.shadowColor = 'rgba(255, 190, 75, 0.55)';
+      g.shadowBlur = 10;
+      const gradient = g.createRadialGradient(bx - ballR * 0.3, by - ballR * 0.32, 0.6, bx, by, ballR);
+      gradient.addColorStop(0, '#fffdf0');
+      gradient.addColorStop(0.42, '#ffd068');
+      gradient.addColorStop(0.85, '#e07a18');
+      gradient.addColorStop(1, '#9a3e08');
       g.fillStyle = gradient;
       g.beginPath();
-      g.ellipse(bx, by, 11 / ratio, 11 * ratio, 0, 0, Math.PI * 2);
-      g.fill(); g.shadowBlur=g.shadowOffsetY=0;
+      g.arc(bx, by, ballR, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
     }
   }
 

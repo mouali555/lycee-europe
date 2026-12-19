@@ -1,5 +1,5 @@
-import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg11';
-import { SALONS, fmt } from './state.js?v=rg11';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg12';
+import { SALONS, fmt } from './state.js?v=rg12';
 
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R'];

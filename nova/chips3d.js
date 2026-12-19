@@ -1,5 +1,5 @@
 // Jetons, piles de mises et animation des gains importants.
-import { CHIP_VALUES, CHIP_META, chipLabel, fmt, fmtShort } from './state.js?v=rg11';
+import { CHIP_VALUES, CHIP_META, chipLabel, fmt, fmtShort } from './state.js?v=rg12';
 
 const spriteCache = new Map();
 

@@ -6,20 +6,21 @@
   <title>Le Royal Gold · Salon de jeux</title>
   <meta name="theme-color" content="#090c15">
   <meta name="description" content="Roulette, blackjack, machine à sous, Crash, Plinko et Aventure. Joue gratuitement avec des jetons virtuels, sans argent réel.">
-  <link rel="icon" href="/nova/rg.svg?v=rg11">
+  <link rel="icon" href="/nova/rg.svg?v=rg12">
   <link rel="preload" href="/nova/manrope.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/nova/style.css?v=rg11">
-  <link rel="stylesheet" href="/nova/tables.css?v=rg11">
-  <link rel="stylesheet" href="/nova/arcade.css?v=rg11">
-  <link rel="stylesheet" href="/nova/extras.css?v=rg11">
-  <link rel="stylesheet" href="/nova/studio.css?v=rg11">
+  <link rel="stylesheet" href="/nova/style.css?v=rg12">
+  <link rel="stylesheet" href="/nova/tables.css?v=rg12">
+  <link rel="stylesheet" href="/nova/arcade.css?v=rg12">
+  <link rel="stylesheet" href="/nova/extras.css?v=rg12">
+  <link rel="stylesheet" href="/nova/studio.css?v=rg12">
+  <link rel="stylesheet" href="/nova/casino-v2.css?v=rg12">
   <link rel="preload" href="/nova/orbit.webp" as="image">
 </head>
 <body data-table="obsidian" data-view="jeux">
   <header class="mast">
     <div class="top wrap">
       <a class="brand" href="#jeux" aria-label="Le Royal Gold, accueil">
-        <img src="/nova/rg.svg?v=rg11" alt="" width="42" height="42">
+        <img src="/nova/rg.svg?v=rg12" alt="" width="42" height="42">
         <span>Royal <em>Gold</em></span>
       </a>
       <nav class="tabs" aria-label="Navigation">
@@ -29,6 +30,7 @@
         <button id="shopBtn"><i data-i="sliders"></i>Personnaliser</button>
       </nav>
       <div class="account">
+        <button id="vipPill" title="Niveau VIP & Trophées" aria-label="Niveau VIP"><i data-i="crown"></i><span class="vipLabel">VIP</span><strong id="vipNum">1</strong></button>
         <button id="wallet" title="Portefeuille"><span class="coin"></span><strong id="bank"></strong><i data-i="wallet"></i></button>
         <button class="square" id="historyBtn" aria-label="Historique" title="Historique"><i data-i="history"></i></button>
         <button id="menuBtn" class="square" aria-label="Menu" aria-haspopup="dialog"><i data-i="menu"></i></button>
@@ -43,6 +45,7 @@
       </div>
       <div class="posters">
         <a href="#crash" class="cover hero" data-game="crash">
+          <span class="badgeTag">Auto-Cashout</span>
           <svg class="track" viewBox="0 0 620 280" preserveAspectRatio="none" aria-hidden="true"><path d="M118 306Q336 266 426 140" /></svg>
           <img class="art rocket" src="/nova/rocket.svg" alt="" fetchpriority="high">
           <div class="pitch">
@@ -52,36 +55,42 @@
           </div>
         </a>
         <a href="#roulette" data-game="roulette" class="cover roulette">
+          <span class="badgeTag">3D · Direct</span>
           <svg class="track" viewBox="0 0 300 260" preserveAspectRatio="none" aria-hidden="true"><path d="M-5 161C69 279 325 177 308 59"/></svg>
           <img src="/nova/roulette.webp" class="art" alt="">
           <div class="caption"><h2>Roulette</h2></div>
           <span class="openGame"><i data-i="play"></i></span>
         </a>
         <a href="#blackjack" data-game="blackjack" class="cover blackjack">
+          <span class="badgeTag">Paie 3:2</span>
           <svg class="track" viewBox="0 0 300 260" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 136Q185 239 314 5"/></svg>
           <img src="/nova/blackjack.webp" class="art" alt="">
           <div class="caption"><h2>Blackjack</h2></div>
           <span class="openGame"><i data-i="play"></i></span>
         </a>
         <a href="#slots" data-game="slots" class="cover slots">
+          <span class="badgeTag">5×3 Bonus</span>
           <svg class="track" viewBox="0 0 300 260" preserveAspectRatio="none" aria-hidden="true"><path d="M-11 60Q130 256 320 147"/></svg>
           <img src="/nova/slots.webp" class="art" alt="">
           <div class="caption"><h2>Machine à sous</h2></div>
           <span class="openGame"><i data-i="play"></i></span>
         </a>
         <a href="#plinko" data-game="plinko" class="cover plinko">
+          <span class="badgeTag">Jusqu’à ×1000</span>
           <svg class="track" viewBox="0 0 300 260" preserveAspectRatio="none" aria-hidden="true"><path d="M-12 94Q32 -7 115 56"/></svg>
           <img src="/nova/plinko.webp" class="art" alt="">
           <div class="caption"><h2>Plinko</h2></div>
           <span class="openGame"><i data-i="play"></i></span>
         </a>
         <a href="#aventure" data-game="aventure" class="cover aventure">
+          <span class="badgeTag">Boss 1–20</span>
           <svg class="track" viewBox="0 0 300 260" preserveAspectRatio="none" aria-hidden="true"><path d="M-5 204Q210 190 320 22"/></svg>
           <img src="/nova/aventure.webp" class="art" alt="">
           <div class="caption"><h2>Aventure</h2></div>
           <span class="openGame"><i data-i="play"></i></span>
         </a>
         <a href="#arcade" data-game="arcade" class="cover arcade">
+          <span class="badgeTag">VIP</span>
           <svg class="track" viewBox="0 0 300 260" preserveAspectRatio="none" aria-hidden="true"><path d="M-23 42Q137 264 322 93"/></svg>
           <img src="/nova/arcade.webp" class="art" alt="">
           <div class="caption"><h2>Arcade VIP</h2><small>5 mini-jeux · Essai gratuit</small></div>
@@ -150,6 +159,6 @@
   <div id="achBanner" class="achBanner" aria-live="polite"></div>
   <div id="live" class="sr" aria-live="polite"></div>
   <noscript>Active JavaScript dans ton navigateur pour lancer les jeux.</noscript>
-  <script type="module" src="/nova/app.js?v=rg11"></script>
+  <script type="module" src="/nova/app.js?v=rg12"></script>
 </body>
 </html>

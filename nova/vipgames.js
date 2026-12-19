@@ -1,4 +1,4 @@
-import { VIP_GAMES, fmt, fmtShort } from './state.js?v=rg11';
+import { VIP_GAMES, fmt, fmtShort } from './state.js?v=rg12';
 
 const GAMES = {
   gold_breaker: { run: runGoldBreaker, goal: 'Brise les briques avec la balle.', hint: 'Glisse sur le jeu ou utilise les flèches ← et → pour déplacer la raquette.' },
