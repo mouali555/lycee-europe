@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 360" width="520" height="360" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="rgshipIvory" x1="0" x2="0" y1="-70" y2="70" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f8d7a7"/><stop offset=".13" stop-color="#fff5da"/><stop offset=".26" stop-color="#fffef2"/><stop offset=".55" stop-color="#ffe4ba"/><stop offset=".72" stop-color="#f5b576"/><stop offset=".91" stop-color="#96515a"/><stop offset="1" stop-color="#674279"/>
+    </linearGradient>
+    <linearGradient id="rgshipRed" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffbe73"/><stop offset=".07" stop-color="#ff6643"/><stop offset=".24" stop-color="#ff9271"/><stop offset=".4" stop-color="#ff492b"/><stop offset=".63" stop-color="#ec2632"/><stop offset=".83" stop-color="#a20d33"/><stop offset=".96" stop-color="#610f40"/><stop offset="1" stop-color="#a44775"/>
+    </linearGradient>
+    <linearGradient id="rgshipGold" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff4b1"/><stop offset=".12" stop-color="#feaf39"/><stop offset=".19" stop-color="#ffe095"/><stop offset=".31" stop-color="#fff9cd"/><stop offset=".39" stop-color="#ffdc74"/><stop offset=".55" stop-color="#ff951c"/><stop offset=".75" stop-color="#ae4119"/><stop offset=".86" stop-color="#74232d"/><stop offset="1" stop-color="#ffae49"/>
+    </linearGradient>
+    <linearGradient id="rgshipRing" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#fffadc"/><stop offset=".19" stop-color="#ffce55"/><stop offset=".39" stop-color="#ad5519"/><stop offset=".5" stop-color="#fff4b5"/><stop offset=".73" stop-color="#ffa029"/><stop offset="1" stop-color="#79283c"/>
+    </linearGradient>
+    <linearGradient id="rgshipMotor" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#100f36"/><stop offset=".22" stop-color="#4f528b"/><stop offset=".3" stop-color="#adafe0"/><stop offset=".42" stop-color="#38365c"/><stop offset=".74" stop-color="#100d2b"/><stop offset=".92" stop-color="#3c2954"/><stop offset="1" stop-color="#a25661"/>
+    </linearGradient>
+    <radialGradient id="rgshipLens" cx=".62" cy=".29" r=".75">
+      <stop stop-color="#080c34"/><stop offset=".45" stop-color="#122465"/><stop offset=".75" stop-color="#2856b4"/><stop offset=".91" stop-color="#549dff"/><stop offset="1" stop-color="#adf8ff"/>
+    </radialGradient>
+    <linearGradient id="rgshipReflection" x1=".1" y1="0" x2=".6" y2="1">
+      <stop stop-color="#f0ffff"/><stop offset=".36" stop-color="#95daff" stop-opacity=".85"/><stop offset="1" stop-color="#9adfff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rgshipFire" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#ff362c" stop-opacity="0"/><stop offset=".3" stop-color="#ff472a" stop-opacity=".6"/><stop offset=".52" stop-color="#ff771e"/><stop offset=".78" stop-color="#ffba23"/><stop offset="1" stop-color="#fff669"/>
+    </linearGradient>
+    <radialGradient id="rgshipGlow">
+      <stop stop-color="#ffda54" stop-opacity=".97"/><stop offset=".35" stop-color="#ff922d" stop-opacity=".75"/><stop offset=".68" stop-color="#ff4e23" stop-opacity=".35"/><stop offset="1" stop-color="#f0280f" stop-opacity="0"/>
+    </radialGradient>
+    <path id="rgshipHull" d="M37-38C129-80 224-86 315-40Q347-23 369-2Q371 0 369 2Q347 23 315 40C224 86 129 80 37 38Q53 0 37-38Z"/>
+    <clipPath id="rgshipClip"><use href="#rgshipHull"/></clipPath>
+  </defs>
+  <g transform="translate(166 254) rotate(-36)">
+    <!-- Hot plume -->
+    <ellipse cx="-63" rx="120" ry="51" fill="url(#rgshipGlow)" opacity=".8"/>
+    <path d="M6-26Q-11-33-52-23L-41-22Q-86-18-150-21L-120-14L-187-12Q-112 17-64 18L-92 22Q-55 27-29 25L-39 29Q-10 33 8 21Z" fill="url(#rgshipFire)"/>
+    <path d="M6-16Q-15-23-50-14L-40-13L-161-10Q-96 2-44 7L-81 9Q-19 27 4 14Z" fill="#ffde58"/>
+    <path d="M8-11Q-6-16-28-10L-21-9L-101-5Q-71 2-36 4L-44 8Q-12 17 10 10Z" fill="#fffef1"/>
+    <g fill="#ffc553"><path d="M-84-30L-138-32L-92-27Z"/><path d="M-141-2L-110 8L-105 6Z"/><circle cx="-85" cy="21" r="2"/><circle cx="-146" cy="-27" r="1.8"/><circle cx="-60" cy="-34" r="2.4"/></g>
+    <!-- Swept tail fins -->
+    <path d="M143-55Q104-118-18-115Q-29-115-20-108Q34-68 28-23L101-34Z" fill="url(#rgshipRed)"/>
+    <path d="M131-70Q80-119-20-114Q68-109 109-77Z" fill="#ffd885"/>
+    <path d="M-16-106Q57-87 82-45L28-25Q29-67-16-106" fill="#8b0d2f" opacity=".8"/>
+    <path d="M142 54Q89 116-21 108Q-29 107-20 101Q32 66 28 24L101 33Z" fill="url(#rgshipRed)"/>
+    <path d="M-23 106Q28 76 43 41L91 56Q48 95-23 106" fill="#7b183c"/>
+    <path d="M-21 108Q86 111 135 57Q89 117-21 108" fill="#cf8cff"/>
+    <!-- Nozzle -->
+    <path d="M0-35L32-29L47-38V38L32 29L0 35Q11 0 0-35Z" fill="url(#rgshipMotor)"/>
+    <ellipse rx="9" ry="35" fill="#431328"/>
+    <ellipse rx="7" ry="30" fill="#ffa62b"/>
+    <path d="M-1-28Q-15 0-1 28Q10 0-1-28" fill="#fffbe0"/>
+    <path d="M0-35L6-34Q24 0 6 34L0 35Q16 0 0-35" fill="url(#rgshipGold)"/>
+    <path d="M14-32L18-31Q34 0 18 31L14 32Q28 0 14-32" fill="url(#rgshipRing)"/>
+    <path d="M29-36L49-42L50 42L29 36Q46 0 29-36" fill="url(#rgshipGold)"/>
+    <ellipse cx="-8" rx="68" ry="54" fill="url(#rgshipGlow)" opacity=".51"/>
+    <!-- Fuselage and nose -->
+    <use href="#rgshipHull" fill="url(#rgshipIvory)"/>
+    <g clip-path="url(#rgshipClip)">
+      <path d="M208 47Q265 44 311 15L313 72H84L70 35Q118 54 208 47" fill="#72163a" opacity=".14"/>
+      <path d="M12-63H69Q94 0 69 63H12Z" fill="url(#rgshipRed)"/>
+      <path d="M68-55H75Q97 0 75 55H68Q89 0 68-55Z" fill="url(#rgshipGold)"/>
+      <path d="M84-58Q106 0 84 58M100-59Q122 0 100 59M251-65Q277 0 251 65" stroke="#753024" stroke-opacity=".33" stroke-width="1.5"/>
+      <path d="M258-61H381V61H258Q286 0 258-61Z" fill="url(#rgshipRed)"/>
+      <path d="M258-61H270Q298 0 270 61H258Q286 0 258-61Z" fill="url(#rgshipGold)"/>
+      <path d="M258-61Q286 0 258 61" stroke="#6b2532" stroke-opacity=".63" stroke-width="2"/>
+      <path d="M276-60Q303 0 276 60" stroke="#85192b" stroke-opacity=".64" stroke-width="1.5"/>
+      <path d="M38-33C146-81 264-77 362-7C245-65 169-62 38-33" fill="#fffde0" opacity=".53"/>
+      <path d="M279-50Q317-39 362-5Q314-32 283-37Z" fill="#fffce1" opacity=".78"/>
+      <path d="M232-62Q129-72 60-41Q130-67 232-62" fill="#fff" opacity=".85"/>
+      <path d="M87 35Q142 55 194 51Q142 58 89 40" fill="#ffdd9b" opacity=".5"/>
+      <path d="M44 41Q113 69 187 64Q255 61 316 38L308 77H44Z" fill="#c38aff" opacity=".85"/>
+      <path d="M52-48Q118-77 199-70Q245-69 312-44L303-40Q174-94 52-43Z" fill="#fff4b6" opacity=".87"/>
+      <g transform="translate(124 -21) skewX(5)" stroke-width="5.5" stroke-linecap="round">
+        <path d="M0-9V10M10-11V9M20-13V8" stroke="#fffae5" transform="translate(1 2)"/>
+        <path d="M0-9V10M10-11V9M20-13V8" stroke="#8f5446"/>
+      </g>
+    </g>
+    <!-- Porthole -->
+    <g transform="translate(202 -9) scale(.96 1)">
+      <circle cx="2" cy="5" r="45" fill="#703229" opacity=".45"/>
+      <circle r="45" fill="url(#rgshipGold)"/>
+      <circle r="41.5" fill="#a94522" stroke="url(#rgshipRing)" stroke-width="3"/>
+      <circle r="38" fill="url(#rgshipMotor)" stroke="#ffdc80" stroke-width="2.5"/>
+      <circle r="33" fill="url(#rgshipLens)"/>
+      <path d="M-28 1C-29-16-11-34 7-28C14-26 16-21 18-15C-1-18-16-9-24 8Q-28 13-28 1" fill="url(#rgshipReflection)"/>
+      <path d="M-23-14Q-15-28 1-27Q-13-24-23-14" fill="#fff"/>
+      <path d="M-11 28Q14 39 28 10Q11 31-11 28" fill="#b5ecff"/>
+      <path d="M13 0L14 5L19 6L14 7L13 12L12 7L7 6L12 5Z" fill="#fff"/>
+    </g>
+    <!-- Near fin -->
+    <path d="M40 11Q141-3 167 20Q144 48 53 45Z" fill="#58132d" opacity=".32"/>
+    <path d="M-16 20Q66 0 137 11Q153 13 158 20Q145 33 108 34Q47 36-16 25Q-24 22-16 20Z" fill="url(#rgshipRed)"/>
+    <path d="M-14 21Q89 1 152 17Q119 9 23 22Z" fill="#fff1ba"/>
+    <path d="M-14 23Q63 27 158 20Q142 33 104 33Q50 35-14 23Z" fill="#930c35" opacity=".72"/>
+    <path d="M-15 22Q77 26 148 20Q75 29-15 22" fill="#ff9d59"/>
+  </g>
+</svg>

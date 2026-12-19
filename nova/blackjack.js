@@ -1,5 +1,5 @@
-import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg10';
-import { SALONS, fmt } from './state.js?v=rg10';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg11';
+import { SALONS, fmt } from './state.js?v=rg11';
 
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R'];
@@ -46,7 +46,7 @@ function eval21Plus3(c1, c2, up) {
 const cardFrontCache = new Map();
 const cardBackCache = new Map();
 
-function getCardFrontTexture(code) {
+export function getCardFrontTexture(code) {
   if (cardFrontCache.has(code)) return cardFrontCache.get(code);
   const suit = SUITS[Math.floor(code / 13)];
   const rank = RANKS[code % 13];
@@ -124,7 +124,7 @@ function getCardFrontTexture(code) {
   return tex;
 }
 
-function getCardBackTexture(skin = 'noir') {
+export function getCardBackTexture(skin = 'noir') {
   if (cardBackCache.has(skin)) return cardBackCache.get(skin);
   const c = document.createElement('canvas');
   c.width = 320;
@@ -178,7 +178,7 @@ function getCardBackTexture(skin = 'noir') {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = '52px Arial, sans-serif';
-  g.fillText('♛', 160, 208);
+  g.fill(new Path2D('M130 190L147 202L160 182L173 202L190 190L184 220H136ZM137 225H183V230H137Z'));
   g.font = '800 18px Space, Arial, sans-serif';
   g.fillText('ROYAL GOLD', 160, 248);
 
@@ -336,7 +336,7 @@ export function createBlackjackController({ store, sfx, notify, getUnit, setBusy
         </button>`;
       };
       dealer.innerHTML = cards([null, null]);
-      status.innerHTML = `<span class="bjEngraved">BLACKJACK</span><small>Paie 3 contre 2 &nbsp; · &nbsp; Le croupier reste à 17</small>`;
+      status.innerHTML = `<span class="bjDealerTag">Croupier</span><small>Paie 3 contre 2 &nbsp; · &nbsp; Le croupier reste à 17</small>`;
       player.innerHTML = `<div class="bjSpots">
           ${spot('pp', 'Paires', 'Tes deux cartes doivent avoir le même rang.')}
           ${spot('main', 'Mise principale', 'Ajoute un jeton à ta mise principale.')}
@@ -373,10 +373,10 @@ export function createBlackjackController({ store, sfx, notify, getUnit, setBusy
         msg = hands.length === 1 ? 'À toi de jouer' : `À toi de jouer · Main ${idx + 1}`;
         if (h.cards.length === 2) {
           if (canAdd(h.bet)) {
-            buttons += '<button id="bjDbl3d" title="Double ta mise et tire une dernière carte">Doubler</button>';
-            if (canSplit(h)) buttons += '<button id="bjSpl3d">Séparer</button>';
+            buttons += `<button id="bjDbl3d" title="Double ta mise et tire une dernière carte">Doubler · ${fmt(h.bet)}</button>`;
+            if (canSplit(h)) buttons += `<button id="bjSpl3d">Séparer · ${fmt(h.bet)}</button>`;
           }
-          if (!h.split) buttons += `<button id="bjSur3d" title="Récupérer ${fmt(Math.ceil(h.bet / 2))} jetons">Abandonner</button>`;
+          if (!h.split) buttons += `<button id="bjSur3d" title="Récupérer ${fmt(Math.ceil(h.bet / 2))} jetons">Abandonner · +${fmt(Math.ceil(h.bet / 2))}</button>`;
         }
       } else msg = 'Tour du croupier';
       if (timer !== null && animation === 'deal') msg = 'Distribution…';

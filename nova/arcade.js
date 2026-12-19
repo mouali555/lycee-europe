@@ -1,6 +1,6 @@
 // Jetons virtuels, montants entiers. Les seuils de Crash sont stockés en centièmes.
-import { celebrateWin } from './chips3d.js?v=rg10';
-import { SALONS, fmt, fmtShort } from './state.js?v=rg10';
+import { celebrateWin } from './chips3d.js?v=rg11';
+import { SALONS, fmt, fmtShort } from './state.js?v=rg11';
 
 const $ = id => document.getElementById(id);
 
@@ -20,15 +20,15 @@ function canWager(data, bet, notify) {
 // ─── Machine à sous ─────────────────────────────────────────────────────────
 // Les prix sont exprimés en multiples de la mise par ligne, sauf le Bonus.
 export const SLOT_SYMBOLS = [
-  { id: 'wild',    name: 'Joker Phénix',     weight: 4,  pays: [0, 0, 25, 90, 400],  color: '#ff9d3b', svg: `<svg viewBox="0 0 64 64"><defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff4b0"/><stop offset=".5" stop-color="#ff9922"/><stop offset="1" stop-color="#e32909"/></linearGradient></defs><path fill="url(#pw)" d="M32 6c4 9 11 13 24 8-3 11-10 18-18 22 9 1 15-2 20-7-4 11-13 17-22 18l-4 11-4-11C19 46 10 40 6 29c5 5 11 8 20 7C18 32 11 25 8 14c13 5 20 1 24-8Z"/><text x="32" y="59" text-anchor="middle" fill="#fff7cc" font-size="11" font-weight="900">JOKER</text></svg>` },
-  { id: 'scatter', name: 'Œil Royal',       weight: 3,  pays: [0, 0, 2,  10, 40],   color: '#6ce3ff', svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="30" r="21" fill="#102b46" stroke="#7ce8ff" stroke-width="3"/><polygon fill="#b8f5ff" points="32,8 38,24 54,30 38,36 32,52 26,36 10,30 26,24"/><circle cx="32" cy="30" r="6" fill="#fff"/><text x="32" y="60" text-anchor="middle" fill="#8eeeff" font-size="10" font-weight="900">BONUS</text></svg>` },
-  { id: 'crown',   name: 'Couronne d’Or',   weight: 7,  pays: [0, 0, 15, 55, 220],  color: '#ffd66b', svg: `<svg viewBox="0 0 64 64"><path fill="#ffd15c" stroke="#fff3be" stroke-width="2" d="M8 46 13 18l11 12 8-16 8 16 11-12 5 28Z"/><rect x="10" y="47" width="44" height="7" rx="3" fill="#e09b22"/><circle cx="32" cy="29" r="3.5" fill="#ff3b5c"/></svg>` },
-  { id: 'diamond', name: 'Diamant Solaire', weight: 9,  pays: [0, 0, 10, 35, 130],  color: '#9be8ff', svg: `<svg viewBox="0 0 64 64"><polygon fill="#7be0ff" points="18,12 46,12 58,26 32,54 6,26"/><polygon fill="#d9f9ff" points="18,12 46,12 39,26 25,26"/><polygon fill="#3ab0e2" points="6,26 25,26 32,54"/></svg>` },
-  { id: 'chalice', name: 'Calice Royal',    weight: 12, pays: [0, 0, 8,  24, 85],   color: '#d79eff', svg: `<svg viewBox="0 0 64 64"><path fill="#c482ff" d="M16 12h32c0 16-8 24-16 26-8-2-16-10-16-26Z"/><rect x="29" y="37" width="6" height="12" fill="#e2beff"/><rect x="20" y="49" width="24" height="5" rx="2.5" fill="#c482ff"/></svg>` },
-  { id: 'A',       name: 'As Impérial',     weight: 18, pays: [0, 0, 5,  14, 45],   color: '#f5d07a', svg: `<svg viewBox="0 0 64 64"><text x="32" y="46" text-anchor="middle" fill="#f5d07a" font-size="42" font-weight="900" font-family="Georgia,serif">A</text></svg>` },
-  { id: 'K',       name: 'Roi Écarlate',    weight: 20, pays: [0, 0, 4,  11, 35],   color: '#ff6b81', svg: `<svg viewBox="0 0 64 64"><text x="32" y="46" text-anchor="middle" fill="#ff6b81" font-size="42" font-weight="900" font-family="Georgia,serif">K</text></svg>` },
-  { id: 'Q',       name: 'Dame Émeraude',   weight: 23, pays: [0, 0, 3,  9,  28],   color: '#5ce6b0', svg: `<svg viewBox="0 0 64 64"><text x="32" y="46" text-anchor="middle" fill="#5ce6b0" font-size="40" font-weight="900" font-family="Georgia,serif">Q</text></svg>` },
-  { id: 'J',       name: 'Valet Saphir',    weight: 26, pays: [0, 0, 2,  7,  22],   color: '#8ab8ff', svg: `<svg viewBox="0 0 64 64"><text x="32" y="46" text-anchor="middle" fill="#8ab8ff" font-size="40" font-weight="900" font-family="Georgia,serif">J</text></svg>` }
+  { id: 'wild',    name: 'Joker Phénix',     weight: 4,  pays: [0, 0, 25, 90, 400],  color: '#ff9d3b' },
+  { id: 'scatter', name: 'Œil Royal',       weight: 3,  pays: [0, 0, 2,  10, 40],   color: '#6ce3ff' },
+  { id: 'crown',   name: 'Couronne d’Or',   weight: 7,  pays: [0, 0, 15, 55, 220],  color: '#ffd66b' },
+  { id: 'diamond', name: 'Diamant Solaire', weight: 9,  pays: [0, 0, 10, 35, 130],  color: '#9be8ff' },
+  { id: 'chalice', name: 'Calice Royal',    weight: 12, pays: [0, 0, 8,  24, 85],   color: '#d79eff' },
+  { id: 'A',       name: 'As Impérial',     weight: 18, pays: [0, 0, 5,  14, 45],   color: '#f5d07a' },
+  { id: 'K',       name: 'Roi Écarlate',    weight: 20, pays: [0, 0, 4,  11, 35],   color: '#ff6b81' },
+  { id: 'Q',       name: 'Dame Émeraude',   weight: 23, pays: [0, 0, 3,  9,  28],   color: '#5ce6b0' },
+  { id: 'J',       name: 'Valet Saphir',    weight: 26, pays: [0, 0, 2,  7,  22],   color: '#8ab8ff' }
 ];
 
 export const PAYLINES = [
@@ -66,7 +66,7 @@ export function scoreSlots(grid, bet, multiplier = 1) {
     units += PAYLINES.length * SLOT_SYMBOLS[1].pays[Math.min(4, bonus.length - 1)];
   }
   // Une seule division en fin de calcul, pour éviter de perdre un jeton par erreur d'arrondi.
-  return { win: Math.floor(units * bet * multiplier / PAYLINES.length), wins, hits, scatters: bonus.length };
+  return { units, win: Math.floor(units * bet * multiplier / PAYLINES.length), wins, hits, scatters: bonus.length };
 }
 
 export function createSlotsController({ store, sfx, notify, getUnit, setBusyState, onUpdate }) {
@@ -138,6 +138,7 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
           <button id="slotConfirmBuy">Confirmer</button>
         </div>
       </div>`;
+    $('slotAutoBtn').title = 'Le prix total correspond à 10 tours payants. Tu peux arrêter la série à tout moment.';
     $('slotTurboBtn').onclick = () => {
       turbo = !turbo;
       $('slotTurboBtn').setAttribute('aria-pressed', String(turbo));
@@ -177,7 +178,8 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
   function updateControls() {
     if (!host || !$('reels5x3')) return;
     const auto = $('slotAutoBtn');
-    auto.textContent = autoLeft ? `Arrêter (${autoLeft})` : '10 tours';
+    auto.textContent = autoLeft ? `Arrêter (${autoLeft})` : `10 tours · ${fmt(10 * getUnit())}`;
+    $('slotBuyBonus').textContent = `Bonus ×100 · ${fmt(getUnit() * 100)}`;
     auto.setAttribute('aria-pressed', String(autoLeft > 0));
     auto.disabled = !autoLeft && (busy || !!bonus);
     $('slotBuyBonus').disabled = !!(busy || bonus || autoLeft);
@@ -190,7 +192,7 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
   function column(c) {
     return grid.map((row, r) => {
       const sym = SLOT_SYMBOLS[row[c]];
-      const svg = sym.svg.replaceAll('pw', 'pw' + r + c);
+      const svg = `<img src="/nova/reel${row[c]}.webp" alt="${sym.name}">${row[c]<2?`<b>${row[c]?'Bonus':'Joker'}</b>`:''}`;
       return `<div class="slotCell sym-${sym.id}" title="${sym.name}">${svg}</div>`;
     }).join('');
   }
@@ -254,7 +256,7 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
       finishSpin = null;
       grid = next;
       const mult = bonus?.mult ?? 1;
-      const { win, hits, wins, scatters } = scoreSlots(grid, bet, mult);
+      const { units, win, hits, wins, scatters } = scoreSlots(grid, bet, mult);
       const prize = jackpot(bet);
       const total = win + (prize?.value || 0);
       if (free) {
@@ -274,12 +276,13 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
       if (prize || scatters >= 3) store.unlockAchievement('slot_fs');
       busy = false;
       renderGrid(hits, wins, expanded);
-      const result = total ? `${fmt(total)} jeton${total > 1 ? 's' : ''}` : 'Aucun gain';
-      $('slotStatus').textContent = bonus ? `${bonusLabel()} · ${result}` :
-        (total || wins.length ? `${summary} · ${result}` : result);
+      const calculation = units ? `${fmt(units)} points × ${fmt(bet)} / 20${mult>1?' × '+mult:''} = ${fmt(win)}` : '';
+      const net = total - cost;
+      const bilan = `Net ${net>0?'+':net<0?'−':''}${fmt(Math.abs(net))}`;
+      $('slotStatus').textContent = [bonus && bonusLabel(), summary, calculation, prize && '+'+fmt(prize.value), bilan].filter(Boolean).join(' · ');
       if (!leaving) {
-        sfx(scatters >= 3 ? 'scatter' : total > cost ? 'win' : 'lose');
-        if (prize || total >= Math.max(15 * bet, 10000)) {
+        sfx(total > cost ? (scatters >= 3 ? 'scatter' : 'win') : total === cost ? 'draw' : 'lose');
+        if (total > cost && (prize || total >= Math.max(15 * bet, 10000))) {
           celebrateWin({ amount: total, mult: total / bet, title: prize ? 'Jackpot' : '', subtitle: summary, sfx });
         }
       }
@@ -320,6 +323,7 @@ export function createSlotsController({ store, sfx, notify, getUnit, setBusyStat
 
   return {
     mount,
+    updateControls,
     spin: () => { if (!autoLeft) spin(); },
     stake: () => bonus?.bet ?? (autoLeft ? autoBet : getUnit()),
     isFreeSpins: () => !!host && !!bonus,
@@ -339,7 +343,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     { auto: 500, autoOn: false }
   ];
   let host = null, second = false, secondBet = 0;
-  let flight = null, animId, canvas, lastTick = 100;
+  let flight = null, animId, stage, lastTick = 100;
   let lastResult = null;
   const stake = () => flight?.bet ?? getUnit() + (second ? secondBet : 0);
 
@@ -348,7 +352,9 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     host.innerHTML = `
       <div class="crashArena rgArcade">
         <div class="crashStage">
-          <canvas id="crashCanvas" width="1000" height="360" aria-hidden="true"></canvas>
+          <img class="launchPad" src="/nova/pad.svg" alt="">
+          <svg class="orbitTrail" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true"><path id="flightPath" vector-effect="non-scaling-stroke" /></svg>
+          <div id="vessel" aria-hidden="true"><img src="/nova/rest.svg" alt=""><img src="/nova/rocket.svg" alt=""></div>
           <div class="crashOverlay">
             <strong id="crashReadout">1,00×</strong>
             <div class="arcStatus" id="crashSub" role="status">Encaisse avant le crash.</div>
@@ -371,7 +377,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
           <button id="cpToggle"></button>
         </div>
       </div>`;
-    canvas = $('crashCanvas');
+    stage = host.querySelector('.crashStage');
     $('cpToggle').onclick = () => {
       if (flight) return;
       second = !second;
@@ -417,11 +423,12 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
 
   function refresh() {
     if (!host || !$('cpFirst')) return;
-    $('cpFirst').textContent = fmtShort(flight?.bets[0].bet ?? getUnit());
+    $('cpFirst').textContent = fmt(flight?.bets[0].bet ?? getUnit());
     $('cpToggle').textContent = second ? 'Retirer la deuxième mise' : '+ Deuxième mise';
     $('cpToggle').disabled = !!flight;
     const controls = host.querySelector('.crashPanels');
     controls.classList.toggle('cpDouble', second);
+    controls.classList.toggle('largeStake', second && $('cpSecond').value.length > 4);
     controls.classList.toggle('cpFlying', !!flight);
     host.querySelector('[data-cp="1"]').hidden = !second;
     host.querySelectorAll('.cPanel input').forEach(field => { field.disabled = !!flight; });
@@ -435,7 +442,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
       action.hidden = !placed || !second;
       if (action.hidden) return;
       action.disabled = !!placed.at;
-      const label = placed.at ? `Encaissé · ${fmtShort(placed.win)}` : `Encaisser ${fmtShort(payout(placed.bet, flight.cents))}`;
+      const label = placed.at ? `Encaissé · ${fmt(placed.win)}` : `Encaisser ${fmt(payout(placed.bet, flight.cents))}`;
       if (action.textContent !== label) action.textContent = label;
     });
   }
@@ -463,6 +470,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     if (!canWager(data, bet, notify)) return;
     data.balance -= bet;
     lastTick = 100;
+    $('vessel').getAnimations?.().forEach(a=>a.cancel());
     lastResult = null;
     flight = {
       start: performance.now(), point: sampleCrashPoint(), cents: 100, bet,
@@ -530,7 +538,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     const result = allCashed
       ? 'Encaissé à ' + bets.map(p => multiplierText(p.at)).join(' et ')
       : 'Crash à ' + multiplierText(point);
-    lastResult = { cents: allCashed ? lastCash : point, allCashed, win, point };
+    lastResult = { bet, cents: allCashed ? lastCash : point, allCashed, win, point };
     if (!allCashed) sfx('boom');
     store.recordRound({ game: 'crash', bet, win, result, meta: { crashCents: point } });
     if (lastCash >= 1000) store.unlockAchievement('crash_10x');
@@ -545,54 +553,36 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
     const cents = flight?.cents ?? lastResult?.cents ?? 100;
     const lost = lastResult && !lastResult.allCashed;
     const readout = $('crashReadout');
-    readout.textContent = multiplierText(cents);
+    if (readout.textContent !== multiplierText(cents)) readout.textContent = multiplierText(cents);
     readout.className = lost ? 'crashedTxt' : flight || lastResult ? 'high' : '';
     if (lastResult) {
-      $('crashSub').textContent = lost
-        ? (lastResult.win ? `Crash · ${fmt(lastResult.win)} jetons encaissés` : 'Crash · Mise perdue')
-        : `${fmt(lastResult.win)} jetons encaissés · Crash à ${multiplierText(lastResult.point)}`;
-    } else if (flight && !second) {
-      const label = `${fmt(payout(flight.bet, cents))} jetons à encaisser`;
-      if ($('crashSub').textContent !== label) $('crashSub').textContent = label;
+      const net = lastResult.win - lastResult.bet;
+      $('crashSub').textContent = `${lost?'Crash':'Encaissé'} · Net ${net>0?'+':net<0?'−':''}${fmt(Math.abs(net))} jeton${Math.abs(net)>1?'s':''}`;
+    } else if (flight) {
+      if ($('crashSub').textContent !== 'En vol') $('crashSub').textContent = 'En vol';
+      updateCashout();
     }
+    const launched = !!(flight || lastResult);
+    stage.classList.toggle('launched', launched);
+    stage.classList.toggle('crashed', !!lost);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t = !launched || reduced ? 0 : 1 - Math.pow(cents / 100, -1.32);
+    const narrow = matchMedia('(max-width: 650px)').matches;
+    const rise = narrow ? 32 : 53;
+    const x = 68 + (narrow ? 14 : 17) * t * t, y = 87 - rise * t;
+    const ship = $('vessel');
+    ship.style.left = x + '%';
+    ship.style.top = y + '%';
+    ship.style.setProperty('--tilt', (-54 + 43 * t) + 'deg');
+    ship.style.setProperty('--zoom', 1 - .65 * t);
+    $('flightPath').setAttribute('d', t ? `M680 313 Q680 ${313-1.8*rise*t} ${x*10} ${y*3.6}` : '');
+  }
 
-    const g = canvas.getContext('2d');
-    if (!g) return;
-    const w = canvas.width, h = canvas.height;
-    g.clearRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,255,255,.07)';
-    g.lineWidth = 1;
-    g.beginPath();
-    for (let i = 1; i < 6; i++) {
-      const y = h / 6 * i;
-      g.moveTo(20, y); g.lineTo(w - 20, y);
-    }
-    g.stroke();
-    if (!flight && !lastResult) return;
-
-    const log = Math.log(cents / 100);
-    const endX = 44 + (w - 86) * (1 - Math.exp(-1.85 * log));
-    const endY = h - 36 - (h - 72) * (1 - Math.exp(-log));
-    const color = lost ? '#ff8686' : '#f3d288';
-    const fill = g.createLinearGradient(0, endY, 0, h);
-    fill.addColorStop(0, color + '42');
-    fill.addColorStop(1, color + '00');
-    g.beginPath();
-    g.moveTo(32, h - 36);
-    g.quadraticCurveTo(32 + (endX - 32) * 0.65, h - 36, endX, endY);
-    g.strokeStyle = color;
-    g.lineWidth = 4;
-    g.stroke();
-    g.lineTo(endX, h - 10);
-    g.lineTo(32, h - 10);
-    g.closePath();
-    g.fillStyle = fill;
-    g.fill();
-    g.beginPath();
-    g.fillStyle = color;
-    const scale = (canvas.clientWidth || w) / w / ((canvas.clientHeight || h) / h);
-    g.ellipse(endX, endY, 8 / Math.sqrt(scale), 8 * Math.sqrt(scale), 0, 0, Math.PI * 2);
-    g.fill();
+  function updateCashout() {
+    if (!flight) return;
+    const amount = flight.bets.reduce((n,p) => p.at ? n : n + payout(p.bet,flight.cents),0);
+    const label = `Encaisser · ${fmt(amount)}`;
+    if ($('go').textContent !== label) $('go').textContent = label;
   }
 
   function settle() {
@@ -603,7 +593,7 @@ export function createCrashController({ store, sfx, notify, getUnit, setBusyStat
   window.addEventListener('pagehide', settle);
 
   return {
-    mount, refresh, stake,
+    mount, refresh, stake, updateCashout,
     primaryAction: launch,
     isFlying: () => !!flight,
     hasLiveCashout: () => !!flight,
@@ -655,10 +645,12 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
         <div class="plinkoBoard">
           <canvas id="plinkoCanvas" aria-hidden="true"></canvas>
           <div id="plinkoBuckets" aria-label="Multiplicateurs des cases"></div>
+          <div id="symmetry" role="group" aria-label="Multiplicateurs symétriques"></div>
         </div>
         <div id="plinkoStatus" class="arcStatus" role="status"></div>
       </div>`;
     canvas = $('plinkoCanvas');
+    series=null;
     for (const button of host.querySelectorAll('.pGroup button')) {
       button.onclick = () => {
         if (balls.length) return;
@@ -687,11 +679,23 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
     canvas.height = (rows + 2) * 32;
     canvas.parentElement.style.setProperty('--cols', rows + 1);
     $('plinkoBuckets').dataset.rows = rows;
-    $('plinkoBuckets').innerHTML = mults.map((m, i) => {
-      const cls = m >= 10 ? 'top' : m > 1 ? 'high' : m === 1 ? 'even' : 'low';
-      return `<span data-tier="${cls}" data-bucket="${i}"><b>${m.toLocaleString('fr-FR', { useGrouping: false })}×</b></span>`;
-    }).join('');
-    $('plinkoStatus').textContent = 'Chaque bille vaut une mise.';
+    const formatted = m => m.toLocaleString('fr-FR',{useGrouping:false}) + '×';
+    const color = i => ['#ff9149','#ffb451','#ffd177','#95efcd','#65dfd7','#3bcdc9','#239da8','#127887','#115566'][Math.round(16*Math.min(i,rows-i)/rows)];
+    const inspect = (indexes) => {
+      for (const tile of $('plinkoBuckets').children) tile.classList.toggle('peek',indexes.includes(+tile.dataset.bucket));
+      $('plinkoStatus').textContent = `Case${indexes.length>1?'s':''} ${indexes.map(i=>i+1).join(' et ')} · ${formatted(mults[indexes[0]])}`;
+    };
+    $('plinkoBuckets').innerHTML = mults.map((m,i) =>
+      `<button type="button" data-bucket="${i}" style="--bucket:${color(i)};--ink:${Math.round(16*Math.min(i,rows-i)/rows)>=7?'#fff':'#071725'}" aria-label="Case ${i+1}, ${formatted(m)}"><b>${formatted(m)}</b></button>`).join('');
+    $('symmetry').innerHTML = mults.slice(0,rows/2+1).map((m,i) =>
+      `<button type="button" data-pair="${i}" style="--bucket:${color(i)}"><i></i>${formatted(m)}</button>`).join('');
+    host.querySelectorAll('[data-bucket],[data-pair]').forEach(button=>{
+      const i = +(button.dataset.bucket ?? button.dataset.pair);
+      const indexes = button.dataset.pair && i !== rows-i ? [i,rows-i] : [i];
+      button.onfocus = button.onclick = () => inspect(indexes);
+      button.onblur = () => host.querySelectorAll('.peek').forEach(el => el.classList.remove('peek'));
+    });
+    $('plinkoStatus').textContent = 'Sélectionne une case pour voir sa valeur.';
     updateControls();
     draw(performance.now());
   }
@@ -708,7 +712,10 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const spacing = reduced ? 20 : 85;
     const start = Math.max(now, (balls.at(-1)?.start ?? -Infinity) + spacing);
-    if (!balls.length) series = { count: 0, bet: 0, win: 0 };
+    if (!balls.length) {
+      series = { count: 0, bet: 0, win: 0 };
+      host.querySelectorAll('.landed,.peek').forEach(x=>x.classList.remove('landed','peek'));
+    }
     series.count += n;
     series.bet += n * bet;
     data.balance -= n * bet;
@@ -731,11 +738,13 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
     const { bet, bucket, mult, win } = ball;
     const label = mult.toLocaleString('fr-FR', { useGrouping: false }) + '×';
     series.win += win;
-    series.last = label;
+    series.last = `Case ${bucket+1} · ${label}`;
     store.recordRound({ game: 'plinko', bet, win, result: `${label} · ${rows} rangées` });
     if (mult >= 100) store.unlockAchievement('plinko_100');
     if (silent) return;
     const el = $('plinkoBuckets').children[bucket];
+    host.querySelectorAll('.landed').forEach(x=>x.classList.remove('landed'));
+    el.classList.add('landed');
     if (el.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       el.animate([{ filter: 'brightness(2)' }, { filter: 'brightness(1)' }], 350);
     }
@@ -749,9 +758,9 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
     const { count, bet, win, last } = series;
     const progress = balls.length ? (count === 1 ? 'Bille en jeu' : `${count - balls.length} sur ${count} billes`)
       : count === 1 ? last : `${count} billes`;
-    const result = balls.length === count ? `Mise de ${fmt(bet)} jeton${bet > 1 ? 's' : ''}`
-      : win ? `${fmt(win)} jeton${win > 1 ? 's reçus' : ' reçu'}` : 'Aucun gain';
-    $('plinkoStatus').textContent = progress + ' · ' + result;
+    const net = win - bet;
+    $('plinkoStatus').textContent = balls.length ? `${progress} · Mise ${fmt(bet)}` :
+      `${last} · Net ${net>0?'+':net<0?'−':''}${fmt(Math.abs(net))}${count>1 ? ' sur '+count+' billes' : ' jetons'}`;
   }
 
   function loop(now) {
@@ -779,7 +788,7 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
     g.clearRect(0, 0, w, h);
     for (const [k, t] of flashes) if (now - t > 220) flashes.delete(k);
     for (const b of balls) {
-      if (now < b.start) break;
+      if (now < b.start || b.step===14) break;
       const r = Math.min(rows - 1, Math.floor((now - b.start) / b.step));
       if (b.last === r) continue;
       b.last = r;
@@ -799,28 +808,43 @@ export function createPlinkoController({ store, sfx, notify, getUnit, onUpdate }
           g.arc(x(r, i), y(r), 6 + 12 * glow, 0, Math.PI * 2);
           g.fill();
         }
-        g.fillStyle = glow ? '#ffebaf' : '#d6d8c5';
+        g.fillStyle = glow ? '#ffebaf' : '#97f7f5';
+        g.shadowColor = '#18cfcc';
+        g.shadowBlur = glow ? 18 : 6;
         g.beginPath();
-        g.ellipse(x(r, i), y(r), 4 / ratio, 4 * ratio, 0, 0, Math.PI * 2);
+        g.ellipse(x(r, i), y(r), 5.4 / ratio, 5.4 * ratio, 0, 0, Math.PI * 2);
+        g.fill(); g.shadowBlur=0; g.fillStyle='#edffff'; g.beginPath();
+        g.ellipse(x(r,i)-1,y(r)-2,2/ratio,1.8*ratio,0,0,Math.PI*2);
         g.fill();
       }
     }
     for (const b of balls) {
-      if (now < b.start) break;
+      if (now < b.start || b.step===14) break;
       const progress = (now - b.start) / b.step;
       const r = Math.min(rows - 1, Math.floor(progress));
       const t = progress - r;
       const x0 = x(r, b.path[r]), x1 = x(r + 1, b.path[r + 1]);
       const bx = x0 + (x1 - x0) * t;
       const by = y(r) - 12 + dy * (1.65 * t * t - 0.65 * t);
-      const gradient = g.createRadialGradient(bx - 3, by - 3, 0, bx, by, 9);
+      if (b === balls[0] && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        g.beginPath(); g.strokeStyle='#ffcb66'; g.lineWidth=2;
+        for (let k=Math.max(0,r-2);k<=r;k++) {
+          const u=k===r?t:1;
+          const sx=x(k,b.path[k]), ex=x(k+1,b.path[k+1]);
+          if (k===Math.max(0,r-2)) g.moveTo(sx,y(k)-12);
+          g.quadraticCurveTo(sx+(ex-sx)*u/2, y(k)-12-.325*u*dy, sx+(ex-sx)*u,y(k)-12+dy*(1.65*u*u-.65*u));
+        }
+        g.stroke();
+      }
+      g.shadowColor='#03081a';g.shadowBlur=7;g.shadowOffsetY=6;
+      const gradient = g.createRadialGradient(bx - 3, by - 3, 0, bx, by, 11);
       gradient.addColorStop(0, '#fffdee');
-      gradient.addColorStop(0.5, '#ffdc7e');
-      gradient.addColorStop(1, '#e99c2c');
+      gradient.addColorStop(0.5, '#ff9933');
+      gradient.addColorStop(1, '#e34d0b');
       g.fillStyle = gradient;
       g.beginPath();
-      g.ellipse(bx, by, 9 / ratio, 9 * ratio, 0, 0, Math.PI * 2);
-      g.fill();
+      g.ellipse(bx, by, 11 / ratio, 11 * ratio, 0, 0, Math.PI * 2);
+      g.fill(); g.shadowBlur=g.shadowOffsetY=0;
     }
   }
 

@@ -1,5 +1,5 @@
-import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg10';
-import { SALONS, fmt, WHEEL_SEQ } from './state.js?v=rg10';
+import { renderStackHTML, celebrateWin } from './chips3d.js?v=rg11';
+import { SALONS, fmt, WHEEL_SEQ } from './state.js?v=rg11';
 
 export const REDS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 export const numColor = n => n === 0 ? 'emerald' : REDS.has(n) ? 'red' : 'black';
@@ -213,7 +213,7 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, o
         <div class="rTools">
           <button id="halfBets" class="rControl" title="Diviser les mises par deux" aria-label="Diviser les mises par deux">÷2</button>
           <button id="doubleBets" class="rControl" title="Doubler les mises" aria-label="Doubler les mises">×2</button>
-          <button id="toggleRace" class="rControl" aria-expanded="false" aria-controls="racetrackWrap">Options</button>
+          <button id="toggleRace" title="Intersections, voisins, statistiques et mode Éclair" class="rControl" aria-expanded="false" aria-controls="racetrackWrap">Intersections</button>
         </div>
       </div>
       <div id="racetrackWrap" hidden>
@@ -278,6 +278,8 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, o
       const box = byId('racetrackWrap');
       box.hidden = !box.hidden;
       byId('toggleRace').setAttribute('aria-expanded', !box.hidden);
+      if (!box.hidden) byId('rCombo').focus();
+      if (!box.hidden) byId('rCombo').focus();
     };
     byId('toggleLightning').onclick = () => {
       if (!allowed()) return;
@@ -399,7 +401,8 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, o
     if (changed || settled) onUpdate();
     const remaining = (spinning ? CYCLE_MS : BET_MS) - ms;
     if (activeView) {
-      const text = spinning ? 'Tirage en cours' : result && ms < 5000 ? result : 'Mises ouvertes';
+      const n = universalRoundData(id - 1).winner;
+      const text = spinning ? 'Tirage en cours' : result && ms < 5000 ? result : `Mises ouvertes · ${n} ${colorName(n)}`;
       const status = byId('livePhaseTxt');
       if (status.textContent !== text) status.textContent = text;
       byId('liveTimerNum').textContent = Math.ceil(remaining / 1000) + ' s';
@@ -433,7 +436,7 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, o
         anchor.innerHTML = amt ? renderStackHTML(amt, skin, { compact: true }) : '';
       }
       el.classList.toggle('hasBet', amt > 0);
-      el.classList.toggle('winCell', !locked && !bets.length && previousWinner === num);
+      el.classList.toggle('winCell', !locked && previousWinner === num);
       el.setAttribute('aria-disabled', locked);
       const label = `${spot.label} · ×${data.lightning && spot.nums.length === 1 ? bolt || 30 : spot.mult}`;
       el.setAttribute('aria-label', label + (amt ? `, ${fmt(amt)} jetons` : ''));
@@ -451,7 +454,7 @@ export function createRouletteController({ store, sfx, notify, modal, getUnit, o
     byId('toggleLightning').disabled = locked;
     byId('toggleLightning').setAttribute('aria-pressed', !!data.lightning);
     byId('toggleLightning').textContent = data.lightning ? 'Éclair activé' : 'Éclair';
-    byId('toggleRace').textContent = data.lightning ? 'Options · Éclair' : 'Options';
+    byId('toggleRace').textContent = data.lightning ? 'Intersections · Éclair' : 'Intersections';
     grid.querySelectorAll('[data-call], [data-racenum], #rComboAdd').forEach(el => el.disabled = locked);
     byId('recent').innerHTML = Array.from({ length: 7 }, (_, i) => {
       const d = universalRoundData(currentRoundId - i - 1);

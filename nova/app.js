@@ -1,20 +1,20 @@
 // Le Royal Gold — navigation, commandes communes et profil local
-import { studio } from './audio.js?v=rg10';
+import { studio } from './audio.js?v=rg11';
 import {
   createStore, SALONS, COSMETICS, RIVALS, ACHIEVEMENTS,
   fmt, fmtShort
-} from './state.js?v=rg10';
-import { getChipSprite, celebrateWin } from './chips3d.js?v=rg10';
-import { createRouletteController } from './roulette-ui.js?v=rg10';
-import { createBlackjackController } from './blackjack.js?v=rg10';
-import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg10';
-import { createMarketController } from './market.js?v=rg10';
-import { initMusicDock } from './radio.js?v=rg10';
-import { adventure } from './astral.js?v=rg10';
+} from './state.js?v=rg11';
+import { getChipSprite, celebrateWin } from './chips3d.js?v=rg11';
+import { createRouletteController } from './roulette-ui.js?v=rg11';
+import { createBlackjackController, getCardBackTexture, getCardFrontTexture } from './blackjack.js?v=rg11';
+import { createSlotsController, createCrashController, createPlinkoController } from './arcade.js?v=rg11';
+import { createMarketController } from './market.js?v=rg11';
+import { initMusicDock } from './radio.js?v=rg11';
+import { adventure } from './astral.js?v=rg11';
 
 const $ = s => document.querySelector(s);
 const all = s => [...document.querySelectorAll(s)];
-const icon = n => `<svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg10#${n}"/></svg>`;
+const icon = n => `<svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg11#${n}"/></svg>`;
 const escapeHTML = v => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 all('[data-i]').forEach(e => { e.outerHTML = icon(e.dataset.i); });
@@ -60,6 +60,7 @@ function modal(title, html, wide = false) {
   $('#modalStatus').hidden = true;
   $('#body').innerHTML = html;
   if (!modalEl.open) modalEl.showModal();
+  else if (!modalEl.contains(document.activeElement)) $('#close').focus({preventScroll:true});
   modalEl.scrollTop = 0;
 }
 
@@ -69,7 +70,23 @@ modalEl.onclick = e => {
   if (e.target === modalEl && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) modalEl.close();
 };
 
-const sfx = studio(data);
+const playEffect = studio(data);
+let interacted = false;
+for (const type of ['pointerdown','keydown']) window.addEventListener(type, () => { interacted = true; }, { once:true, capture:true });
+const sfx = (...args) => { if (interacted && !document.hidden) playEffect(...args); };
+const netText = (n, short = false) => (n > 0 ? '+' : n < 0 ? '−' : '') + (short ? fmtShort : fmt)(Math.abs(n));
+let lobbyScroll = 0, selection;
+$('#lobby').addEventListener('click', e => {
+  const tile = e.target.closest('a,button');
+  if (tile) { selection = tile; lobbyScroll = window.scrollY; }
+});
+// Un double-clic physique ne doit pas être interprété comme deux mises.
+document.addEventListener('click', e => {
+  if (e.detail === 2 && !(game === 'crash' && crash.isFlying()) &&
+    e.target.closest('#go,#secondary,#slotAutoBtn,#slotConfirmBuy,#rComboAdd,[data-buy-direct],[data-vunlock],[data-spot],[data-call],[data-racenum],[data-add]')) {
+    e.preventDefault(); e.stopImmediatePropagation();
+  }
+}, true);
 
 // Une ancienne copie de la page ne doit jamais écraser la dernière partie enregistrée.
 let stale = false;
@@ -121,7 +138,7 @@ const currentSalon = () => SALONS.find(s => s.id === data.salon) || SALONS[0];
 
 function setupWheel() {
   if (wheelPromise) return;
-  wheelPromise = import('./wheel.js?v=rg10').then(m => {
+  wheelPromise = import('./wheel.js?v=rg11').then(m => {
     const run = m.init($('#wheel'), (...args) => { if (game === 'roulette') sfx(...args); });
     run.setBallSkin(data.cosmetics.ballSkin);
     run.setLightning(data.lightning);
@@ -183,13 +200,15 @@ function updateUI() {
   $('#wallet').setAttribute('aria-label', `Mes jetons, ${fmt(balance)} disponibles`);
   if (!isTable()) return;
   const stake = currentStake();
-  $('#stake').textContent = fmtShort(stake);
+  $('#stake').textContent = fmt(stake);
   $('#stake').title = fmt(stake);
   $('#stakeLabel').textContent = game === 'plinko' ? 'Par bille' : 'Mise';
   const last = data.log.find(o => o.g === game);
-  $('#won').textContent = last ? fmtShort(last.win) : '—';
-  $('#won').title = last ? fmt(last.win) + ' jetons rendus, mise incluse' : 'Aucune partie';
-  $('#salonBtn').textContent = currentSalon().name + ' · Changer de salon';
+  $('#won').textContent = last ? netText(last.win - last.bet, true) : '—';
+  $('#won').dataset.net = last ? Math.sign(last.win - last.bet) : 0;
+  $('#won').title = last ? `Mise ${fmt(last.bet)} · Retour brut ${fmt(last.win)} · Net ${netText(last.win-last.bet)}` : 'Aucune partie';
+  $('#salonBtn').textContent = currentSalon().name.replace(/^Salon /, '');
+  $('#salonBtn').setAttribute('aria-label', currentSalon().name + ' · Changer de salon');
 
   const isRoulette = game === 'roulette';
   const locked = isRoulette && roulette.isLocked();
@@ -214,9 +233,10 @@ function updateUI() {
     alt.hidden = !playingHand || blackjack.isWaitingInsurance();
     go.hidden = blackjack.isWaitingInsurance();
     alt.textContent = 'Rester';
-    go.textContent = playingHand ? 'Tirer' : blackjack.isFinishedScreen() ? 'Nouvelle main' : `Distribuer · ${fmtShort(stake)}`;
+    go.textContent = playingHand ? 'Tirer' : blackjack.isFinishedScreen() ? 'Nouvelle main' : `Distribuer · ${fmt(stake)}`;
   } else if (game === 'slots') {
     alt.hidden = true;
+    slots.updateControls();
     const fs = slots.freeSpinsLeft();
     go.innerHTML = icon('play') + (busy ? 'En cours…' : fs > 0 ? `Tour offert (${fs})` : 'Tourner');
   } else if (game === 'crash') {
@@ -224,12 +244,12 @@ function updateUI() {
     alt.hidden = true;
     if (crash.isFlying()) {
       go.disabled = !crash.hasLiveCashout();
-      go.textContent = go.disabled ? 'En vol…' : 'Encaisser';
+      crash.updateCashout();
     } else go.textContent = 'Décoller';
   } else if (game === 'plinko') {
-    alt.textContent = `10 billes · ${fmtShort(10 * stake)}`;
+    alt.textContent = `10 billes · ${fmt(10 * stake)}`;
     alt.title = `Lâcher 10 billes pour ${fmt(10 * stake)} jetons`;
-    go.textContent = 'Lâcher une bille';
+    go.textContent = `1 bille · ${fmt(stake)}`;
   }
   $('.actions').hidden = alt.hidden && go.hidden;
 }
@@ -266,6 +286,10 @@ function showGame(next) {
     notify('Mises annulées. Tes jetons restent disponibles.');
   }
   const firstView = !game;
+  const fromLobby = game === 'jeux';
+  if (fromLobby) lobbyScroll = window.scrollY;
+  const launch = fromLobby && next === 'crash' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const prior = launch && $('.hero .rocket').getBoundingClientRect();
   if (modalEl.open) modalEl.close();
   musicDock?.closePanel();
   games[game]?.stop?.();
@@ -277,7 +301,7 @@ function showGame(next) {
   const home = game === 'jeux';
   $('#lobby').hidden = !home;
   $('#play').hidden = home;
-  $('#homeTab').setAttribute('aria-current', home ? 'page' : 'false');
+  for (const link of all('.tabs a')) link.setAttribute('aria-current', link.hash === '#' + game ? 'page' : 'false');
   $('#title').textContent = GAME_NAMES[game];
   const isRpg = game === 'aventure' || game === 'phenix';
   controls.hidden = $('#salonBtn').hidden = !isTable();
@@ -294,8 +318,17 @@ function showGame(next) {
   } else if (game === 'roulette') roulette.renderFeltState();
   else if (!home) games[game].mount($('#other'), game);
   updateUI();
-  if (!firstView) $(home ? '#lobbyTitle' : '#title').focus({ preventScroll: true });
-  window.scrollTo(0, 0);
+  if (!firstView) (home ? selection || $('#lobbyTitle') : $('#title')).focus({ preventScroll: true });
+  window.scrollTo(0, home ? lobbyScroll : 0);
+  if (launch) {
+    const ship = $('#vessel');
+    if (ship?.animate && !ship.closest('.launched')) {
+      const area = ship.parentElement.getBoundingClientRect();
+      const dx = prior.x + prior.width * 166 / 520 - area.x - ship.offsetLeft;
+      const dy = prior.y + prior.height * 254 / 360 - area.y - ship.offsetTop;
+      ship.animate([{transform:`translate(calc(-31.923% + ${dx}px),calc(-70.556% + ${dy}px)) scale(${prior.width / ship.offsetWidth})`}, {transform:getComputedStyle(ship).transform}], {duration:300,easing:'ease-out'});
+    }
+  }
 }
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -326,7 +359,7 @@ function openWalletModal() {
   const cooldown = (minutes >= 60 ? Math.floor(minutes / 60) + ' h ' : '') + (minutes % 60) + ' min';
   const pool = data.tributePool + data.cashbackPool;
   const bailout = store.bailoutAmount();
-  modal('Mes jetons', `
+  modal('Portefeuille', `
     <div class="vaultHero">
       <div><small>Disponibles</small><strong class="goldTxt">${fmt(data.balance)}</strong></div>
       <div><small>Dans le coffre</small><strong>${fmt(data.vault)}</strong></div>
@@ -344,7 +377,7 @@ function openWalletModal() {
       <button class="qBtn" id="depVaultBtn">Déposer</button>
       <button class="qBtn" id="witVaultBtn" ${data.vault ? '' : 'disabled'}>Retirer</button>
     </div>
-    <small>Jetons sans valeur monétaire. Progression enregistrée sur ce navigateur.</small>
+    <small>Jetons virtuels sans argent réel. Ta progression est enregistrée dans ce navigateur.</small>
   `);
   function finish(msg) {
     store.checkWealthAchievements();
@@ -415,7 +448,7 @@ function openEmpireModal(initialTab = 'trophies') {
             const got = data.achievements.includes(a.id);
             return `
               <div class="sTrophy ${got ? 'done' : ''}">
-                <span class="stIcon">${got ? a.icon : '🔒'}</span>
+                <span class="stIcon">${icon(got ? 'trophy' : 'lock')}</span>
                 <div class="stInfo"><b>${escapeHTML(a.name)}</b><small>${escapeHTML(a.desc)}</small></div>
                 <strong class="stPrize">+${fmt(a.reward)}</strong>
               </div>`;
@@ -441,15 +474,30 @@ function openEmpireModal(initialTab = 'trophies') {
 
 function renderShopPreview(prefix, item) {
   if (prefix === 'chip') return `<img src="${getChipSprite(5000, item.id, true)}" alt="" class="shopChipPrev">`;
-  if (prefix === 'table') return `<div class="shopTablePrev" style="background:radial-gradient(circle at 50% 45%,${item.c1},${item.c2});border-color:${item.accent}"><span style="color:${item.accent}">♛</span></div>`;
+  if (prefix === 'table') return `<div class="shopTablePrev" style="background:radial-gradient(circle at 50% 45%,${item.c1},${item.c2});border-color:${item.accent}"><span style="color:${item.accent}">${icon('crown')}</span></div>`;
   if (prefix === 'ball') {
     const [g1, g2, g3] = item.grad;
     return `<div class="shopBallWrap"><div class="shopBallPrev" style="background:radial-gradient(circle at 32% 28%,${g1} 0%,${g2} 48%,${g3} 100%)"></div></div>`;
   }
-  if (prefix === 'card') return `<div class="shopCardPrev" style="background:radial-gradient(circle,${item.c1},${item.c2});border-color:${item.border}"><span style="color:${item.border}">♛</span></div>`;
+  if (prefix === 'card') return `<div class="shopCardPrev" style="background:radial-gradient(circle,${item.c1},${item.c2});border-color:${item.border}"><span style="color:${item.border}">${icon('crown')}</span></div>`;
   return '';
 }
 
+function scenePreview(prefix, item) {
+  const equipped = data.cosmetics;
+  const table = prefix === 'table' ? item : COSMETICS.tableSkins.find(x=>x.id===equipped.tableSkin) || COSMETICS.tableSkins[0];
+  const chip = getChipSprite(25,prefix === 'chip' ? item.id : equipped.chipSkin,true);
+  const card = getCardBackTexture(prefix === 'card' ? item.id : equipped.cardBack);
+  return `<div class="sampleScene" style="background:radial-gradient(ellipse at 50% 30%,${table.c1},${table.c2});--accent:${table.accent}" aria-hidden="true">
+     ${prefix === 'ball' ? `<img class="miniWheel" src="/nova/roulette.webp" alt="">${renderShopPreview(prefix,item)}` :
+     `<img class="face" alt="" src="${getCardFrontTexture(0)}"><img class="deck" alt="" src="${card}">
+       <img class="miniChip" alt="" src="${chip}"><img class="miniChip second" alt="" src="${chip}">`}
+    </div>`;
+}
+function sampleSet() {
+  $('.sampleSet').innerHTML = [getCardFrontTexture(13),getCardBackTexture(data.cosmetics.cardBack),getChipSprite(25,data.cosmetics.chipSkin,true)].map(src=>`<img src="${src}" alt="">`).join('');
+}
+sampleSet();
 function openShopModal(active = 0) {
   if (!canManage()) return;
   const sections = [
@@ -460,7 +508,7 @@ function openShopModal(active = 0) {
   ];
   const [listKey, prefix, prop] = sections[active];
   const list = COSMETICS[listKey];
-  modal('Boutique', `
+  modal('Personnaliser ma table', `
     <div class="modalTabs">
       ${sections.map((s, i) => `<button data-cat="${i}" class="${active === i ? 'on' : ''}" aria-pressed="${active === i}">${s[3]}</button>`).join('')}
     </div>
@@ -472,13 +520,16 @@ function openShopModal(active = 0) {
       const locked = !owned && item.unlockPhoenix > data.phoenix.cleared;
       return `<div class="shopCard ${equipped ? 'equipped' : ''}">
         <div class="scTop">${renderShopPreview(prefix, item)}<strong>${escapeHTML(item.name)}</strong></div>
-        <button data-shopitem="${i}" class="qBtn ${equipped ? '' : 'gold'}" ${equipped || locked ? 'disabled' : ''}>
-        ${equipped ? 'Équipé' : locked ? `Niveau ${10 + item.unlockPhoenix} requis` : owned ? 'Équiper' : `${fmt(item.cost)} jetons`}
+        <button data-shopitem="${i}" class="qBtn ${equipped ? '' : 'gold'}" >
+        ${equipped ? 'Équipé' : locked ? `Verrouillé · Niv. ${10 + item.unlockPhoenix}` : owned ? 'Possédé · Voir' : `Voir · ${fmt(item.cost)} jetons`}
         </button>
       </div>`;
     }).join('')}
     </div>`, true);
-  all('[data-cat]').forEach(btn => btn.onclick = () => openShopModal(Number(btn.dataset.cat)));
+  all('[data-cat]').forEach(btn => btn.onclick = () => {
+    openShopModal(Number(btn.dataset.cat));
+    $('[data-cat][aria-pressed=true]').focus({preventScroll:true});
+  });
   all('[data-shopitem]').forEach(btn => btn.onclick = () => {
     const item = list[Number(btn.dataset.shopitem)];
     const tag = prefix + ':' + item.id;
@@ -486,6 +537,7 @@ function openShopModal(active = 0) {
       data.cosmetics[prop] = item.id;
       save();
       applyTableSkin();
+      sampleSet();
       wheelPromise?.then(run => run?.setBallSkin?.(data.cosmetics.ballSkin));
       renderChipRack();
       if (game === 'roulette') roulette.renderFeltState();
@@ -494,30 +546,37 @@ function openShopModal(active = 0) {
       updateUI();
       openShopModal(active);
     }
-    if (data.cosmetics.owned.includes(tag) || !item.cost) return equip();
-    if (data.balance < item.cost) return notify(`Il manque ${fmt(item.cost - data.balance)} jetons.`);
-    modal(item.name, `<p>${escapeHTML(item.desc || 'Dos de carte pour le blackjack.')}</p>
-      <div class="modalTabs"><button id="cancelShop">Annuler</button>
-      <button id="confirmShop" class="on">Acheter · ${fmt(item.cost)}</button></div>`);
-    $('#cancelShop').onclick = () => openShopModal(active);
+    const owned = data.cosmetics.owned.includes(tag) || !item.cost;
+    const equipped = data.cosmetics[prop] === item.id;
+    const locked = !owned && item.unlockPhoenix > data.phoenix.cleared;
+    const missing = item.cost - data.balance;
+    const message = equipped ? 'Cet objet est équipé.' : locked ? `Bats le gardien du niveau ${10 + item.unlockPhoenix} pour pouvoir acheter cet objet.` :
+      owned ? 'Tu possèdes cet objet.' : missing > 0 ? `Il manque ${fmt(missing)} jetons.` : `Solde après achat · ${fmt(-missing)} jetons`;
+    modal(item.name, `${scenePreview(prefix,item)}<p>${escapeHTML(item.desc || 'Dos de carte pour le blackjack.')}</p>
+      <p>${message}</p><div class="modalTabs"><button id="cancelShop">Retour</button>
+      <button id="confirmShop" class="on" ${equipped || locked || (!owned && missing>0) ? 'disabled':''}>${equipped?'Équipé':owned?'Équiper':`Acheter et équiper · ${fmt(item.cost)}`}</button></div>`);
+    $('#cancelShop').onclick = () => { openShopModal(active); $(`[data-shopitem="${list.indexOf(item)}"]`).focus(); };
     $('#confirmShop').onclick = () => {
-      if (data.balance < item.cost || data.cosmetics.owned.includes(tag)) return;
-      data.balance -= item.cost;
-      data.cosmetics.owned.push(tag);
+      if (locked || equipped) return;
+      if (!owned) {
+        if (data.balance < item.cost || data.cosmetics.owned.includes(tag)) return;
+        data.balance -= item.cost;
+        data.cosmetics.owned.push(tag);
+      }
       equip();
     };
   });
 }
-$('#shopBtn').onclick = () => openShopModal();
+$('#custom').onclick = $('#shopBtn').onclick = () => openShopModal();
 
 function openHistory() {
   modal('Historique', data.log.length
     ? '<p>Résultat net de chaque partie, après déduction de la mise.</p>' + data.log.map(o => `
       <div class="record">
         <div><b>${escapeHTML(GAME_NAMES[o.g] || o.g)}</b>
-          <small>${escapeHTML(o.result)} · Mise ${fmt(o.bet)}</small>
+          <small>${escapeHTML(o.result)}</small><small>Mise ${fmt(o.bet)} · Retour brut ${fmt(o.win)}</small>
           <small>${new Date(o.t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</small></div>
-        <b class="${o.win > o.bet ? 'green' : ''}">${o.win > o.bet ? '+' : ''}${fmt(o.win - o.bet)}</b>
+        <b class="${o.win > o.bet ? 'green' : ''}"><small>Net</small>${netText(o.win - o.bet)} jeton${Math.abs(o.win-o.bet)>1?'s':''}</b>
       </div>`).join('')
     : '<p>Tu n’as pas encore joué. Tes 80 dernières manches apparaîtront ici.</p>');
 }
@@ -527,7 +586,9 @@ $('#menuBtn').onclick = () => {
   const links = [
     ['vipBtn', 'trophy', `Trophées · VIP ${data.vip}`, () => openEmpireModal()],
     ['mHistBtn', 'history', 'Historique', openHistory],
-    ['mShopBtn', 'gem', 'Boutique', () => openShopModal()],
+    ['mArcade', 'controller', 'Arcade VIP', () => { modalEl.close(); location.hash = 'arcade'; }],
+    ['mMarket', 'bag', 'Marché de luxe', () => { modalEl.close(); location.hash = 'market'; }],
+    ['mShopBtn', 'sliders', 'Personnaliser', () => openShopModal()],
     ['mSalons', 'crown', 'Salons de jeu', openSalons],
     ['mMusicBtn', 'music', 'Musique', () => {
       modalEl.close();
@@ -589,17 +650,20 @@ const rules = {
     'Choisis un jeton et touche un numéro, une couleur ou une zone du tapis. Chaque pression ajoute un jeton. Les mises sont validées automatiquement à la fin du décompte.',
     'Un tour dure 22 secondes. Tu as 15,5 secondes pour miser, puis la bille tourne pendant 6,5 secondes. La roulette est une simulation synchronisée.',
     'Un numéro rapporte ×36, deux ×18, trois ×12, quatre ×9 et six ×6. Une colonne ou une douzaine rapporte ×3. Les chances simples rapportent ×2 et perdent au zéro. Ces montants incluent la mise.',
+    'Ouvre Intersections pour choisir une combinaison précise, miser sur des voisins ou consulter les statistiques.',
     'Avec le mode Éclair, un numéro seul rapporte ×30 ou de ×50 à ×500 si la foudre le désigne.'
   ],
   blackjack: [
     'Choisis un jeton puis distribue. Pour miser davantage, pose plusieurs jetons sur la table avant de distribuer.',
     'Approche-toi de 21 sans dépasser. Tire une carte ou reste sur ton score. Un as vaut 1 ou 11, les figures valent 10. Le croupier s’arrête à partir de 17.',
     'Une victoire rapporte ×2, un blackjack naturel ×2,5. En cas d’égalité, tu récupères ta mise. Avec deux cartes, tu peux aussi doubler, abandonner pour récupérer la moitié ou séparer deux cartes de même rang.',
-    'Si le croupier montre un as, l’assurance coûte une demi-mise et rapporte ×3 en cas de blackjack du croupier. Les paris annexes sont facultatifs.'
+    'Si le croupier montre un as, l’assurance coûte une demi-mise et rapporte ×3 en cas de blackjack du croupier. Les paris annexes sont facultatifs.',
+    'Paires paie si tes deux premières cartes sont de même rang. Pour 21 + 3, tes deux cartes et celle du croupier doivent former une suite, une couleur ou un brelan.'
   ],
   slots: [
     'Choisis ta mise pour les 20 lignes, puis touche Tourner. Les combinaisons se lisent de gauche à droite. Le joker remplace tous les symboles sauf le Bonus.',
     'Avec 3, 4 ou 5 Bonus, tu obtiens 8, 10 ou 12 tours offerts. Les gains sur les lignes augmentent le multiplicateur jusqu’à ×10. Un nouveau groupe de 3 Bonus ou plus ajoute 4 tours.',
+    'Le retour des rouleaux correspond aux points des lignes et des Bonus multipliés par la mise, divisés par 20, puis multipliés par le coefficient des tours offerts. Le total est arrondi au jeton inférieur. Un jackpot éventuel est ajouté ensuite.',
     'Le bouton Bonus ×100 permet d’acheter les tours bonus pour 100 fois ta mise, après confirmation. Les jackpots Mini, Major et Grand sont accessibles dès 50, 100 et 500 jetons de mise.'
   ],
   crash: [
@@ -615,7 +679,7 @@ const rules = {
     'Les victoires permettent de progresser et d’améliorer tes reliques. Bats le dixième gardien pour ouvrir le chapitre du Phénix.'
   ],
   phenix: ['Affronte les gardiens des niveaux 11 à 20. Dépense tes braises pour renforcer tes reliques.'],
-  market: ['Achète un bien au prix affiché ou négocie. Sa cote change toutes les trois minutes. Les biens libres génèrent des revenus à récupérer dans Mes jetons.',
+  market: ['Achète un bien au prix affiché ou négocie. Sa cote change toutes les trois minutes. Les biens libres génèrent des revenus à récupérer dans le portefeuille.',
     'Un bien en gage cesse de rapporter. Pour le récupérer, rembourse la somme empruntée majorée de 15 %.'],
   arcade: ['Essaie les cinq mini-jeux gratuitement. La démo ne rapporte aucun jeton et ne modifie pas les records. Débloque un jeu avec tes jetons virtuels pour conserver tes résultats.']
 };
@@ -642,13 +706,13 @@ document.addEventListener('keydown', e => {
     if (secretCode === 'ramig') {
       secretCode = '';
       if (!canManage()) return;
-      modal('♛ Admin (ramig)', `
+      modal('Administration', `
         <form id="adminCreditForm">
           <label class="fieldlabel">Jetons à créditer<input type="number" step="1" min="1" max="1000000000" required id="adminAmt" value="5000"></label>
           <button class="primary">Créditer</button>
         </form>
         <div class="adminQuickGrid">
-          <button class="qBtn" id="admReset500">🔄 Reset 500 🪙</button>
+          <button class="qBtn" id="admReset500">Réinitialiser à 500</button>
           <button class="qBtn gold" id="admShards">+15 Cristaux & Braises</button>
           <button class="qBtn" id="admUnlockBoss">Débloquer Niveaux 1–20</button>
           <button class="qBtn" id="admTestShow">Fontaine 3D</button>

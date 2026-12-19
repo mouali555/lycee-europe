@@ -150,11 +150,7 @@
   border-radius: 0;
   background: none;
 }
-.rgArcade #crashCanvas {
-  width: 100%;
-  display: block;
-  height: clamp(200px, 34vh, 340px);
-}
+
 .rgArcade .crashOverlay {
   position: absolute;
   inset: 0;
@@ -288,41 +284,6 @@
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
 }
-#plinkoBuckets span {
-  display: grid;
-  place-items: center;
-  margin-inline: 1px;
-  min-height: 32px;
-  font-size: clamp(11px, calc(26cqw / var(--cols)), 13px);
-  font-weight: 800;
-  border-radius: 6px;
-  color: #14251e;
-  background: #a7cfbb;
-}
-#plinkoBuckets [data-tier=top] { background: #fad889; }
-#plinkoBuckets [data-tier=high] { background: #d1dcb3; }
-#plinkoBuckets [data-tier=low] { background: #24423a; color: #e0eee6; }
-#plinkoBuckets b { font: inherit; white-space: nowrap; line-height: 1; }
-
-@container (max-width: 660px) {
-  #plinkoBuckets span {
-    font-size: clamp(10px, calc(47cqw / var(--cols)), 13px);
-    min-height: 48px;
-    border-radius: 4px;
-  }
-  #plinkoBuckets b {
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-  }
-}
-@container (min-width: 342px) {
-  #plinkoBuckets[data-rows="8"] span { min-height: 34px; font-size: clamp(10px, 2.8cqw, 13px); }
-  #plinkoBuckets[data-rows="8"] b { writing-mode: horizontal-tb; transform: none; }
-}
-@container (min-width: 506px) {
-  #plinkoBuckets[data-rows="12"] span { min-height: 34px; font-size: clamp(10px, 2cqw, 13px); }
-  #plinkoBuckets[data-rows="12"] b { writing-mode: horizontal-tb; transform: none; }
-}
 @media (max-width: 700px) {
   .rgArcade { padding: 18px 10px; }
   .rgArcade .cpDouble .cPanel, .rgArcade .cpDouble.cpFlying .cPanel {
@@ -336,7 +297,7 @@
   .rgArcade .cpAction { min-width: 0; padding: 4px; }
   .rgArcade .cPanel { gap: 4px 12px; }
   .rgArcade input[type=number] { font-size: 16px; }
-  .rgArcade #crashCanvas { height: clamp(180px, 28vh, 240px); }
+
   #crashHist span:nth-child(n+5) { display: none; }
   .rgArcade .pGroup { width: 100%; flex-wrap: nowrap; justify-content: center; }
   .rgArcade .pGroup span { min-width: 62px; }
@@ -354,7 +315,7 @@
 }
 @media (max-height: 700px) {
   .rgArcade { padding-block: 10px; gap: 10px; }
-  .rgArcade #crashCanvas { height: 155px; }
+
   .rgArcade #plinkoCanvas { max-height: 156px; }
 }
 @media (min-width: 651px) and (max-height: 800px) {

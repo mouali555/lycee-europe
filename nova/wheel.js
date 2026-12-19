@@ -1,7 +1,7 @@
 // LE ROYAL GOLD — Roue Européenne 3D Classique Fixe (Zéro mouvement de caméra, rotation fluide 24/7, synchronisation Direct & 7 Billes 3D de Prestige)
 import * as T from './three-core.js';
 
-import { WHEEL_SEQ } from './state.js?v=rg10';
+import { WHEEL_SEQ } from './state.js?v=rg11';
 const tau = 2 * Math.PI, step = tau / 37;
 const make = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 

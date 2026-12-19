@@ -1,4 +1,4 @@
-import { VIP_GAMES, fmt, fmtShort } from './state.js?v=rg10';
+import { VIP_GAMES, fmt, fmtShort } from './state.js?v=rg11';
 
 const GAMES = {
   gold_breaker: { run: runGoldBreaker, goal: 'Brise les briques avec la balle.', hint: 'Glisse sur le jeu ou utilise les flèches ← et → pour déplacer la raquette.' },
@@ -10,32 +10,8 @@ const GAMES = {
 
 // Les vignettes décrivent chaque jeu, sans lancer de boucle de jeu dans le catalogue.
 function illustration(id) {
-  const block = (x, y, w, h, color = '#efce83', r = 3) =>
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}" rx="${r}"/>`;
-  const dot = (x, y, r, color = '#fff5d6') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
-  const repeat = (n, fn) => Array.from({length: n}, (_, i) => fn(i)).join('');
-  const car = (x, y, color) => block(x, y, 26, 42, color, 6) + block(x + 4, y + 9, 18, 12, '#11231f') +
-    block(x + 4, y + 30, 18, 6, '#11231f') + block(x + 3, y + 2, 6, 3, '#fff3db') + block(x + 17, y + 2, 6, 3, '#fff3db');
-  const scene = {
-    gold_breaker: () => repeat(24, i => {
-      const row = Math.floor(i / 8);
-      return [13, 19, 20, 21].includes(i) ? '' : block(35 + i % 8 * 29, 11 + row * 14, 26, 11, ['#efce83','#d59e54','#58c69b'][row]);
-    }) + block(89, 92, 75, 8) + dot(151, 66, 6) + dot(145, 73, 4, '#ffffff70') + dot(140, 80, 3, '#ffffff40'),
-    serpent_royal: () => repeat(5, i => block(53 + i * 19, 77, 16, 16)) +
-      repeat(2, i => block(129, 58 - i * 19, 16, 16)) +
-      repeat(3, i => block(148 + 19 * i, 39, 16, 16, i === 2 ? '#fff3ca' : '#efce83')) + dot(197,44,2,'#19201d') +
-      '<path d="M232 35l12 12-12 12-12-12Z" fill="#61deb1"/>',
-    space_jackpot: () => repeat(6, i => dot(52 + i * 39, i % 2 ? 18 : 42, i === 4 ? 12 : 9, i === 4 ? '#96a6a8' : '#efce83')) +
-      '<path d="M150 62l18 31-18-6-18 6Z" fill="#ffe19c"/>' + block(148,39,4,13,'#85def3') + block(148,16,4,13,'#85def3'),
-    monaco_drift: () => block(55,-1,190,115,'#172a27') + repeat(2,i => repeat(5,j => block(117 + 63 * i, 7 + j*24, 2, 12, '#efdfaf77'))) +
-      car(73,13,'#e87365') + car(137,59,'#efce83') + dot(150,28,8,'#ffde81') + dot(213,68,8,'#ffde81'),
-    jet_milliard: () => block(185,-5,24,35,'#c79f52') + block(185,83,24,35,'#c79f52') +
-      '<path d="M94 42l43 14-43 14 8-14Z" fill="#ffe19c"/><path d="M48 56h39m-20-9h13m-13 18h13" stroke="#61deb1" stroke-width="4" stroke-linecap="round"/>'
-  };
-  return `<svg class="vgArt" viewBox="0 0 300 112" aria-hidden="true">
-    ${repeat(28,i => dot((i*71)%300,(13+i*97)%112,i%3 ? 1 : 1.5,'#fffada38'))}
-    ${scene[id]()}
-  </svg>`;
+  const index = VIP_GAMES.findIndex(g => g.id === id);
+  return `<img class="vgArt" alt="" loading="lazy" src="/nova/vip${index}.webp">`;
 }
 
 export function createVipGamesView({ store, sfx, notify, onUpdate }) {
@@ -79,7 +55,7 @@ export function createVipGamesView({ store, sfx, notify, onUpdate }) {
     if (!hostEl) return;
     stop();
     hostEl.innerHTML = `
-      ${data.unlockedGames.length < VIP_GAMES.length ? '<p class="vgIntro">Essaie gratuitement chaque jeu. Débloque-le une fois pour gagner des jetons et garder tes records.</p>' : ''}
+      ${data.unlockedGames.length < VIP_GAMES.length ? '<p class="vgIntro">Essai gratuit sans gains. Le déblocage permanent active les gains en jetons et les records.</p>' : ''}
       <div class="marketGrid arcadeGrid">
         ${VIP_GAMES.map(g => {
           const unlocked = data.unlockedGames.includes(g.id);
@@ -93,7 +69,7 @@ export function createVipGamesView({ store, sfx, notify, onUpdate }) {
                 <small>${g.rewardUnit.replace('🪙', 'jetons').replace('anneau','porte').replace('/ sec','/ s')}${unlocked ? ` · Record ${fmt(best)}` : ''}</small>
               </div>
               <div class="acActions">
-                <button data-vplay="${g.id}" class="qBtn gold" aria-label="${unlocked ? 'Jouer à' : 'Essayer'} ${g.name}">${unlocked ? 'Jouer' : 'Essayer'}</button>
+                <button data-vplay="${g.id}" class="qBtn gold" aria-label="${unlocked ? 'Jouer à' : 'Essayer'} ${g.name}">${unlocked ? 'Jouer' : 'Essai gratuit'}</button>
                 ${unlocked ? '' : `<button data-vunlock="${g.id}" class="qBtn" aria-label="Débloquer ${g.name} pour ${fmt(g.price)} jetons" ${data.balance < g.price ? 'disabled' : ''}>Débloquer · ${fmtShort(g.price)}</button>`}
               </div>
             </article>
@@ -119,7 +95,7 @@ export function createVipGamesView({ store, sfx, notify, onUpdate }) {
     hostEl.innerHTML = `
       <section class="vipCab">
         <div class="vipCabTop">
-          <button id="vgBackBtn" class="qBtn">← Jeux</button>
+          <button id="vgBackBtn" class="qBtn">Retour à l’arcade</button>
           <h3 class="vipCabTitle">${def.name}</h3>
           <button id="vgPauseBtn" class="qBtn" disabled>Pause</button>
         </div>

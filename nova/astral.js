@@ -1,50 +1,46 @@
-import { RELICS, fmt } from './state.js?v=rg10';
-import { celebrateWin } from './chips3d.js?v=rg10';
+import { RELICS, fmt } from './state.js?v=rg11';
+import { celebrateWin } from './chips3d.js?v=rg11';
 
 const MILESTONES = [1, 2, 4, 6, 8, 10];
 
 const ASTRAL_STORY = {
   ranks: ['Vagabond Stellaire', 'Éclaireur des Brumes', 'Mercenaire d’Argent', 'Paladin Runique', 'Seigneur Draconique', 'Parangon Astral'],
   bosses: [
-    { name: 'Rôdeur de la Clairière',     icon: '🐺', hp: 110,  atk: 17, chest: 120,  quote: '« Tes premiers jetons resteront dans ces bois. »' },
-    { name: 'Passeur du Gué Oublié',      icon: '🛶', hp: 155,  atk: 22, chest: 180,  quote: '« Nul ne franchit l’eau noire sans payer le tribut. »' },
-    { name: 'Oracle des Deux Lunes',      icon: '🌙', hp: 210,  atk: 27, chest: 260,  quote: '« J’ai déjà lu ta défaite dans les cartes. »' },
-    { name: 'Sentinelle du Col de Verre', icon: '🛡️', hp: 275,  atk: 33, chest: 360,  quote: '« Mon armure a brisé cent flambeurs imprudents. »' },
-    { name: 'Roi de la Cité Enfouie',     icon: '👑', hp: 350,  atk: 40, chest: 500,  quote: '« Toute fortune finit sous mes dalles ! »' },
-    { name: 'Chœur des Pierres',          icon: '🗿', hp: 440,  atk: 47, chest: 680,  quote: '« Seule une garde parfaite survivra à notre écho. »' },
-    { name: 'Spectre du Pic des Brumes',  icon: '👻', hp: 545,  atk: 55, chest: 900,  quote: '« Même l’or gèle à cette altitude. »' },
-    { name: 'Wyverne au Cœur d’Or',       icon: '🐉', hp: 670,  atk: 64, chest: 1200, quote: '« Approche si tu oses défier mes crocs ! »' },
-    { name: 'Gardien de la Porte Solaire',icon: '⚜️', hp: 820,  atk: 74, chest: 1550, quote: '« Seul un vrai stratège franchit ce seuil. »' },
-    { name: 'Archonte du Dernier Astre',  icon: '🌟', hp: 1020, atk: 86, chest: 2200, quote: '« Prouve ta valeur ou retourne aux petites tables ! »' }
+    { name: 'Rôdeur de la Clairière',     hp: 110,  atk: 17, chest: 120,  quote: '« Tes premiers jetons resteront dans ces bois. »' },
+    { name: 'Passeur du Gué Oublié',      hp: 155,  atk: 22, chest: 180,  quote: '« Nul ne franchit l’eau noire sans payer le tribut. »' },
+    { name: 'Oracle des Deux Lunes',      hp: 210,  atk: 27, chest: 260,  quote: '« J’ai déjà lu ta défaite dans les cartes. »' },
+    { name: 'Sentinelle du Col de Verre', hp: 275,  atk: 33, chest: 360,  quote: '« Mon armure a brisé cent flambeurs imprudents. »' },
+    { name: 'Roi de la Cité Enfouie',     hp: 350,  atk: 40, chest: 500,  quote: '« Toute fortune finit sous mes dalles ! »' },
+    { name: 'Chœur des Pierres',          hp: 440,  atk: 47, chest: 680,  quote: '« Seule une garde parfaite survivra à notre écho. »' },
+    { name: 'Spectre du Pic des Brumes',  hp: 545,  atk: 55, chest: 900,  quote: '« Même l’or gèle à cette altitude. »' },
+    { name: 'Wyverne au Cœur d’Or',       hp: 670,  atk: 64, chest: 1200, quote: '« Approche si tu oses défier mes crocs ! »' },
+    { name: 'Gardien de la Porte Solaire',hp: 820,  atk: 74, chest: 1550, quote: '« Seul un vrai stratège franchit ce seuil. »' },
+    { name: 'Archonte du Dernier Astre',  hp: 1020, atk: 86, chest: 2200, quote: '« Prouve ta valeur ou retourne aux petites tables ! »' }
   ]
 };
 
 const PHOENIX_STORY = {
   ranks: ['Porte-Braise', 'Invocateur Ardent', 'Alchimiste du Volcan', 'Mage des Flammes', 'Seigneur des Cendres', 'Avatar du Phénix'],
   bosses: [
-    { name: 'Golem de la Première Étincelle', icon: '🪨', hp: 1220, atk: 98,  chest: 2600,  quote: '« La cendre ne brûle plus, jeune héritier… »' },
-    { name: 'Marteleur des Forges',           icon: '🔨', hp: 1460, atk: 112, chest: 3200,  quote: '« Je broie les boucliers des présomptueux ! »' },
-    { name: 'Hydre de la Rivière de Lave',    icon: '🐍', hp: 1750, atk: 126, chest: 3900,  quote: '« Trois têtes, trois morsures ardentes. »' },
-    { name: 'Liche du Grimoire Ardent',       icon: '📖', hp: 2080, atk: 142, chest: 4700,  quote: '« Une seule erreur de timing te coûtera cher. »' },
-    { name: 'Bourreau du Cercle de Suie',     icon: '🪓', hp: 2450, atk: 160, chest: 5600,  quote: '« Rien ne va plus dans l’arène de basalte ! »' },
-    { name: 'Dame de la Pluie de Braises',    icon: '☄️', hp: 2880, atk: 178, chest: 6800,  quote: '« Danse sous mes météores en fusion. »' },
-    { name: 'Titan de la Nuit du Volcan',     icon: '🌋', hp: 3380, atk: 198, chest: 8200,  quote: '« La montagne entière pèse sur ta garde ! »' },
-    { name: 'Séraphin à la Plume de Feu',     icon: '🦅', hp: 3950, atk: 220, chest: 10000, quote: '« Es-tu vraiment digne des ailes immortelles ? »' },
-    { name: 'Régent du Soleil Écarlate',      icon: '☀️', hp: 4650, atk: 246, chest: 12000, quote: '« Un seul trône survivra à l’embrasement. »' },
-    { name: 'Empereur Solarius',              icon: '🔱', hp: 5500, atk: 275, chest: 15000, quote: '« Je suis le Maître Suprême du Royal Gold ! »' }
+    { name: 'Golem de la Première Étincelle', hp: 1220, atk: 98,  chest: 2600,  quote: '« La cendre ne brûle plus, jeune héritier… »' },
+    { name: 'Marteleur des Forges',           hp: 1460, atk: 112, chest: 3200,  quote: '« Je broie les boucliers des présomptueux ! »' },
+    { name: 'Hydre de la Rivière de Lave',    hp: 1750, atk: 126, chest: 3900,  quote: '« Trois têtes, trois morsures ardentes. »' },
+    { name: 'Liche du Grimoire Ardent',       hp: 2080, atk: 142, chest: 4700,  quote: '« Une seule erreur de timing te coûtera cher. »' },
+    { name: 'Bourreau du Cercle de Suie',     hp: 2450, atk: 160, chest: 5600,  quote: '« Rien ne va plus dans l’arène de basalte ! »' },
+    { name: 'Dame de la Pluie de Braises',    hp: 2880, atk: 178, chest: 6800,  quote: '« Danse sous mes météores en fusion. »' },
+    { name: 'Titan de la Nuit du Volcan',     hp: 3380, atk: 198, chest: 8200,  quote: '« La montagne entière pèse sur ta garde ! »' },
+    { name: 'Séraphin à la Plume de Feu',     hp: 3950, atk: 220, chest: 10000, quote: '« Es-tu vraiment digne des ailes immortelles ? »' },
+    { name: 'Régent du Soleil Écarlate',      hp: 4650, atk: 246, chest: 12000, quote: '« Un seul trône survivra à l’embrasement. »' },
+    { name: 'Empereur Solarius',              hp: 5500, atk: 275, chest: 15000, quote: '« Je suis le Maître Suprême du Royal Gold ! »' }
   ]
 };
 
 const RUNES = [
-  { id: 'sword',  icon: '⚔️', name: 'Lame',    color: '#ff6b7a', desc: 'Attaque' },
-  { id: 'shield', icon: '🛡️', name: 'Garde',   color: '#6ec6ff', desc: 'Protection' },
-  { id: 'magic',  icon: '🔥', name: 'Arcane',  color: '#ffb347', desc: '+1 énergie' },
-  { id: 'crown',  icon: '👑', name: 'Pillage', color: '#ffe074', desc: 'Butin' }
+  { id: 'sword',  name: 'Lame',    color: '#ff6b7a', desc: 'Attaque' },
+  { id: 'shield', name: 'Garde',   color: '#6ec6ff', desc: 'Protection' },
+  { id: 'magic',  name: 'Arcane',  color: '#ffb347', desc: '+1 énergie' },
+  { id: 'crown',  name: 'Pillage', color: '#ffe074', desc: 'Butin' }
 ];
-
-function phoenixSprite(i, label) {
-  return `<span class="emberArt" style="--column:${i % 3};--row:${Math.floor(i / 3)}" role="img" aria-label="${label}"></span>`;
-}
 
 const activeDuels = new WeakMap();
 const replayReward = chest => Math.min(350, Math.max(20, Math.round(chest * .15)));
@@ -417,7 +413,7 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
           <b>I</b><span>Tour astrale<small>Niveaux 1 à 10</small></span>
         </a>
         <a href="#phenix" aria-current="${fire ? 'page' : 'false'}">
-          <b>II</b><span>Kaël et le Phénix<small>${unlockedPhoenix ? 'Niveaux 11 à 20' : 'Après le niveau 10'}</small></span>
+          <b>II</b><span>Kaël et le Phénix<small>${unlockedPhoenix ? 'Niveaux 11 à 20' : 'Bats le gardien 10'}</small></span>
         </a>
       </div>
       <div class="rpgSubTabs" role="group" aria-label="Aventure">
@@ -427,11 +423,15 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
       </div>`;
   }
 
+  function portrait(index,alt='',thumb=false) {
+    const n = index + (fire ? 6 : 0);
+    const src = n ? `/nova/hero${n}.webp` : '/nova/aventure.webp';
+    return `<img src="${src}" alt="${alt}" ${thumb?'class="thumbHero" loading="lazy"':''}>`;
+  }
+
   function portraitHTML(rIdx, preview = false) {
     const level = preview ? MILESTONES[rIdx] : hero.level;
-    const art = fire
-      ? phoenixSprite(rIdx, `Kaël, ${story.ranks[rIdx]}`)
-      : `<img src="/nova/heros/${rIdx + 1}.png" alt="${story.ranks[rIdx]}">`;
+    const art = portrait(rIdx, story.ranks[rIdx]);
     return `
       <aside class="portrait">
         ${art}
@@ -454,7 +454,7 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
         <div class="forms">
           ${MILESTONES.map((n, i) => `
             <button data-form="${i}" aria-pressed="${galleryIdx === i}" title="${story.ranks[i]}">
-              ${fire ? phoenixSprite(i, story.ranks[i]) : `<img src="/nova/heros/${i + 1}.png" alt="${story.ranks[i]}" class="thumbHero" loading="lazy">`}
+              ${portrait(i,story.ranks[i],true)}
               <b>Niv. ${globalStage(n)}</b>
             </button>`).join('')}
         </div>
@@ -462,7 +462,8 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
         <button class="primary" id="rpgResumeBtn">${locked ? 'Revenir au chapitre I' : 'Voir les duels'}</button>
       </section>`;
     root.querySelectorAll('[data-form]').forEach(b => {
-      b.onclick = () => { galleryIdx = +b.dataset.form; sfx('chip'); render(); };
+      b.onclick = () => { galleryIdx = +b.dataset.form; sfx('chip'); render();
+        root.querySelector(`[data-form="${galleryIdx}"]`).focus({preventScroll:true}); };
     });
     root.querySelector('#rpgResumeBtn').onclick = () => {
       if (locked) location.hash = 'aventure';
@@ -510,36 +511,46 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
     const mult = 1 + .15 * store.relicRank('lootMult');
     const reward = replay ? replayReward(boss.chest) : Math.round(boss.chest * mult);
     const shards = selectedStage % 5 === 0 ? 3 : 2;
-    root.innerHTML = chaptersNavHTML() + portraitHTML(rankIdx()) + `
-      <section class="quest battleLobby">
-        <div class="stagePills" role="group" aria-label="Niveaux">
-          ${Array.from({length: 10}, (_, i) => {
-            const st = i + 1;
-            const done = hero.cleared >= st;
-            return `<button data-pickstage="${st}" aria-label="Niveau ${globalStage(st)}${done ? ', terminé' : ''}" aria-pressed="${selectedStage === st}" class="${selectedStage === st ? 'on' : ''} ${done ? 'done' : ''}" ${st > hero.level ? 'disabled' : ''}>${globalStage(st)}</button>`;
-          }).join('')}
-        </div>
-        <div class="bossDossier">
-          <div class="bossCrest" aria-hidden="true">${boss.icon}</div>
-          <small>Niveau ${globalStage()} · ${replay ? 'Entraînement' : 'Duel'}</small>
-          <h2>${boss.name}</h2>
-          <p class="bossQuote">${boss.quote}</p>
-          <div class="bossMetrics">
-            <div><small>Vie</small><strong>${fmt(boss.hp)} PV</strong></div>
-            <div><small>Attaque</small><strong>${boss.atk}</strong></div>
-            <div><small>Jetons</small><strong class="goldTxt">+${fmt(reward)}</strong></div>
-            ${replay ? '' : `<div><small>${fire ? 'Braises' : 'Cristaux'}</small><strong>+${shards}</strong></div>`}
+    const heights = [9,-9,4,-10,7,10,-7,4,-10,8];
+    const dots = heights.map((dy,i)=>`${5+i*10},${32+dy}`).join(' ');
+    const guardian = globalStage() - 1;
+    const rank = rankIdx();
+    const heroArt = portrait(rank);
+    root.innerHTML = chaptersNavHTML() + `
+      <section class="encounter">
+        <div class="vista">
+          <div class="fighter ally">
+            ${heroArt}
+            <div class="stats"><small>${fire?'Kaël':'Héros'} · Niv. ${globalStage(hero.level)}</small>
+              <h2>${story.ranks[rank]}</h2><strong>${fmt(heroMaxHp())} PV</strong> · ATQ ${heroBasePow()}</div>
+          </div>
+          <div class="fighter enemy">
+            <img src="/nova/guardian${guardian}.webp" alt="">
+            <div class="stats"><small>Gardien · Niv. ${globalStage()}</small>
+              <h2>${boss.name}</h2><strong>${fmt(boss.hp)} PV</strong> · ATQ ${boss.atk}</div>
           </div>
         </div>
-        <div class="questbuttons">
+        <div class="mapTitle"><b>${fire?'Kaël et le Phénix':'Tour astrale'}</b><span>${hero.cleared}/10 gardiens vaincus</span></div>
+        <div class="constellation" role="group" aria-label="Niveaux">
+          <svg viewBox="0 0 100 64" class="skyline" aria-hidden="true" preserveAspectRatio="none"><polyline points="${dots}" vector-effect="non-scaling-stroke"/></svg>
+          <svg viewBox="0 0 100 128" class="skyline compact" aria-hidden="true" preserveAspectRatio="none"><polyline points="10,41 30,23 50,36 70,22 90,39 90,106 70,89 50,100 30,86 10,104" vector-effect="non-scaling-stroke"/></svg>
+          ${heights.map((dy,i)=>{
+            const st=i+1,done=hero.cleared>=st;
+            return `<button data-pickstage="${st}" style="--dy:${dy}px;--pos:${i<5?i+1:10-i}" aria-label="Niveau ${globalStage(st)} · ${story.bosses[i].name}${done?', terminé':''}" title="${story.bosses[i].name}" aria-pressed="${selectedStage===st}" class="${done?'done':''}" ${st > hero.level ? 'disabled' : ''}><span>${globalStage(st)}</span></button>`;
+          }).join('')}
+        </div>
+        <div class="duelBar">
+          <div><small>${replay?'Entraînement':'Récompense du duel'}</small><b>${fmt(reward)} jetons</b>${replay?'':` · ${shards} ${fire?'braises':'cristaux'}`}</div>
+          <div class="questbuttons">
           <button class="${canEvolve ? 'qBtn' : 'primary'}" id="startDuelBtn">${replay ? 'Rejouer le duel' : 'Commencer le duel'}</button>
           ${canEvolve ? `
             <button id="evolveHeroBtn" class="primary">${hero.level === 10 ? 'Passer au chapitre II' : `Niveau ${globalStage(hero.level) + 1} · ${fmt(upgradeCost())} jetons`}</button>` : ''}
         </div>
+        </div>
         ${fire && hero.cleared === 10 ? '<p class="questnote">Tu as vaincu les vingt gardiens.</p>' : ''}
       </section>`;
     root.querySelectorAll('[data-pickstage]').forEach(b => {
-      b.onclick = () => { selectedStage = +b.dataset.pickstage; sfx('chip'); render(); };
+      b.onclick = () => { selectedStage = +b.dataset.pickstage; sfx('chip'); render(); root.querySelector('[aria-pressed=true][data-pickstage]').focus({preventScroll:true}); };
     });
     root.querySelector('#startDuelBtn').onclick = () => startBattle();
     if (canEvolve) root.querySelector('#evolveHeroBtn').onclick = buyEvolution;
@@ -555,14 +566,15 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
       </div>`;
     root.innerHTML = portraitHTML(rankIdx()) + `
       <section class="quest combatArena">
+        <div class="duelVista" aria-hidden="true">${portrait(rankIdx())}<b>Tour ${battle.turn}</b><img src="/nova/guardian${globalStage()-1}.webp" alt=""></div>
         <div class="combatHud">
           <div class="fighterBox youBox">
             <div class="fbTop"><strong>Toi</strong><span>${y.shield ? `${y.shield} armure · ` : ''}${y.energy}/5 énergie</span></div>
             ${hp(y)}
           </div>
-          <div class="bossAvatarMid"><span>${b.icon}</span><small>Tour ${battle.turn}</small></div>
+          <div class="bossAvatarMid"><img src="/nova/guardian${globalStage()-1}.webp" alt=""><small>Tour ${battle.turn}</small></div>
           <div class="fighterBox bossBox">
-            <div class="fbTop"><strong>${b.name}${b.enraged ? ' 🔥' : ''}</strong></div>
+            <div class="fbTop"><strong>${b.name}${b.enraged ? ' · Furie' : ''}</strong></div>
             ${hp(b, true)}
             ${b.shield || b.dot ? `<small>${b.shield} armure · ${b.dot} brûlure</small>` : ''}
           </div>
@@ -598,7 +610,7 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
                 const locked = battle.locked[idx];
                 return `
                   <button class="runeDie ${locked ? 'locked' : ''}" data-lockdie="${idx}" aria-pressed="${locked}" style="--rc:${r.color}" ${phase !== 'plan' ? 'disabled' : ''}>
-                    <span class="rIcon" aria-hidden="true">${r.icon}</span><b>${r.name}</b>
+                    <span class="rIcon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg11#${['sword','guard','zap','crown'][d]}"/></svg></span><b>${r.name}</b>
                     <small>${locked ? '✓ Gardée' : d === 3 && battle.isReplay ? 'Attaque' : r.desc}</small>
                   </button>`;
               }).join('')}
@@ -616,8 +628,8 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
               <small class="questnote">${battle.rerolls ? 'Sélectionne les runes à garder avant de relancer.' : 'Tes runes sont prêtes. Lance ton attaque.'}</small>
               <div class="skillRow">
                 <button id="rerollBtn" class="qBtn" ${battle.rerolls <= 0 || battle.locked.every(Boolean) ? 'disabled' : ''}>Relancer (${battle.rerolls})</button>
-                <button id="skillHealBtn" class="qBtn" title="Soin et bouclier" ${y.energy < 2 ? 'disabled' : ''}>Soin · 2 ⚡</button>
-                <button id="skillUltBtn" class="qBtn" title="Dégâts et brûlure" ${y.energy < 3 ? 'disabled' : ''}>Nova · 3 ⚡</button>
+                <button id="skillHealBtn" class="qBtn" title="Soin et bouclier" ${y.energy < 2 ? 'disabled' : ''}>Soin · 2 énergie</button>
+                <button id="skillUltBtn" class="qBtn" title="Dégâts et brûlure" ${y.energy < 3 ? 'disabled' : ''}>Nova · 3 énergie</button>
               </div>
               <div class="questbuttons">
                 <button class="primary" id="strikeBtn">Attaquer</button>
@@ -668,6 +680,7 @@ export function adventure({ store, root, fire, sfx, notify, onUpdate }) {
         tab = b.dataset.rpgtab;
         sfx('chip');
         render();
+        root.querySelector(`[data-rpgtab="${tab}"]`).focus({preventScroll:true});
       };
     });
   }

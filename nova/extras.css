@@ -64,13 +64,7 @@
 #astral .quest {min-width:0;background:radial-gradient(ellipse at 50% 30%, #ffffff06,transparent),var(--panel);padding:24px 5%}
 #astral .heroname small {text-transform:uppercase}
 #astral .heroname h2 {font-size:clamp(21px,2vw,28px)}
-#astral .bossDossier {background:transparent;padding:16px 0;border:none}
-#astral .bossDossier h2 {font-size:clamp(21px,2.4vw,30px)}
-#astral .bossQuote {color:var(--muted)}
-#astral .bossMetrics {grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:8px;padding-top:16px}
-#astral .bossMetrics small {color:var(--muted);font-family:Manrope,sans-serif;letter-spacing:0}
-#astral .stagePills {display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
-#astral .stagePills button {width:auto;min-width:0;min-height:36px;font-size:13px}
+
 #astral .questbuttons button {height:auto;min-height:46px;padding:9px 14px;flex:auto}
 #astral .fleeBtn {min-width:80px!important}
 #astral .fighterBox,#astral .relicCard,#astral .bossAvatarMid,#astral .victoryBox {background:#ffffff05}
@@ -105,7 +99,7 @@
   #astral .portrait {min-height:0;height:145px}
   #astral.inDuel .portrait,#astral:has(.relicsPane) .portrait {display:none}
   #astral .portrait img {width:42%;object-position:center 14%;transform:scale(1.05);mask-image:linear-gradient(to right,#000 65%,transparent)}
-  #astral .portrait .emberArt {width:42%;left:0;transform:none;mask-image:linear-gradient(to right,#000 65%,transparent)}
+
   #astral .heroname {left:42%;top:0;padding:14px 12px 14px 4px;background:none;display:flex;flex-direction:column;justify-content:center}
   #astral .heroname h2 {font-size:18px;margin:6px 0}
   #astral .heroStatsMini {gap:4px;font-size:11px;margin:0}
@@ -132,10 +126,7 @@
   #astral .chapters small {font-size:10px}
   #astral .rpgSubTabs button {font-size:12px;min-height:36px;padding:0 12px}
   #astral .quest {gap:14px;padding:16px 12px}
-  #astral .stagePills {grid-template-columns:repeat(5,1fr);gap:4px}
-  #astral .bossDossier {padding:0}
-  #astral .bossMetrics {gap:4px}
-  #astral .bossMetrics strong {font-size:13px}
+
   #astral .questbuttons button:not(.fleeBtn) {min-width:115px;padding-inline:10px;font-size:13px}
   #astral .forms {grid-template-columns:repeat(3,1fr)}
   #astral .forms button {max-height:120px;width:100%}

@@ -126,7 +126,7 @@ export function initMusicDock({ store }) {
 
     <div class="mdVolBar">
       <div class="mdVolWrap">
-        <span class="mdVolIcon">🔊</span>
+        <span class="mdVolIcon"><svg class="icon" aria-hidden="true"><use href="/nova/icons.svg?v=rg11#volume-2"/></svg></span>
         <input type="range" id="mdVolInp" class="rgSlider" min="0" max="100" value="${rState.volume ?? 45}" aria-label="Volume">
         <b id="mdVolPct">${rState.volume ?? 45}%</b>
       </div>
@@ -139,7 +139,7 @@ export function initMusicDock({ store }) {
       </form>
 
       <div class="mdQuickActions">
-        <button type="button" id="mdLiveBtn" class="qBtn on">📻 Radio en direct</button>
+        <button type="button" id="mdLiveBtn" class="qBtn on">Radio en direct</button>
       </div>
 
       <div id="mdResults" class="mdResults" hidden></div>

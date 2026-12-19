@@ -69,8 +69,8 @@
   from {opacity: .3;transform: rotateY(-100deg) translateZ(8px)}
 }
 #bjStatusMsg {display: grid;gap: 4px;align-content: center;min-height: 52px;font-size: clamp(16px, 2vw, 21px)}
-#bjStatusMsg strong, .bjEngraved {color: var(--gold)}
-.bjEngraved {font: 600 clamp(21px, 3vw, 29px) Georgia, serif;letter-spacing: .18em;padding-left: .18em}
+#bjStatusMsg strong {color: var(--gold)}
+
 #bjPlayer {display: flex;gap: clamp(12px, 4vw, 64px);justify-content: center;align-items: center;min-height: calc(1.4 * var(--card) + 35px)}
 .bjScore {font-size: 14px;display: flex;align-items: center;justify-content: center;flex-wrap: wrap;gap: 6px}
 .bjScore b {font-weight: 800;font-size: 16px;color: var(--gold);line-height: 26px;padding: 0 8px;background: #0004;border-radius: 6px}

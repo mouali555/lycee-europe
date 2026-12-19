@@ -99,9 +99,8 @@
   <path d="M20 2v4" />
   <path d="M22 4h-4" />
   <circle cx="4" cy="20" r="2" />
-</symbol><symbol id="sliders" viewBox="0 0 24 24">
-  <line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="18" y2="18" />
-</symbol><symbol id="circle-help" viewBox="0 0 24 24">
+</symbol><symbol id="sword" viewBox="0 0 24 24"><path d="M7 14L18 3l3-1-1 5L10 17M4 13l7 7M3 21l5-5"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M3 5h4m4 0h10M3 12h10m4 0h4M3 19h4m4 0h10"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="19" r="2"/></symbol><symbol id="circle-help" viewBox="0 0 24 24">
   <circle cx="12" cy="12" r="10" />
   <path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" />
   <path d="M12 17h.01" />
@@ -112,4 +111,7 @@
 <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 <symbol id="controller" viewBox="0 0 24 24"><path d="M8 6h8c3 0 4 2 5 6l1 5q0 4-4 1l-3-3H9l-3 3q-4 3-4-1l1-5q1-6 5-6ZM6 11h4m-2-2v4m7-1h.1m2.8-2h.1"/></symbol>
 <symbol id="menu" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></symbol>
-</svg>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M3 7V6a2 2 0 0 1 2-2l12-1v5M3 6c0 1 .8 2 2 2h14c1 0 2 1 2 2v9c0 1-1 2-2 2H5c-1 0-2-1-2-2Z"/><path d="M21 12h-4a2.5 2.5 0 0 0 0 5h4"/></symbol>
+<symbol id="guard" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="bag" viewBox="0 0 24 24"><path d="M5 5h14l2 4v10q0 2-2 2H5q-2 0-2-2V9Z M3 9h18M8 12a4 4 0 0 0 8 0"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></symbol></svg>

@@ -1,5 +1,5 @@
-import { LUXURY_ASSETS, fmt } from './state.js?v=rg10';
-import { createVipGamesView } from './vipgames.js?v=rg10';
+import { LUXURY_ASSETS, fmt } from './state.js?v=rg11';
+import { createVipGamesView } from './vipgames.js?v=rg11';
 
 const defFor = id => LUXURY_ASSETS.find(a => a.id === id);
 const redeemCost = item => Math.round(item.pawnDebt * 1.15);
@@ -7,22 +7,9 @@ const loanValue = price => Math.round(price * .6);
 const minBid = price => Math.round(price * .55);
 const pct = n => `${n > 0 ? '+' : ''}${n.toLocaleString('fr-FR', {maximumFractionDigits: 1})} %`;
 
-const MOTIFS = {
-  watch_chrono: 'M8 6l1-4h6l1 4M8 18l1 4h6l1-4 M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0M12 8v4l3 2M19 11h2v2h-2',
-  gold_bar: 'M9 5h6l2 6H7L9 5ZM4 13h6l2 6H2l2-6ZM14 13h6l2 6H12l2-6Z',
-  tourbillon: 'M21 13a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v6l4-2M10 2h4M12 2v2M4 5l2 2M18 7l2-2',
-  gt_car: 'M2 17v-6l3-1 3-5h8l3 5 3 1v6ZM5 10h14M5 13h3M16 13h3M5 17v2M19 17v2',
-  masterpiece: 'M3 3h18v18H3z M6 6h12v12H6z M6 15l4-4 3 3 2-2 3 3M14 9h.1',
-  diamond_raw: 'M6 4h12l4 6-10 11L2 10zM2 10h20M12 21 8 10l3-6M12 21l4-11-3-6',
-  penthouse: 'M2 21h20M4 21V8h6v13M10 21V3h9v18M13 7h3M13 11h3M13 15h3M7 12v1M7 16v1',
-  superyacht: 'M2 12h20l-5 6H6ZM5 12V8h8l4 4M8 8V5h3l2 3M9 5V2M3 21h18',
-  private_jet: 'M12 2c1 0 2 2 2 4v3l8 5v2l-8-2v4l2 2v2l-4-1-4 1v-2l2-2v-4l-8 2v-2l8-5V6c0-2 1-4 2-4Z',
-  private_island: 'M3 21h18M5 18c4-3 10-3 14 0M11 16c2-3 2-6 1-9M12 7c1-5 6-5 8-2-4-1-6 0-8 2-1-5-6-5-8-2 3-1 6 0 8 2ZM12 7c4-1 7 2 6 5-2-3-4-4-6-5-4-1-7 2-6 5 2-3 4-4 6-5Z'
-};
-
 function assetHead(def, caption) {
   return `<div class="acHead">
-    <svg class="assetMark" viewBox="0 0 24 24" aria-hidden="true"><path d="${MOTIFS[def.id]}"/></svg>
+    <img class="luxItem" alt="" loading="lazy" src="/nova/lux${LUXURY_ASSETS.indexOf(def)}.webp">
     <div><small>${caption}</small><h3>${def.name}</h3></div>
   </div>`;
 }
@@ -77,6 +64,7 @@ export function createMarketController({store, sfx, notify, modal, onUpdate}) {
         <div><small>Écart au prix initial</small><strong class="${trend >= 0 ? 'green' : 'dangerTxt'}">${pct(trend)}</strong></div>
         <div><small>Par minute</small><strong>+${fmt(a.yieldPerMin)}</strong></div>
       </div>
+      ${data.balance < price ? `<small class="acReason">Achat · il manque ${fmt(price-data.balance)} jetons.${data.balance<minBid(price)?` Offre minimale · ${fmt(minBid(price))}.`:''}</small>` : ''}
       <div class="acActions">
         <button data-buy-direct="${a.id}" data-price="${price}" class="qBtn gold" ${data.balance < price ? 'disabled' : ''}>Acheter</button>
         <button data-neg-buy="${a.id}" class="qBtn" ${lock ? 'disabled data-lock' : data.balance < minBid(price) ? 'disabled' : ''}>${lock ? `Attendre ${lock} s` : 'Négocier'}</button>
@@ -98,6 +86,7 @@ export function createMarketController({store, sfx, notify, modal, onUpdate}) {
         <div><small>${cost ? 'Rachat' : 'Par minute'}</small><strong>${cost ? fmt(cost) : '+' + fmt(def.yieldPerMin)}</strong></div>
       </div>
       <div class="acActions">
+        ${cost && data.balance < cost ? `<small>Il manque ${fmt(cost-data.balance)} jetons pour le rachat.</small>` : ''}
         ${cost ? `
           <button data-redeem="${index}" class="qBtn gold" ${data.balance < cost ? 'disabled' : ''}>Racheter</button>
           <button data-forfeit="${index}" class="qBtn">Abandonner</button>
@@ -126,10 +115,10 @@ export function createMarketController({store, sfx, notify, modal, onUpdate}) {
       <div class="marketArena">
         <div class="marketTopBar">
           <div class="marketTabs" role="group" aria-label="Marché">
-            <button data-mtab="market" aria-pressed="${!held}" class="${!held ? 'on' : ''}">Marché</button>
+            <button data-mtab="market" aria-pressed="${!held}" class="${!held ? 'on' : ''}">Catalogue</button>
             <button data-mtab="portfolio" aria-pressed="${held}" class="${held ? 'on' : ''}">Mes biens (${data.assets.length})</button>
           </div>
-          <a class="toArcade" href="#arcade">Jeux VIP →</a>
+          <a class="toArcade" href="#arcade">Arcade VIP</a>
         </div>
         ${held && data.assets.length ? `
           <div class="marketStats">
@@ -138,7 +127,7 @@ export function createMarketController({store, sfx, notify, modal, onUpdate}) {
           </div>` : ''}
         ${!held ? `<p class="marketHint">${data.balance < minMarketOffer
           ? `Les offres commencent à ${fmt(minMarketOffer)} jetons. Les prix changent toutes les 3 minutes.`
-          : 'Les prix changent toutes les 3 minutes. Récupère tes revenus dans Mes jetons.'}</p>` : ''}
+          : 'Les prix changent toutes les 3 minutes. Récupère tes revenus dans le portefeuille.'}</p>` : ''}
         ${held && !data.assets.length ? `
           <div class="emptyPortfolio">
             <h3>Tu ne possèdes encore aucun bien.</h3>
